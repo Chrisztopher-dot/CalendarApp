@@ -41,6 +41,15 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(event.target.result);
+        const hasExistingData =
+          (userData?.events?.length || 0) > 0 ||
+          (userData?.moods?.length || 0) > 0 ||
+          (userData?.goals?.length || 0) > 0 ||
+          (userData?.notes?.length || 0) > 0 ||
+          (userData?.media?.length || 0) > 0;
+        if (hasExistingData && !window.confirm(t('backup.importConfirm'))) {
+          return;
+        }
         importUserData(userEmail, parsed);
         setImportStatus(t('backup.importSuccess'));
       } catch (err) {
@@ -52,11 +61,14 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     e.target.value = '';
   };
 
-  // Calculate approximate storage usage
+  // Calculate approximate storage usage against typical ~5 MB localStorage quota
+  const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024;
   const storageKey = getStorageKey(userEmail);
   const rawData = localStorage.getItem(storageKey) || '';
   const bytesUsed = new Blob([rawData]).size;
   const kbUsed = (bytesUsed / 1024).toFixed(1);
+  const usagePercent = Math.min(100, Math.round((bytesUsed / STORAGE_QUOTA_BYTES) * 100));
+  const isStorageHigh = usagePercent >= 80;
 
   return (
     <div
@@ -101,11 +113,31 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
           <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-xl mb-5">
             <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
               <span className="flex items-center space-x-1.5 font-medium text-slate-300">
-                <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
+                <HardDrive className={`w-3.5 h-3.5 ${isStorageHigh ? 'text-amber-400' : 'text-cyan-400'}`} />
                 <span>{t('backup.storageUsed')}</span>
               </span>
-              <span className="font-semibold text-cyan-400">{kbUsed} {t('backup.kbUsed')}</span>
+              <span className={`font-semibold ${isStorageHigh ? 'text-amber-400' : 'text-cyan-400'}`}>
+                {kbUsed} {t('backup.kbUsed')} ({usagePercent}%)
+              </span>
             </div>
+            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2.5">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  usagePercent >= 90
+                    ? 'bg-rose-500'
+                    : isStorageHigh
+                    ? 'bg-amber-400'
+                    : 'bg-cyan-500'
+                }`}
+                style={{ width: `${Math.max(bytesUsed > 0 ? 2 : 0, usagePercent)}%` }}
+              />
+            </div>
+            {isStorageHigh && (
+              <p className="text-[10px] text-amber-300 mb-2.5 flex items-center space-x-1">
+                <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                <span>{t('backup.storageQuotaWarning')}</span>
+              </p>
+            )}
             <div className="grid grid-cols-5 gap-2 text-center pt-2 border-t border-slate-800/80">
               <div>
                 <div className="text-xs font-bold text-white">{userData?.events?.length || 0}</div>

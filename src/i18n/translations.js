@@ -316,8 +316,10 @@ export const translations = {
       importBtn: 'Importera JSON',
       importDesc: 'Återställ eller flytta data från en tidigare sparad JSON-fil.',
       importSuccess: 'Säkerhetskopian har lästs in och dina data har återställts framgångsrikt!',
+      importConfirm: 'Importering ersätter alla dina befintliga data för detta konto. Vill du fortsätta?',
       importInvalidError: 'Felaktig fil: Kunde inte tolka JSON-säkerhetskopian.',
       importReadError: 'Kunde inte läsa filen.',
+      storageQuotaWarning: 'Lagringen börjar bli full. Exportera en säkerhetskopia och ta bort stora foton vid behov.',
       isolationNote: 'Data isoleras strikt per e-post i nyckeln:',
       close: 'Stäng'
     },
@@ -663,8 +665,10 @@ export const translations = {
       importBtn: 'Import JSON',
       importDesc: 'Restore or transfer data from a previously saved JSON file.',
       importSuccess: 'Backup loaded and your data has been restored successfully!',
+      importConfirm: 'Importing will overwrite all existing data for this account. Do you want to continue?',
       importInvalidError: 'Invalid file: Could not parse the JSON backup.',
       importReadError: 'Could not read the file.',
+      storageQuotaWarning: 'Browser storage is getting full. Consider exporting a backup and removing large photos.',
       isolationNote: 'Data is strictly isolated per email in the key:',
       close: 'Close'
     },

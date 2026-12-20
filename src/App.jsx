@@ -12,19 +12,34 @@ import MediaGallery from './components/media/MediaGallery';
 import BackupModal from './components/settings/BackupModal';
 import MoodCheckInModal from './components/mood/MoodCheckInModal';
 import { getCurrentUser } from './services/auth';
-import { getUserData, ensureUserData } from './services/storage';
+import { getUserData, ensureUserData, getStorageKey } from './services/storage';
 import { getDayCalendarInfo } from './data/calendarHolidays.js';
 import { format } from 'date-fns';
 import { Sparkles, Calendar, Plus, Smile } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext.jsx';
 import { capitalizeFirst, getDefaultMoodSlot } from './utils/formatters.js';
 
+const VALID_TABS = new Set(['dashboard', 'calendar', 'mood', 'stats', 'goals', 'sections', 'notes', 'media']);
+
+function getInitialTab() {
+  const hash = window.location.hash.replace(/^#/, '');
+  return VALID_TABS.has(hash) ? hash : 'dashboard';
+}
+
 export default function App() {
   const { t, lang, dateLocale } = useLanguage();
   const [currentUser, setCurrentUser] = useState(getCurrentUser());
   const [userData, setUserData] = useState(null);
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTabState] = useState(getInitialTab);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
+
+  const setActiveTab = (tab) => {
+    if (!VALID_TABS.has(tab)) return;
+    setActiveTabState(tab);
+    if (window.location.hash !== `#${tab}`) {
+      window.history.pushState(null, '', `#${tab}`);
+    }
+  };
 
   // Global Quick Mood Check-in Modal
   const [isQuickMoodOpen, setIsQuickMoodOpen] = useState(false);
@@ -56,12 +71,32 @@ export default function App() {
       }
     };
 
+    // Sync auth and user data across browser tabs
+    const handleStorageEvent = (e) => {
+      if (e.key === 'organizer_active_user' || e.key === null) {
+        setCurrentUser(getCurrentUser());
+      } else if (currentUser?.email && e.key === getStorageKey(currentUser.email)) {
+        loadData();
+      }
+    };
+
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (VALID_TABS.has(hash)) {
+        setActiveTabState(hash);
+      }
+    };
+
     window.addEventListener('organizerAuthChanged', handleAuthChange);
     window.addEventListener('organizerDataChanged', handleDataChange);
+    window.addEventListener('storage', handleStorageEvent);
+    window.addEventListener('hashchange', handleHashChange);
 
     return () => {
       window.removeEventListener('organizerAuthChanged', handleAuthChange);
       window.removeEventListener('organizerDataChanged', handleDataChange);
+      window.removeEventListener('storage', handleStorageEvent);
+      window.removeEventListener('hashchange', handleHashChange);
     };
   }, [currentUser?.email]);
 

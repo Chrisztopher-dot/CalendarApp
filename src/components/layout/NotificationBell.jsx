@@ -21,9 +21,19 @@ export default function NotificationBell({
 }) {
   const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const dropdownRef = useRef(null);
 
+  // Recalculate time-based reminders every minute while the tab stays open
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNowTick(Date.now());
+    }, 60 * 1000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   const { reminders, count } = getPendingReminders(userData, t);
+  void nowTick;
 
   // Close when clicking outside
   useEffect(() => {

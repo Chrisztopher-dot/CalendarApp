@@ -21,7 +21,8 @@ export default class ErrorBoundary extends React.Component {
   };
 
   handleReset = () => {
-    localStorage.clear();
+    // Only clear the active session so saved user data is preserved
+    localStorage.removeItem('organizer_active_user');
     window.location.reload();
   };
 
