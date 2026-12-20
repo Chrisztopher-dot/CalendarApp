@@ -70,9 +70,6 @@ export default function Navbar({
                 <span className="text-lg font-bold bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
                   {t('app.title')}
                 </span>
-                <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800/60">
-                  {lang === 'sv' ? 'SE' : 'US'}
-                </span>
               </div>
               <p className="text-[11px] text-slate-400 hidden sm:block">{t('app.tagline')}</p>
             </div>
