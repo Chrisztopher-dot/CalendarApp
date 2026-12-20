@@ -186,7 +186,7 @@ export default function NotificationBell({
           {/* Footer note */}
           {count > 0 && (
             <div className="px-4 py-2 bg-slate-950/60 border-t border-slate-800/80 text-[10px] text-slate-500 text-center">
-              LifeAtlas • {t('notifications.allClear')}
+              LifeAtlas • {t('notifications.footerHint')}
             </div>
           )}
         </div>

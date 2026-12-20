@@ -66,7 +66,9 @@ export default function MonthView({
           const isCurrentDay = isToday(day);
           
           // Events for this day
-          const dayEvents = events.filter(e => e.date === dateStr);
+          const dayEvents = events
+            .filter(e => e.date === dateStr)
+            .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
           // Moods for this day
           const dayMoods = moods.filter(m => m.date === dateStr);
           const avgScore = dayMoods.length > 0 

@@ -9,20 +9,17 @@ import {
   format, 
   parseISO 
 } from 'date-fns';
-import { sv } from 'date-fns/locale';
 import { 
   ChevronLeft, 
   ChevronRight, 
-  Plus, 
-  Calendar as CalendarIcon, 
-  Flag,
-  Sparkles
+  Plus
 } from 'lucide-react';
 import MonthView from './MonthView';
 import WeekView from './WeekView';
 import DayView from './DayView';
 import EventModal from './EventModal';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { capitalizeFirst } from '../../utils/formatters.js';
 
 export default function CalendarView({ 
   events = [], 
@@ -77,38 +74,44 @@ export default function CalendarView({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Calendar Header Bar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        {/* Navigation & Title */}
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-1 bg-slate-950 border border-slate-800 rounded-xl p-1">
-            <button
-              onClick={handlePrev}
-              title="Föregående"
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={handleToday}
-              className="px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition"
-            >
-              {t('calendar.today')}
-            </button>
-            <button
-              onClick={handleNext}
-              title="Next"
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+    <>
+      <div className="space-y-4">
+        {/* Calendar Header Bar */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          {/* Navigation & Title */}
+          <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-1 bg-slate-950 border border-slate-800 rounded-xl p-1">
+              <button
+                type="button"
+                onClick={handlePrev}
+                title={t('calendar.prev')}
+                aria-label={t('calendar.prev')}
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleToday}
+                className="px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition"
+              >
+                {t('calendar.today')}
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                title={t('calendar.next')}
+                aria-label={t('calendar.next')}
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
 
-          <h2 className="text-lg sm:text-xl font-bold text-white capitalize">
-            {format(currentDate, viewMode === 'day' ? 'd MMMM yyyy' : 'MMMM yyyy', { locale: dateLocale })}
-          </h2>
-        </div>
+            <h2 className="text-lg sm:text-xl font-bold text-white">
+              {capitalizeFirst(format(currentDate, viewMode === 'day' ? 'd MMMM yyyy' : 'MMMM yyyy', { locale: dateLocale }))}
+            </h2>
+          </div>
 
         {/* View Switchers & Action Button */}
         <div className="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
@@ -187,6 +190,8 @@ export default function CalendarView({
         />
       )}
 
+      </div>
+
       {/* Event Add/Edit Modal */}
       <EventModal
         isOpen={isModalOpen}
@@ -195,6 +200,6 @@ export default function CalendarView({
         existingEvent={selectedEvent}
         userEmail={userEmail}
       />
-    </div>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { Target, Plus, CheckCircle2, Circle, Clock } from 'lucide-react';
 import GoalModal from './GoalModal';
 import { updateItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { getPeriodLabel, getSectionLabel } from '../../utils/formatters.js';
 
 const SECTION_COLORS = {
   Work: 'text-blue-400 bg-blue-950/40 border-blue-800/40',
@@ -53,70 +54,74 @@ export default function GoalsView({ goals = [], userEmail }) {
   const completedCount = filteredGoals.filter(g => g.completed).length;
 
   return (
-    <div className="space-y-6">
-      {/* Header & Controls */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-1">
-            <Target className="w-4 h-4" />
-            <span>{t('goals.title')}</span>
+    <>
+      <div className="space-y-6">
+        {/* Header & Controls */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center space-x-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-1">
+              <Target className="w-4 h-4" />
+              <span>{t('goals.title')}</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-white">
+              {t('goals.subtitle')}
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {completedCount} {t('stats.outOfGoals')} {filteredGoals.length} {t('goals.statsCount')}
+            </p>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-white">
-            {t('goals.subtitle')}
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            {completedCount} {t('stats.outOfGoals')} {filteredGoals.length} {t('goals.statsCount')}
-          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingGoal(null);
+              setIsModalOpen(true);
+            }}
+            className="flex items-center space-x-1.5 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-emerald-600/20 transition self-start md:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('goals.newGoal')}</span>
+          </button>
         </div>
 
-        <button
-          onClick={() => {
-            setEditingGoal(null);
-            setIsModalOpen(true);
-          }}
-          className="flex items-center space-x-1.5 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-emerald-600/20 transition self-start md:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t('goals.newGoal')}</span>
-        </button>
-      </div>
+        {/* Filter Tabs */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Period Filter */}
+          <div className="inline-flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+            {periods.map(p => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setSelectedPeriod(p.id)}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
+                  selectedPeriod === p.id
+                    ? 'bg-emerald-600 text-white shadow-sm font-semibold'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
 
-      {/* Filter Tabs */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        {/* Period Filter */}
-        <div className="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs overflow-x-auto">
-          {periods.map(p => (
-            <button
-              key={p.id}
-              onClick={() => setSelectedPeriod(p.id)}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
-                selectedPeriod === p.id
-                  ? 'bg-emerald-600 text-white shadow-sm font-semibold'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
+          {/* Section Filter */}
+          <div className="inline-flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+            {sections.map(s => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSelectedSection(s.id)}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
+                  selectedSection === s.id
+                    ? 'bg-slate-800 text-cyan-300 font-semibold border border-slate-700'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
-
-        {/* Section Filter */}
-        <div className="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs overflow-x-auto">
-          {sections.map(s => (
-            <button
-              key={s.id}
-              onClick={() => setSelectedSection(s.id)}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
-                selectedSection === s.id
-                  ? 'bg-slate-800 text-cyan-300 font-semibold border border-slate-700'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Goals Grid */}
       {filteredGoals.length === 0 ? (
@@ -128,8 +133,8 @@ export default function GoalsView({ goals = [], userEmail }) {
           {filteredGoals.map((goal) => {
             const isDone = goal.completed;
             const badgeClass = SECTION_COLORS[goal.section] || 'text-slate-300 bg-slate-800';
-            const periodLabel = t(`goals.${goal.period}Goals`) || goal.period;
-            const sectionLabel = t(`sections.${goal.section.toLowerCase()}`) || goal.section;
+            const periodLabel = getPeriodLabel(goal.period, t);
+            const sectionLabel = getSectionLabel(goal.section, t);
 
             return (
               <div
@@ -208,6 +213,8 @@ export default function GoalsView({ goals = [], userEmail }) {
         </div>
       )}
 
+      </div>
+
       {/* Goal Modal */}
       <GoalModal
         isOpen={isModalOpen}
@@ -215,6 +222,6 @@ export default function GoalsView({ goals = [], userEmail }) {
         existingGoal={editingGoal}
         userEmail={userEmail}
       />
-    </div>
+    </>
   );
 }

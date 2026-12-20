@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { 
@@ -11,8 +11,10 @@ import {
   Image as ImageIcon, 
   CheckCircle2
 } from 'lucide-react';
-import { MOOD_LEVELS, ACTIVITY_TAGS } from '../../data/moodConstants.js';
+import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { capitalizeFirst, getPeriodLabel, getSectionLabel } from '../../utils/formatters.js';
+import MarkdownContent from '../common/MarkdownContent.jsx';
 
 const SECTION_BADGES = {
   Work: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
@@ -20,7 +22,10 @@ const SECTION_BADGES = {
   Activities: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
   Hobbies: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
   Production: 'bg-pink-500/20 text-pink-300 border-pink-500/30',
+  Socialize: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
 };
+
+const SLOT_ORDER = { morning: 1, afternoon: 2, evening: 3 };
 
 export default function DayDetailDrawer({ 
   dateStr, 
@@ -32,13 +37,27 @@ export default function DayDetailDrawer({
   media = [] 
 }) {
   const { t, lang, dateLocale } = useLanguage();
+
+  useEffect(() => {
+    if (!dateStr) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [dateStr, onClose]);
+
   if (!dateStr) return null;
 
   const parsedDate = parseISO(dateStr);
   const dayInfo = getDayCalendarInfo(parsedDate, lang);
 
-  const dayMoods = moods.filter(m => m.date === dateStr);
-  const dayEvents = events.filter(e => e.date === dateStr);
+  const dayMoods = moods
+    .filter(m => m.date === dateStr)
+    .sort((a, b) => (SLOT_ORDER[a.slot] || 9) - (SLOT_ORDER[b.slot] || 9));
+  const dayEvents = events
+    .filter(e => e.date === dateStr)
+    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
   const dayGoals = goals.filter(g => g.targetDate === dateStr);
   const dayNotes = notes.filter(n => n.date === dateStr);
   const dayMedia = media.filter(m => m.date === dateStr);
@@ -48,8 +67,14 @@ export default function DayDetailDrawer({
     : null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/70 backdrop-blur-sm flex justify-end">
-      <div className="w-full max-w-xl bg-slate-900 border-l border-slate-800 h-full overflow-y-auto shadow-2xl flex flex-col">
+    <div
+      className="fixed inset-0 z-50 overflow-hidden bg-slate-950/70 backdrop-blur-sm flex justify-end"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-xl bg-slate-900 border-l border-slate-800 h-full overflow-y-auto shadow-2xl flex flex-col"
+      >
         {/* Drawer Header */}
         <div className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md p-5 border-b border-slate-800 flex items-start justify-between">
           <div>
@@ -57,8 +82,8 @@ export default function DayDetailDrawer({
               <Calendar className="w-4 h-4" />
               <span>{t('stats.drawerTitle')}</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white mt-1 capitalize">
-              {format(parsedDate, 'EEEE d MMMM yyyy', { locale: dateLocale })}
+            <h2 className="text-xl sm:text-2xl font-bold text-white mt-1">
+              {capitalizeFirst(format(parsedDate, 'EEEE d MMMM yyyy', { locale: dateLocale }))}
             </h2>
 
             {/* Holidays & Name Days */}
@@ -82,7 +107,9 @@ export default function DayDetailDrawer({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t('backup.close')}
             className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
           >
             <X className="w-5 h-5" />
@@ -151,10 +178,10 @@ export default function DayDetailDrawer({
               <div className="space-y-2">
                 {dayEvents.map(e => (
                   <div key={e.id} className="p-3 bg-slate-900 border border-slate-800 rounded-lg">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-white">{e.title}</span>
-                      <span className={`text-[10px] px-2 py-0.5 rounded border ${SECTION_BADGES[e.section] || ''}`}>
-                        {e.section}
+                      <span className={`text-[10px] px-2 py-0.5 rounded border whitespace-nowrap ${SECTION_BADGES[e.section] || 'bg-slate-800 text-slate-300 border-slate-700'}`}>
+                        {getSectionLabel(e.section, t)}
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400 mt-1 flex items-center space-x-1">
@@ -185,7 +212,7 @@ export default function DayDetailDrawer({
                   <div key={g.id} className="p-3 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-between">
                     <div>
                       <div className="text-xs font-bold text-white">{g.title}</div>
-                      <div className="text-[11px] text-slate-400">{g.progress}% {t('goals.progress')} • {g.period}</div>
+                      <div className="text-[11px] text-slate-400">{g.progress}% {t('goals.progress')} • {getPeriodLabel(g.period, t)}</div>
                     </div>
                     {g.completed && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
                   </div>
@@ -207,8 +234,8 @@ export default function DayDetailDrawer({
               <div className="space-y-2">
                 {dayNotes.map(n => (
                   <div key={n.id} className="p-3 bg-slate-900 border border-slate-800 rounded-lg">
-                    <div className="text-xs font-bold text-white">{n.title}</div>
-                    <p className="text-xs text-slate-300 mt-1 whitespace-pre-wrap">{n.content}</p>
+                    <div className="text-xs font-bold text-white mb-1.5">{n.title}</div>
+                    <MarkdownContent content={n.content} className="text-xs text-slate-300 leading-relaxed" />
                   </div>
                 ))}
               </div>
@@ -225,7 +252,7 @@ export default function DayDetailDrawer({
               <div className="grid grid-cols-2 gap-2">
                 {dayMedia.map(m => (
                   <div key={m.id} className="rounded-lg overflow-hidden border border-slate-800">
-                    <img src={m.dataUrl} alt={m.title} className="w-full h-32 object-cover" />
+                    <img src={m.thumbnailUrl || m.dataUrl} alt={m.title} className="w-full h-32 object-cover" />
                     <div className="p-1.5 text-[11px] font-medium text-slate-300 truncate bg-slate-900">
                       {m.title}
                     </div>

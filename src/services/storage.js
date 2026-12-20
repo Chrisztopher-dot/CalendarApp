@@ -32,6 +32,52 @@ export function getDefaultUserData(email, name = 'User') {
   };
 }
 
+const VALID_SECTIONS = new Set(['Work', 'Health', 'Activities', 'Hobbies', 'Production']);
+
+function normalizeSection(section) {
+  if (!section) return 'Work';
+  if (section === 'Socialize') return 'Activities';
+  return VALID_SECTIONS.has(section) ? section : 'Activities';
+}
+
+function normalizeUserData(data) {
+  if (!data || typeof data !== 'object') return data;
+  let changed = false;
+  const normalizeCollection = (items) => {
+    if (!Array.isArray(items)) return items;
+    return items.map((item) => {
+      if (item && item.section && !VALID_SECTIONS.has(item.section)) {
+        changed = true;
+        return { ...item, section: normalizeSection(item.section) };
+      }
+      return item;
+    });
+  };
+
+  const normalizeMoods = (moods) => {
+    if (!Array.isArray(moods)) return moods;
+    const byKey = new Map();
+    moods.forEach((m) => {
+      if (!m) return;
+      const key = `${m.date || ''}_${m.slot || ''}`;
+      if (byKey.has(key)) {
+        changed = true;
+      }
+      byKey.set(key, m);
+    });
+    return Array.from(byKey.values());
+  };
+
+  const events = normalizeCollection(data.events);
+  const moods = normalizeMoods(data.moods);
+  const goals = normalizeCollection(data.goals);
+  const notes = normalizeCollection(data.notes);
+  const media = normalizeCollection(data.media);
+
+  if (!changed) return data;
+  return { ...data, events, moods, goals, notes, media };
+}
+
 /**
  * Load all data for a specific user email
  */
@@ -42,7 +88,12 @@ export function getUserData(email) {
   if (!raw) return null;
 
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    const normalized = normalizeUserData(parsed);
+    if (normalized !== parsed) {
+      localStorage.setItem(key, JSON.stringify(normalized));
+    }
+    return normalized;
   } catch (err) {
     console.error(`Error parsing storage key ${key}:`, err);
     return null;
@@ -120,6 +171,62 @@ export function updateItem(email, collection, id, updates) {
 }
 
 /**
+ * Upsert a mood check-in uniquely keyed by (date, slot).
+ * If existingId is provided and its (date, slot) changed, updates that item and removes any conflicting duplicate.
+ */
+export function upsertMoodEntry(email, payload, existingId = null) {
+  const data = getUserData(email) || getDefaultUserData(email);
+  if (!Array.isArray(data.moods)) {
+    data.moods = [];
+  }
+
+  const nowIso = new Date().toISOString();
+  const conflictIndex = data.moods.findIndex(
+    (m) => m.date === payload.date && m.slot === payload.slot && m.id !== existingId
+  );
+
+  if (existingId) {
+    const existingIndex = data.moods.findIndex((m) => m.id === existingId);
+    if (existingIndex !== -1) {
+      const updated = {
+        ...data.moods[existingIndex],
+        ...payload,
+        updatedAt: nowIso
+      };
+      data.moods[existingIndex] = updated;
+      if (conflictIndex !== -1) {
+        data.moods = data.moods.filter(
+          (m) => !(m.date === payload.date && m.slot === payload.slot && m.id !== existingId)
+        );
+      }
+      saveUserData(email, data);
+      return updated;
+    }
+  }
+
+  if (conflictIndex !== -1) {
+    const updated = {
+      ...data.moods[conflictIndex],
+      ...payload,
+      updatedAt: nowIso
+    };
+    data.moods[conflictIndex] = updated;
+    saveUserData(email, data);
+    return updated;
+  }
+
+  const newItem = {
+    ...payload,
+    id: `mood-${payload.date}-${payload.slot}-${Date.now()}`,
+    createdAt: nowIso,
+    updatedAt: nowIso
+  };
+  data.moods.push(newItem);
+  saveUserData(email, data);
+  return newItem;
+}
+
+/**
  * Generic CRUD: Delete item from collection
  */
 export function deleteItem(email, collection, id) {
@@ -178,8 +285,9 @@ export function importUserData(email, incomingData) {
     settings: incomingData.settings || { theme: 'dark', defaultCalendarView: 'month' }
   };
 
-  saveUserData(email, sanitized);
-  return sanitized;
+  const normalized = normalizeUserData(sanitized);
+  saveUserData(email, normalized);
+  return normalized;
 }
 
 /**

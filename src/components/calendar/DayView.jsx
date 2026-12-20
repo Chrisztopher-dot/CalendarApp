@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { Clock, Plus, Smile, BookOpen, Target, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { capitalizeFirst, getSectionLabel, stripMarkdown } from '../../utils/formatters.js';
 
 const SECTION_STYLES = {
   Work: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
@@ -56,13 +57,19 @@ export default function DayView({
             <div className="text-xs uppercase font-semibold text-cyan-400 tracking-wider">
               {format(currentDate, 'EEEE', { locale: dateLocale })}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mt-0.5 capitalize">
-              {format(currentDate, 'd MMMM yyyy', { locale: dateLocale })}
+            <h2 className="text-2xl sm:text-3xl font-bold text-white mt-0.5">
+              {capitalizeFirst(format(currentDate, 'd MMMM yyyy', { locale: dateLocale }))}
             </h2>
 
             <div className="flex flex-wrap items-center gap-2 mt-2">
               {dayInfo.holiday && (
-                <span className="inline-flex items-center space-x-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-red-950/80 text-red-300 border border-red-800/80">
+                <span
+                  className={`inline-flex items-center space-x-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                    dayInfo.isRedDay
+                      ? 'bg-red-950/80 text-red-300 border-red-800/80'
+                      : 'bg-amber-950/60 text-amber-300 border-amber-800/60'
+                  }`}
+                >
                   <span>{dayInfo.flag}</span>
                   <span>{dayInfo.holiday} {dayInfo.holidayTypeLabel ? `(${dayInfo.holidayTypeLabel})` : ''}</span>
                 </span>
@@ -135,7 +142,7 @@ export default function DayView({
                 {entry ? (
                   <div>
                     <div className="text-xs font-semibold text-slate-200">
-                      {t('goals.progress')}: {entry.score}/5
+                      {t(`mood.scoreLevels.${entry.score}.label`)} <span className="text-slate-400 font-normal">({entry.score}/5)</span>
                     </div>
                     {entry.activities && entry.activities.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
@@ -200,7 +207,7 @@ export default function DayView({
                         <span>{event.startTime} - {event.endTime}</span>
                       </div>
                       <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-slate-950/40">
-                        {event.section}
+                        {getSectionLabel(event.section, t)}
                       </span>
                     </div>
                     <div className="text-sm font-bold text-white mt-1">{event.title}</div>
@@ -229,7 +236,7 @@ export default function DayView({
                 {dayNotes.map(n => (
                   <div key={n.id} className="p-3 bg-slate-950/60 border border-slate-800 rounded-lg">
                     <div className="text-xs font-semibold text-slate-200">{n.title}</div>
-                    <p className="text-[11px] text-slate-400 line-clamp-2 mt-1">{n.content}</p>
+                    <p className="text-[11px] text-slate-400 line-clamp-2 mt-1">{stripMarkdown(n.content)}</p>
                   </div>
                 ))}
               </div>

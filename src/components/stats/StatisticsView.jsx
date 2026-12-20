@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { 
-  TrendingUp, 
   Smile, 
   Target, 
   Calendar, 
@@ -20,6 +19,12 @@ const SECTION_KEYS = [
   { id: 'Production', key: 'production', color: 'bg-pink-500', barBg: 'bg-pink-500/20 text-pink-300' },
 ];
 
+const VALID_IDS = new Set(SECTION_KEYS.map((s) => s.id));
+function resolveSectionId(sec) {
+  if (!sec || sec === 'Socialize') return 'Activities';
+  return VALID_IDS.has(sec) ? sec : 'Activities';
+}
+
 export default function StatisticsView({ 
   moods = [], 
   events = [], 
@@ -30,14 +35,16 @@ export default function StatisticsView({
   const { t } = useLanguage();
   const [inspectedDate, setInspectedDate] = useState(null);
 
-  // Compute section balance (distribution of events and goals)
-  const totalItems = events.length + goals.length;
-  const sectionCounts = SECTION_KEYS.map(s => {
-    const evCount = events.filter(e => e.section === s.id).length;
-    const goalCount = goals.filter(g => g.section === s.id).length;
-    const count = evCount + goalCount;
-    const pct = totalItems > 0 ? Math.round((count / totalItems) * 100) : 0;
-    return { ...s, label: t(`sections.${s.key}`), count, pct, evCount, goalCount };
+  // Compute section balance (distribution of events and goals across the 5 life domains)
+  const rawCounts = SECTION_KEYS.map((s) => {
+    const evCount = events.filter((e) => resolveSectionId(e.section) === s.id).length;
+    const goalCount = goals.filter((g) => resolveSectionId(g.section) === s.id).length;
+    return { ...s, evCount, goalCount, count: evCount + goalCount };
+  });
+  const totalItems = rawCounts.reduce((sum, item) => sum + item.count, 0);
+  const sectionCounts = rawCounts.map((s) => {
+    const pct = totalItems > 0 ? Math.round((s.count / totalItems) * 100) : 0;
+    return { ...s, label: t(`sections.${s.key}`), pct };
   });
 
   // Goal completion rate
@@ -62,7 +69,7 @@ export default function StatisticsView({
   const rankedActivities = Object.entries(activityMoodScores)
     .map(([id, stats]) => {
       const avg = (stats.total / stats.count).toFixed(1);
-      const tag = ACTIVITY_TAGS.find(t => t.id === id);
+      const tag = ACTIVITY_TAGS.find(tagItem => tagItem.id === id);
       return {
         id,
         tag,
@@ -75,114 +82,118 @@ export default function StatisticsView({
     .slice(0, 6);
 
   return (
-    <div className="space-y-6">
-      {/* Top Statistics Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
-          <div className="flex items-center space-x-2 text-amber-400 text-xs font-semibold uppercase mb-1">
-            <Smile className="w-4 h-4" />
-            <span>{t('stats.moodLogsCount')}</span>
-          </div>
-          <div className="text-2xl font-bold text-white">{moods.length}</div>
-          <div className="text-xs text-slate-500 mt-1">{t('stats.structure3x')}</div>
-        </div>
-
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
-          <div className="flex items-center space-x-2 text-cyan-400 text-xs font-semibold uppercase mb-1">
-            <Calendar className="w-4 h-4" />
-            <span>{t('stats.calendarEventsCount')}</span>
-          </div>
-          <div className="text-2xl font-bold text-white">{events.length}</div>
-          <div className="text-xs text-slate-500 mt-1">{t('stats.plannedCompleted')}</div>
-        </div>
-
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
-          <div className="flex items-center space-x-2 text-emerald-400 text-xs font-semibold uppercase mb-1">
-            <Target className="w-4 h-4" />
-            <span>{t('stats.goalsRate')}</span>
-          </div>
-          <div className="text-2xl font-bold text-white">{goalSuccessRate}%</div>
-          <div className="text-xs text-slate-500 mt-1">{completedGoals} {t('stats.outOfGoals')} {goals.length} {t('stats.achieved')}</div>
-        </div>
-
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
-          <div className="flex items-center space-x-2 text-purple-400 text-xs font-semibold uppercase mb-1">
-            <Sparkles className="w-4 h-4" />
-            <span>{t('stats.savedMemories')}</span>
-          </div>
-          <div className="text-2xl font-bold text-white">{notes.length + media.length}</div>
-          <div className="text-xs text-slate-500 mt-1">{notes.length} {t('notes.title').toLowerCase()} • {media.length} {t('media.title').toLowerCase()}</div>
-        </div>
-      </div>
-
-      {/* Main Interactive Mood Curve Diagram */}
-      <MoodCurveDiagram
-        moods={moods}
-        onSelectDay={(dateStr) => setInspectedDate(dateStr)}
-      />
-
-      {/* Two Column Grid: Section Balance & Uplifting Activities */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Life Section Balance */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-          <div className="flex items-center space-x-2">
-            <Layers className="w-5 h-5 text-cyan-400" />
-            <h3 className="text-base font-bold text-white">{t('stats.sectionBalance')}</h3>
-          </div>
-          <p className="text-xs text-slate-400">
-            {t('stats.sectionBalanceSub')}
-          </p>
-
-          <div className="space-y-3 pt-2">
-            {sectionCounts.map(s => (
-              <div key={s.id} className="space-y-1">
-                <div className="flex justify-between text-xs font-medium">
-                  <span className="text-slate-300">{s.label}</span>
-                  <span className="text-slate-400">{s.count} ({s.pct}%)</span>
-                </div>
-                <div className="h-2.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                  <div 
-                    className={`h-full ${s.color} transition-all duration-500`} 
-                    style={{ width: `${s.pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Top Mood Catalysts */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-          <div className="flex items-center space-x-2">
-            <Sparkles className="w-5 h-5 text-amber-400" />
-            <h3 className="text-base font-bold text-white">{t('stats.topCatalysts')}</h3>
-          </div>
-          <p className="text-xs text-slate-400">
-            {t('stats.topCatalystsSub')}
-          </p>
-
-          {rankedActivities.length === 0 ? (
-            <div className="text-center py-8 text-xs text-slate-500">
-              {t('stats.moreLogsNeeded')}
+    <>
+      <div className="space-y-6">
+        {/* Top Statistics Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+            <div className="flex items-center space-x-2 text-amber-400 text-xs font-semibold uppercase mb-1">
+              <Smile className="w-4 h-4" />
+              <span>{t('stats.moodLogsCount')}</span>
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2.5 pt-2">
-              {rankedActivities.map(item => (
-                <div key={item.id} className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xl">{item.tag?.emoji || '✨'}</span>
-                    <div>
-                      <div className="text-xs font-semibold text-white">{item.label}</div>
-                      <div className="text-[10px] text-slate-500">{item.count} {t('stats.timesLogged')}</div>
-                    </div>
+            <div className="text-2xl font-bold text-white">{moods.length}</div>
+            <div className="text-xs text-slate-500 mt-1">{t('stats.structure3x')}</div>
+          </div>
+
+          <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+            <div className="flex items-center space-x-2 text-cyan-400 text-xs font-semibold uppercase mb-1">
+              <Calendar className="w-4 h-4" />
+              <span>{t('stats.calendarEventsCount')}</span>
+            </div>
+            <div className="text-2xl font-bold text-white">{events.length}</div>
+            <div className="text-xs text-slate-500 mt-1">{t('stats.plannedCompleted')}</div>
+          </div>
+
+          <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+            <div className="flex items-center space-x-2 text-emerald-400 text-xs font-semibold uppercase mb-1">
+              <Target className="w-4 h-4" />
+              <span>{t('stats.goalsRate')}</span>
+            </div>
+            <div className="text-2xl font-bold text-white">{goalSuccessRate}%</div>
+            <div className="text-xs text-slate-500 mt-1">{completedGoals} {t('stats.outOfGoals')} {goals.length} {t('stats.achieved')}</div>
+          </div>
+
+          <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+            <div className="flex items-center space-x-2 text-purple-400 text-xs font-semibold uppercase mb-1">
+              <Sparkles className="w-4 h-4" />
+              <span>{t('stats.savedMemories')}</span>
+            </div>
+            <div className="text-2xl font-bold text-white">{notes.length + media.length}</div>
+            <div className="text-xs text-slate-500 mt-1">
+              {notes.length} {t('backup.notes').toLowerCase()} • {media.length} {t('backup.photos').toLowerCase()}
+            </div>
+          </div>
+        </div>
+
+        {/* Main Interactive Mood Curve Diagram */}
+        <MoodCurveDiagram
+          moods={moods}
+          onSelectDay={(dateStr) => setInspectedDate(dateStr)}
+        />
+
+        {/* Two Column Grid: Section Balance & Uplifting Activities */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Life Section Balance */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="flex items-center space-x-2">
+              <Layers className="w-5 h-5 text-cyan-400" />
+              <h3 className="text-base font-bold text-white">{t('stats.sectionBalance')}</h3>
+            </div>
+            <p className="text-xs text-slate-400">
+              {t('stats.sectionBalanceSub')}
+            </p>
+
+            <div className="space-y-3 pt-2">
+              {sectionCounts.map(s => (
+                <div key={s.id} className="space-y-1">
+                  <div className="flex justify-between text-xs font-medium">
+                    <span className="text-slate-300">{s.label}</span>
+                    <span className="text-slate-400">{s.count} ({s.pct}%)</span>
                   </div>
-                  <div className="text-xs font-bold text-emerald-400">
-                    ★ {item.avg}
+                  <div className="h-2.5 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                    <div 
+                      className={`h-full ${s.color} transition-all duration-500`} 
+                      style={{ width: `${s.pct}%` }}
+                    />
                   </div>
                 </div>
               ))}
             </div>
-          )}
+          </div>
+
+          {/* Top Mood Catalysts */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="flex items-center space-x-2">
+              <Sparkles className="w-5 h-5 text-amber-400" />
+              <h3 className="text-base font-bold text-white">{t('stats.topCatalysts')}</h3>
+            </div>
+            <p className="text-xs text-slate-400">
+              {t('stats.topCatalystsSub')}
+            </p>
+
+            {rankedActivities.length === 0 ? (
+              <div className="text-center py-8 text-xs text-slate-500">
+                {t('stats.moreLogsNeeded')}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                {rankedActivities.map(item => (
+                  <div key={item.id} className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl flex items-center justify-between">
+                    <div className="flex items-center space-x-2 min-w-0">
+                      <span className="text-xl flex-shrink-0">{item.tag?.emoji || '✨'}</span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-white truncate">{item.label}</div>
+                        <div className="text-[10px] text-slate-500">{item.count} {t('stats.timesLogged')}</div>
+                      </div>
+                    </div>
+                    <div className="text-xs font-bold text-emerald-400 flex-shrink-0 ml-2">
+                      ★ {item.avg}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -196,6 +207,6 @@ export default function StatisticsView({
         notes={notes}
         media={media}
       />
-    </div>
+    </>
   );
 }

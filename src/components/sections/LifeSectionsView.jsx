@@ -13,6 +13,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { getPeriodLabel, stripMarkdown } from '../../utils/formatters.js';
 
 const SECTIONS_BASE = [
   { 
@@ -75,10 +76,15 @@ export default function LifeSectionsView({
   const activeSection = sectionsConfig.find(s => s.id === selectedSectionId) || sectionsConfig[0];
   const Icon = activeSection.icon;
 
-  const sectionEvents = events.filter(e => e.section === activeSection.id);
-  const sectionGoals = goals.filter(g => g.section === activeSection.id);
-  const sectionNotes = notes.filter(n => n.section === activeSection.id);
-  const sectionMedia = media.filter(m => m.section === activeSection.id);
+  const matchSection = (itemSec, targetId) =>
+    (itemSec === 'Socialize' ? 'Activities' : itemSec) === targetId;
+
+  const sectionEvents = events
+    .filter(e => matchSection(e.section, activeSection.id))
+    .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.startTime || '').localeCompare(b.startTime || ''));
+  const sectionGoals = goals.filter(g => matchSection(g.section, activeSection.id));
+  const sectionNotes = notes.filter(n => matchSection(n.section, activeSection.id));
+  const sectionMedia = media.filter(m => matchSection(m.section, activeSection.id));
 
   return (
     <div className="space-y-6">
@@ -87,7 +93,11 @@ export default function LifeSectionsView({
         {sectionsConfig.map((sec) => {
           const SecIcon = sec.icon;
           const isSelected = selectedSectionId === sec.id;
-          const count = events.filter(e => e.section === sec.id).length + goals.filter(g => g.section === sec.id).length;
+          const count =
+            events.filter(e => matchSection(e.section, sec.id)).length +
+            goals.filter(g => matchSection(g.section, sec.id)).length +
+            notes.filter(n => matchSection(n.section, sec.id)).length +
+            media.filter(m => matchSection(m.section, sec.id)).length;
 
           return (
             <button
@@ -143,10 +153,10 @@ export default function LifeSectionsView({
               {sectionGoals.map(g => (
                 <div key={g.id} className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl flex items-center justify-between">
                   <div className="flex-1 pr-3">
-                    <div className="text-xs font-bold text-white flex items-center space-x-2">
+                    <div className="text-xs font-bold text-white flex flex-wrap items-center gap-2">
                       <span>{g.title}</span>
                       <span className="text-[10px] uppercase text-slate-500 bg-slate-900 px-1.5 py-0.5 rounded">
-                        {t(`goals.${g.period}Goals`) || g.period}
+                        {getPeriodLabel(g.period, t)}
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400 mt-1">{t('goals.progress')}: {g.progress}%</div>
@@ -199,7 +209,7 @@ export default function LifeSectionsView({
               {sectionNotes.map(n => (
                 <div key={n.id} className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
                   <div className="text-xs font-bold text-white">{n.title}</div>
-                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">{n.content}</p>
+                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">{stripMarkdown(n.content)}</p>
                 </div>
               ))}
             </div>

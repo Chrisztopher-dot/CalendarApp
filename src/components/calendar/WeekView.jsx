@@ -74,7 +74,13 @@ export default function WeekView({
 
                 {/* Holiday Badge */}
                 {dayInfo.holiday && (
-                  <div className="mt-1 text-[11px] font-medium text-red-300 bg-red-950/50 border border-red-900/50 px-1.5 py-0.5 rounded truncate">
+                  <div
+                    className={`mt-1 text-[11px] font-medium px-1.5 py-0.5 rounded truncate border ${
+                      dayInfo.isRedDay
+                        ? 'text-red-300 bg-red-950/50 border-red-900/50'
+                        : 'text-amber-300 bg-amber-950/40 border-amber-900/40'
+                    }`}
+                  >
                     {dayInfo.flag} {dayInfo.holiday}
                   </div>
                 )}

@@ -14,6 +14,24 @@ export const DEMO_USER = {
   isDemo: true
 };
 
+export function encodePassword(password) {
+  const bytes = new TextEncoder().encode(password);
+  let binary = '';
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary);
+}
+
+function matchesPassword(storedHash, password) {
+  if (storedHash === encodePassword(password)) return true;
+  try {
+    return storedHash === btoa(password);
+  } catch {
+    return false;
+  }
+}
+
 export function getRegisteredUsers() {
   try {
     const raw = localStorage.getItem(USERS_REGISTRY_KEY);
@@ -53,6 +71,10 @@ export function registerUser(name, email, password) {
     throw new Error('Password must be at least 4 characters long.');
   }
 
+  if (cleanEmail === DEMO_USER.email.toLowerCase()) {
+    throw new Error('This email is reserved for Demo Mode. Use the Demo Mode button above.');
+  }
+
   const users = getRegisteredUsers();
   if (users.find(u => u.email === cleanEmail)) {
     throw new Error('An account with this email already exists. Please log in.');
@@ -62,7 +84,7 @@ export function registerUser(name, email, password) {
     id: `user-${Date.now()}`,
     name: name.trim() || cleanEmail.split('@')[0],
     email: cleanEmail,
-    passwordHash: btoa(password), // simple client hash
+    passwordHash: encodePassword(password), // UTF-8 safe client hash
     createdAt: new Date().toISOString()
   };
 
@@ -85,6 +107,9 @@ export function registerUser(name, email, password) {
  */
 export function loginUser(email, password) {
   const cleanEmail = email.toLowerCase().trim();
+  if (cleanEmail === DEMO_USER.email.toLowerCase()) {
+    return loginAsDemo();
+  }
   const users = getRegisteredUsers();
   const found = users.find(u => u.email === cleanEmail);
 
@@ -92,7 +117,7 @@ export function loginUser(email, password) {
     throw new Error('No user found with this email. Please sign up or try Demo Mode.');
   }
 
-  if (found.passwordHash !== btoa(password)) {
+  if (!matchesPassword(found.passwordHash, password)) {
     throw new Error('Incorrect password. Please try again.');
   }
 
@@ -164,7 +189,7 @@ export function resetUserPassword(email, newPassword) {
     throw new Error('No user found with this email. Please verify the email address.');
   }
 
-  users[index].passwordHash = btoa(newPassword);
+  users[index].passwordHash = encodePassword(newPassword);
   users[index].updatedAt = new Date().toISOString();
   localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(users));
   return true;

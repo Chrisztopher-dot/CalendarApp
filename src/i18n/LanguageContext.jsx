@@ -9,6 +9,14 @@ export function LanguageProvider({ children }) {
     return localStorage.getItem('lifeatlas_lang') || 'sv';
   });
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    const current = translations[lang] || translations.sv;
+    if (current?.app?.title && current?.app?.tagline) {
+      document.title = `${current.app.title} | ${current.app.tagline}`;
+    }
+  }, [lang]);
+
   const setLang = (newLang) => {
     setLangState(newLang);
     localStorage.setItem('lifeatlas_lang', newLang);

@@ -17,6 +17,7 @@ import { getDayCalendarInfo } from './data/calendarHolidays.js';
 import { format } from 'date-fns';
 import { Sparkles, Calendar, Plus, Smile } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext.jsx';
+import { capitalizeFirst, getDefaultMoodSlot } from './utils/formatters.js';
 
 export default function App() {
   const { t, lang, dateLocale } = useLanguage();
@@ -67,9 +68,11 @@ export default function App() {
   // Today info based on chosen language
   const todayInfo = getDayCalendarInfo(new Date(), lang);
 
-  const handleOpenMoodCheckIn = (dateStr, slot = 'morning') => {
-    setQuickMoodDate(dateStr || format(new Date(), 'yyyy-MM-dd'));
-    setQuickMoodSlot(slot);
+  const handleOpenMoodCheckIn = (dateStr, slot) => {
+    const targetDate = dateStr || format(new Date(), 'yyyy-MM-dd');
+    const resolvedSlot = slot || getDefaultMoodSlot(userData?.moods || [], targetDate);
+    setQuickMoodDate(targetDate);
+    setQuickMoodSlot(resolvedSlot);
     setIsQuickMoodOpen(true);
   };
 
@@ -93,20 +96,25 @@ export default function App() {
       {/* Subheader: Calendar Info Bar */}
       <div className="bg-slate-900/50 border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2.5">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <div className="flex items-center space-x-2 text-slate-300">
-            <span className="font-semibold text-white capitalize">
-              {format(new Date(), 'EEEE d MMMM yyyy', { locale: dateLocale })}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-300">
+            <span className="font-semibold text-white">
+              {capitalizeFirst(format(new Date(), 'EEEE d MMMM yyyy', { locale: dateLocale }))}
             </span>
-            <span>•</span>
             {todayInfo.nameDay && (
-              <span className="text-slate-400">
-                {t('app.namedayLabel')} <strong className="text-cyan-400 font-medium">{todayInfo.nameDay}</strong>
-              </span>
+              <>
+                <span className="text-slate-600">•</span>
+                <span className="text-slate-400">
+                  {t('app.namedayLabel')} <strong className="text-cyan-400 font-medium">{todayInfo.nameDay}</strong>
+                </span>
+              </>
             )}
             {todayInfo.holiday && (
-              <span className="text-red-400 font-semibold bg-red-950/60 px-2 py-0.5 rounded-full border border-red-900/50">
-                {todayInfo.flag} {todayInfo.holiday}
-              </span>
+              <>
+                <span className="text-slate-600">•</span>
+                <span className="text-red-400 font-semibold bg-red-950/60 px-2 py-0.5 rounded-full border border-red-900/50">
+                  {todayInfo.flag} {todayInfo.holiday}
+                </span>
+              </>
             )}
           </div>
 
@@ -211,6 +219,7 @@ export default function App() {
         onClose={() => setIsQuickMoodOpen(false)}
         defaultDate={quickMoodDate}
         defaultSlot={quickMoodSlot}
+        moods={userData?.moods || []}
         userEmail={currentUser.email}
       />
 

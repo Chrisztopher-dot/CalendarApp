@@ -2,7 +2,7 @@ export const translations = {
   sv: {
     app: {
       title: 'LifeAtlas',
-      tagline: 'Your daily map to a better life',
+      tagline: 'Din dagliga karta mot ett bättre liv',
       subtitle: 'Svensk kalender, humörkurva & målinriktad livsstilsplanerare',
       footerLeft: 'LifeAtlas • Svenska helgdagar & namnsdagar',
       footerRight: 'Byggd för AWS EC2 • Strikt lokal browserlagring per användare',
@@ -75,12 +75,18 @@ export const translations = {
       nameDay: 'Namnsdag:',
       weekDays: ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'],
       moreEvents: 'till...',
+      prev: 'Föregående',
+      next: 'Nästa',
+      modalNew: 'Ny kalenderhändelse',
+      titleLabel: 'Titel',
       titlePlaceholder: 'T.ex. Projektmöte eller Löprunda',
       timeStart: 'Starttid',
       timeEnd: 'Sluttid',
+      timeOrderError: 'Sluttiden måste vara efter starttiden.',
       date: 'Datum',
       sectionLabel: 'Livssektion',
       detailsLabel: 'Anteckning / Detaljer',
+      detailsPlaceholder: 'Valfri beskrivning...',
       cancel: 'Avbryt',
       save: 'Spara ändringar',
       add: 'Lägg till händelse',
@@ -108,6 +114,7 @@ export const translations = {
       quickReflection: 'Kort reflektion (valfritt)',
       reflectionPlaceholder: 'Vad bidrog till denna känsla?',
       saveMood: 'Spara humörlogg',
+      scoreLabel: 'Humör',
       deleteMoodConfirm: 'Vill du ta bort denna humörlogg?',
       deleteMood: 'Radera logg',
       scoreLevels: {
@@ -167,18 +174,26 @@ export const translations = {
       noDayEvents: 'Inga schemalagda aktiviteter.',
       noDayGoals: 'Inga mål deadlines detta datum.',
       noDayNotes: 'Inga anteckningar sparade för denna dag.',
-      noDayMedia: 'Inga bilder uppladdade för denna sektion.'
+      noDayMedia: 'Inga bilder uppladdade för denna dag.',
+      noCurveData: 'Inga humörloggar under denna period ännu. Börja checka in för att se din kurva!'
     },
     goals: {
       title: 'Mål & Framsteg',
       subtitle: 'Planera årliga, månatliga och veckovisa milstolpar',
       statsCount: 'mål avklarade i valt filter.',
+      completedBadge: 'avklarade',
       newGoal: 'Skapa nytt mål',
-      allGoals: 'Alla Mål',
-      weeklyGoals: 'Veckomål (Weekly)',
-      monthlyGoals: 'Månadsmål (Monthly)',
-      yearlyGoals: 'Årsmål (Yearly)',
-      allSections: 'Alla Sektioner',
+      createGoalBtn: 'Skapa mål',
+      allGoals: 'Alla mål',
+      weeklyGoals: 'Veckomål',
+      monthlyGoals: 'Månadsmål',
+      yearlyGoals: 'Årsmål',
+      periods: {
+        weekly: 'Veckomål',
+        monthly: 'Månadsmål',
+        yearly: 'Årsmål'
+      },
+      allSections: 'Alla sektioner',
       noGoalsMatch: 'Inga mål matchar valt filter. Klicka på "Skapa nytt mål" för att lägga till ett!',
       progress: 'Framsteg',
       targetDate: 'Måldatum:',
@@ -202,7 +217,7 @@ export const translations = {
       healthDesc: 'Träningspass, sömn, kost, löpning och mental återhämtning',
       activities: 'Aktiviteter & Socialt',
       activitiesDesc: 'Vänner, middagar, resor, utflykter och gemenskap',
-      hobbies: 'Aktiviteter & Kreativitet',
+      hobbies: 'Hobbyer & Kreativitet',
       hobbiesDesc: 'Språk, läsning, musik, skapande, instrument och personlig passion',
       production: 'Skapande & Produktion',
       productionDesc: 'Hantverk, studio, programmering, design och byggande',
@@ -231,6 +246,7 @@ export const translations = {
       contentLabel: 'Innehåll',
       contentPlaceholder: 'Skriv dina tankar, planer eller journalanteckningar här...',
       saveNote: 'Spara anteckning',
+      saveChanges: 'Spara ändringar',
       deleteNoteConfirm: 'Vill du ta bort denna anteckning?',
       deleteNote: 'Ta bort'
     },
@@ -251,11 +267,17 @@ export const translations = {
       mediaTitlePlaceholder: 'T.ex. Helgvandring i skärgården',
       uploadMemory: 'Ladda upp minne',
       deleteMediaConfirm: 'Vill du ta bort detta minne ur galleriet?',
-      downloadImage: 'Ladda ned bild'
+      delete: 'Ta bort',
+      downloadImage: 'Ladda ned bild',
+      defaultTitle: 'Minnesbild',
+      previewAlt: 'Förhandsvisning',
+      readError: 'Kunde inte läsa in bilden. Försök med en annan bildfil.',
+      selectImageError: 'Vänligen välj en bild att ladda upp.',
+      quotaError: 'Lagringsutrymmet i webbläsaren är fullt. Ta bort äldre bilder eller exportera en säkerhetskopia.'
     },
     auth: {
       quickStartTitle: 'Snabbstart för nya besökare',
-      quickStartDesc: 'Utforska appen med färdigfylld kalender, helgdagar, 3x humörloggar och interaktiv kurvdiagram.',
+      quickStartDesc: 'Utforska appen med färdigfylld kalender, helgdagar, 3× humörloggar och interaktivt kurvdiagram.',
       openDemoBtn: 'Öppna Demoläge direkt',
       orLoginWith: 'eller logga in med konto',
       yourName: 'Ditt Namn',
@@ -283,6 +305,7 @@ export const translations = {
     backup: {
       title: 'Säkerhetskopia & Datalagring',
       storageUsed: 'Lokal Webbläsarlagring',
+      kbUsed: 'KB använt',
       events: 'Händelser',
       moods: 'Humör',
       goals: 'Mål',
@@ -292,6 +315,9 @@ export const translations = {
       exportDesc: 'Ladda ned en fullständig säkerhetskopia av dina data till datorn.',
       importBtn: 'Importera JSON',
       importDesc: 'Återställ eller flytta data från en tidigare sparad JSON-fil.',
+      importSuccess: 'Säkerhetskopian har lästs in och dina data har återställts framgångsrikt!',
+      importInvalidError: 'Felaktig fil: Kunde inte tolka JSON-säkerhetskopian.',
+      importReadError: 'Kunde inte läsa filen.',
       isolationNote: 'Data isoleras strikt per e-post i nyckeln:',
       close: 'Stäng'
     },
@@ -316,6 +342,7 @@ export const translations = {
       viewGoalBtn: 'Visa mål',
       markDone: 'Klar',
       allClear: 'Alla dagens registreringar är gjorda',
+      footerHint: 'Klicka på en påminnelse för att åtgärda direkt',
     }
   },
 
@@ -395,12 +422,18 @@ export const translations = {
       nameDay: '',
       weekDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
       moreEvents: 'more...',
+      prev: 'Previous',
+      next: 'Next',
+      modalNew: 'New Calendar Event',
+      titleLabel: 'Title',
       titlePlaceholder: 'e.g. Project Review or 5k Run',
       timeStart: 'Start Time',
       timeEnd: 'End Time',
+      timeOrderError: 'End time must be after start time.',
       date: 'Date',
       sectionLabel: 'Life Area',
       detailsLabel: 'Notes / Details',
+      detailsPlaceholder: 'Optional description...',
       cancel: 'Cancel',
       save: 'Save Changes',
       add: 'Add Event',
@@ -428,6 +461,7 @@ export const translations = {
       quickReflection: 'Brief Reflection (optional)',
       reflectionPlaceholder: 'What contributed to this feeling?',
       saveMood: 'Save Mood Entry',
+      scoreLabel: 'Mood',
       deleteMoodConfirm: 'Are you sure you want to delete this mood entry?',
       deleteMood: 'Delete Entry',
       scoreLevels: {
@@ -487,17 +521,25 @@ export const translations = {
       noDayEvents: 'No events scheduled for this day.',
       noDayGoals: 'No goal deadlines on this date.',
       noDayNotes: 'No notes saved for this date.',
-      noDayMedia: 'No photos uploaded for this date.'
+      noDayMedia: 'No photos uploaded for this date.',
+      noCurveData: 'No mood entries in this period yet. Start checking in to build your curve!'
     },
     goals: {
       title: 'Goals & Milestones',
       subtitle: 'Plan yearly, monthly, and weekly milestones',
       statsCount: 'goals achieved in selected filter.',
+      completedBadge: 'completed',
       newGoal: 'Create New Goal',
+      createGoalBtn: 'Create Goal',
       allGoals: 'All Goals',
       weeklyGoals: 'Weekly Goals',
       monthlyGoals: 'Monthly Goals',
       yearlyGoals: 'Yearly Goals',
+      periods: {
+        weekly: 'Weekly',
+        monthly: 'Monthly',
+        yearly: 'Yearly'
+      },
       allSections: 'All Life Areas',
       noGoalsMatch: 'No goals match the selected filter. Click "Create New Goal" to add one!',
       progress: 'Progress',
@@ -522,7 +564,7 @@ export const translations = {
       healthDesc: 'Workouts, sleep, nutrition, running, and recovery',
       activities: 'Activities & Social',
       activitiesDesc: 'Friends, dinners, outings, trips, and socializing',
-      hobbies: 'Activities & Creativity',
+      hobbies: 'Hobbies & Creativity',
       hobbiesDesc: 'Languages, reading, instruments, and creative pursuits',
       production: 'Creation & Production',
       productionDesc: 'Crafting, studio, coding, building, and design',
@@ -551,6 +593,7 @@ export const translations = {
       contentLabel: 'Content',
       contentPlaceholder: 'Write your thoughts, plans, or reflections here...',
       saveNote: 'Save Note',
+      saveChanges: 'Save Changes',
       deleteNoteConfirm: 'Are you sure you want to delete this note?',
       deleteNote: 'Delete'
     },
@@ -571,7 +614,13 @@ export const translations = {
       mediaTitlePlaceholder: 'e.g. Weekend hike in the mountains',
       uploadMemory: 'Upload Photo',
       deleteMediaConfirm: 'Are you sure you want to delete this photo?',
-      downloadImage: 'Download Photo'
+      delete: 'Delete',
+      downloadImage: 'Download Photo',
+      defaultTitle: 'Photo Memory',
+      previewAlt: 'Preview',
+      readError: 'Could not load the image. Please try another image file.',
+      selectImageError: 'Please choose an image to upload.',
+      quotaError: 'Browser storage is full. Please delete older photos or export a backup.'
     },
     auth: {
       quickStartTitle: 'Quick Start for Visitors',
@@ -603,6 +652,7 @@ export const translations = {
     backup: {
       title: 'Backup & Data Management',
       storageUsed: 'Local Browser Storage',
+      kbUsed: 'KB used',
       events: 'Events',
       moods: 'Moods',
       goals: 'Goals',
@@ -612,6 +662,9 @@ export const translations = {
       exportDesc: 'Download a complete JSON backup file of your data to your computer.',
       importBtn: 'Import JSON',
       importDesc: 'Restore or transfer data from a previously saved JSON file.',
+      importSuccess: 'Backup loaded and your data has been restored successfully!',
+      importInvalidError: 'Invalid file: Could not parse the JSON backup.',
+      importReadError: 'Could not read the file.',
       isolationNote: 'Data is strictly isolated per email in the key:',
       close: 'Close'
     },
@@ -636,6 +689,7 @@ export const translations = {
       viewGoalBtn: 'View Goal',
       markDone: 'Done',
       allClear: 'All daily check-ins are up to date',
+      footerHint: 'Click any reminder to take action directly',
     }
   }
 };

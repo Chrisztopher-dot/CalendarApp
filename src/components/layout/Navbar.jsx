@@ -12,8 +12,7 @@ import {
   Download, 
   RotateCcw,
   Menu,
-  X,
-  Globe
+  X
 } from 'lucide-react';
 import { logoutUser, resetDemoData } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -53,12 +52,17 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        {/* Top Row: Brand & User Actions */}
+        <div className="flex items-center justify-between h-14 sm:h-16">
           {/* Logo & Brand */}
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className="flex items-center space-x-3 text-left focus:outline-none group"
+          >
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-transform">
               <CalendarIcon className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -72,46 +76,26 @@ export default function Navbar({
               </div>
               <p className="text-[11px] text-slate-400 hidden sm:block">{t('app.tagline')}</p>
             </div>
-          </div>
+          </button>
 
-          {/* Desktop Navigation Tabs */}
-          <nav className="hidden md:flex items-center space-x-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center space-x-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                    isActive
-                      ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* User Controls & Actions */}
-          <div className="hidden lg:flex items-center space-x-2.5">
+          {/* Desktop & Tablet User Controls (md+) */}
+          <div className="hidden md:flex items-center space-x-2.5">
             {/* Language Switcher Button */}
             <button
+              type="button"
               onClick={toggleLanguage}
               title={lang === 'sv' ? 'Switch to English (US holidays)' : 'Växla till svenska (svenska helgdagar)'}
-              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition shadow-sm"
+              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition shadow-sm whitespace-nowrap"
             >
               <span>{lang === 'sv' ? '🇸🇪 SV' : '🇺🇸 EN'}</span>
             </button>
 
             {currentUser?.isDemo && (
               <button
+                type="button"
                 onClick={handleResetDemo}
                 title={t('nav.resetDemo')}
-                className="flex items-center space-x-1.5 text-xs text-amber-300 hover:text-amber-200 bg-amber-950/40 hover:bg-amber-900/50 border border-amber-700/50 px-2.5 py-1.5 rounded-lg transition"
+                className="flex items-center space-x-1.5 text-xs text-amber-300 hover:text-amber-200 bg-amber-950/40 hover:bg-amber-900/50 border border-amber-700/50 px-2.5 py-1.5 rounded-lg transition whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{t('nav.resetDemo')}</span>
@@ -126,8 +110,10 @@ export default function Navbar({
             />
 
             <button
+              type="button"
               onClick={onOpenBackup}
               title={t('nav.backup')}
+              aria-label={t('nav.backup')}
               className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition"
             >
               <Download className="w-4 h-4" />
@@ -135,20 +121,22 @@ export default function Navbar({
 
             {/* Profile badge */}
             <div className="flex items-center space-x-2 pl-2 border-l border-slate-800">
-              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-cyan-400">
+              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-cyan-400 flex-shrink-0">
                 {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
               </div>
-              <div className="text-left hidden xl:block">
-                <div className="text-xs font-semibold text-slate-200 truncate max-w-[120px]">
+              <div className="text-left hidden lg:block">
+                <div className="text-xs font-semibold text-slate-200 truncate max-w-[130px]">
                   {currentUser?.name || t('app.user')}
                 </div>
-                <div className="text-[10px] text-slate-500 truncate max-w-[120px]">
+                <div className="text-[10px] text-slate-500 truncate max-w-[130px]">
                   {currentUser?.isDemo ? t('app.demoActive') : currentUser?.email}
                 </div>
               </div>
               <button
+                type="button"
                 onClick={logoutUser}
                 title={t('nav.logout')}
+                aria-label={t('nav.logout')}
                 className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800/80 rounded-lg transition"
               >
                 <LogOut className="w-4 h-4" />
@@ -156,7 +144,7 @@ export default function Navbar({
             </div>
           </div>
 
-          {/* Mobile menu hamburger button */}
+          {/* Mobile menu hamburger button (< md) */}
           <div className="flex items-center space-x-2 md:hidden">
             <NotificationBell 
               userData={userData}
@@ -164,30 +152,57 @@ export default function Navbar({
               setActiveTab={setActiveTab}
             />
             <button
+              type="button"
               onClick={toggleLanguage}
               className="px-2 py-1 rounded bg-slate-800 text-xs font-bold text-slate-200"
             >
               {lang === 'sv' ? '🇸🇪' : '🇺🇸'}
             </button>
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
               className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
-      </div>
 
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-800 bg-slate-900 px-4 pt-2 pb-4 space-y-1">
+        {/* Second Row (md+): Clean Navigation Tab Bar */}
+        <nav className="hidden md:flex items-center space-x-1 py-2 border-t border-slate-800/70 overflow-x-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium whitespace-nowrap transition-all ${
+                  isActive
+                    ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
+                }`}
+              >
+                <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Mobile Drawer Menu */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-slate-800 bg-slate-900 px-4 pt-2 pb-4 space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
                 onClick={() => {
                   setActiveTab(item.id);
                   setMobileMenuOpen(false);
@@ -204,12 +219,13 @@ export default function Navbar({
             );
           })}
 
-          <div className="pt-4 mt-2 border-t border-slate-800 flex items-center justify-between">
+          <div className="pt-4 mt-2 border-t border-slate-800 space-y-3">
             <div className="text-xs text-slate-400">
               {t('nav.loggedInAs')} <span className="text-white font-medium">{currentUser?.name}</span>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
                 onClick={() => {
                   toggleLanguage();
                   setMobileMenuOpen(false);
@@ -218,7 +234,20 @@ export default function Navbar({
               >
                 {lang === 'sv' ? '🇸🇪 SV' : '🇺🇸 EN'}
               </button>
+              {currentUser?.isDemo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleResetDemo();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="px-2.5 py-1.5 text-xs bg-amber-950/50 text-amber-300 border border-amber-700/50 rounded-md hover:bg-amber-900/50"
+                >
+                  {t('nav.resetDemo')}
+                </button>
+              )}
               <button
+                type="button"
                 onClick={() => {
                   onOpenBackup();
                   setMobileMenuOpen(false);
@@ -228,6 +257,7 @@ export default function Navbar({
                 {t('nav.backup')}
               </button>
               <button
+                type="button"
                 onClick={logoutUser}
                 className="px-2.5 py-1.5 text-xs bg-red-900/30 text-red-300 border border-red-800/40 rounded-md hover:bg-red-900/50"
               >

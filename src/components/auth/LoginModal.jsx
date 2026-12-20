@@ -143,8 +143,9 @@ export default function LoginModal({ onLoginSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 relative">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md">
+      <div className="min-h-full flex items-center justify-center p-4 py-8">
+        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 relative">
         {/* Language switch top-right in modal */}
         <div className="absolute top-4 right-4">
           <button
@@ -421,6 +422,7 @@ export default function LoginModal({ onLoginSuccess }) {
           <p>
             {t('auth.privacyNote')} <code className="text-cyan-400">localStorage["organizerData_..."]</code>.
           </p>
+        </div>
         </div>
       </div>
     </div>

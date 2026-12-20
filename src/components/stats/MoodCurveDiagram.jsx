@@ -1,13 +1,17 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useId } from 'react';
 import { subDays, format } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { TrendingUp, ArrowUpRight, ArrowDownRight, Info } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { capitalizeFirst } from '../../utils/formatters.js';
 
 export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
   const { t, lang, dateLocale } = useLanguage();
   const [daysCount, setDaysCount] = useState(14); // 14 or 30 days
   const [hoveredPoint, setHoveredPoint] = useState(null);
+  const uid = useId().replace(/:/g, '');
+  const areaGradId = `curveGradient-${uid}`;
+  const strokeGradId = `strokeGradient-${uid}`;
 
   // Generate data points for the selected period
   const curveData = useMemo(() => {
@@ -39,59 +43,70 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
     return points;
   }, [moods, daysCount, lang]);
 
-  // Diagram Dimensions
+  // Diagram Dimensions (extra top headroom prevents score=5 marker clipping)
   const svgWidth = 800;
-  const svgHeight = 280;
-  const paddingX = 40;
-  const paddingTop = 30;
-  const paddingBottom = 40;
+  const svgHeight = 290;
+  const paddingX = 44;
+  const paddingTop = 36;
+  const paddingBottom = 42;
   const graphWidth = svgWidth - paddingX * 2;
   const graphHeight = svgHeight - paddingTop - paddingBottom;
+  const minY = paddingTop;
+  const maxY = paddingTop + graphHeight;
+  const clampY = (y) => Math.max(minY, Math.min(maxY, y));
 
   // Scale functions (Score 1-5 -> Y coord)
-  const getX = (index) => paddingX + (index / (curveData.length - 1)) * graphWidth;
+  const getX = (index) => paddingX + (index / Math.max(1, curveData.length - 1)) * graphWidth;
   const getY = (score) => {
-    const s = score !== null ? score : 3.0; // fallback to neutral
+    const s = score !== null ? score : 3.0; // baseline position for unlogged markers
     return paddingTop + graphHeight - ((s - 1) / 4) * graphHeight;
   };
 
-  // Build SVG path with smooth cubic beziers
-  const validPoints = curveData.map((pt, idx) => ({
-    ...pt,
-    x: getX(idx),
-    y: getY(pt.score)
-  }));
+  const allPoints = useMemo(
+    () =>
+      curveData.map((pt, idx) => ({
+        ...pt,
+        x: getX(idx),
+        y: getY(pt.score)
+      })),
+    [curveData]
+  );
+
+  // Build smooth cubic bezier curve strictly across days with recorded mood logs
+  const recordedPoints = useMemo(
+    () => allPoints.filter((pt) => pt.score !== null),
+    [allPoints]
+  );
 
   const pathD = useMemo(() => {
-    if (validPoints.length < 2) return '';
-    let d = `M ${validPoints[0].x} ${validPoints[0].y}`;
+    if (recordedPoints.length < 2) return '';
+    let d = `M ${recordedPoints[0].x} ${recordedPoints[0].y}`;
 
-    for (let i = 0; i < validPoints.length - 1; i++) {
-      const p0 = validPoints[i === 0 ? 0 : i - 1];
-      const p1 = validPoints[i];
-      const p2 = validPoints[i + 1];
-      const p3 = validPoints[i + 2] || p2;
+    for (let i = 0; i < recordedPoints.length - 1; i++) {
+      const p0 = recordedPoints[i === 0 ? 0 : i - 1];
+      const p1 = recordedPoints[i];
+      const p2 = recordedPoints[i + 1];
+      const p3 = recordedPoints[i + 2] || p2;
 
       const cp1x = p1.x + (p2.x - p0.x) / 6;
-      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp1y = clampY(p1.y + (p2.y - p0.y) / 6);
       const cp2x = p2.x - (p3.x - p1.x) / 6;
-      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      const cp2y = clampY(p2.y - (p3.y - p1.y) / 6);
 
       d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
     }
     return d;
-  }, [validPoints]);
+  }, [recordedPoints]);
 
   const areaD = useMemo(() => {
-    if (!pathD) return '';
-    const lastPoint = validPoints[validPoints.length - 1];
-    const firstPoint = validPoints[0];
-    const bottomY = paddingTop + graphHeight;
-    return `${pathD} L ${lastPoint.x} ${bottomY} L ${firstPoint.x} ${bottomY} Z`;
-  }, [pathD, validPoints]);
+    if (!pathD || recordedPoints.length < 2) return '';
+    const lastPoint = recordedPoints[recordedPoints.length - 1];
+    const firstPoint = recordedPoints[0];
+    return `${pathD} L ${lastPoint.x} ${maxY} L ${firstPoint.x} ${maxY} Z`;
+  }, [pathD, recordedPoints, maxY]);
 
   // Statistics summaries
-  const recordedScores = curveData.filter(d => d.score !== null).map(d => d.score);
+  const recordedScores = recordedPoints.map(d => d.score);
   const averageScore = recordedScores.length > 0 
     ? (recordedScores.reduce((a, b) => a + b, 0) / recordedScores.length).toFixed(1)
     : '0.0';
@@ -118,6 +133,7 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
         {/* Days count tabs */}
         <div className="inline-flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs font-medium self-start sm:self-auto">
           <button
+            type="button"
             onClick={() => setDaysCount(14)}
             className={`px-3 py-1.5 rounded-lg transition ${
               daysCount === 14 ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
@@ -126,6 +142,7 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
             {t('stats.days14')}
           </button>
           <button
+            type="button"
             onClick={() => setDaysCount(30)}
             className={`px-3 py-1.5 rounded-lg transition ${
               daysCount === 30 ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
@@ -164,21 +181,21 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
       </div>
 
       {/* Interactive SVG Curve Diagram */}
-      <div className="relative overflow-x-auto select-none bg-slate-950/50 rounded-xl border border-slate-800/80 p-2">
+      <div className="relative overflow-x-auto select-none bg-slate-950/50 rounded-xl border border-slate-800/80 p-3">
         <svg 
           viewBox={`0 0 ${svgWidth} ${svgHeight}`} 
-          className="w-full h-auto min-w-[600px] overflow-visible"
+          className="w-full h-auto min-w-[600px]"
         >
           <defs>
             {/* Gradient under the curve */}
-            <linearGradient id="curveGradient" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.4" />
               <stop offset="60%" stopColor="#0284c7" stopOpacity="0.1" />
               <stop offset="100%" stopColor="#0f172a" stopOpacity="0.0" />
             </linearGradient>
 
             {/* Stroke gradient */}
-            <linearGradient id="strokeGradient" x1="0" y1="0" x2="1" y2="0">
+            <linearGradient id={strokeGradId} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor="#38bdf8" />
               <stop offset="50%" stopColor="#06b6d4" />
               <stop offset="100%" stopColor="#10b981" />
@@ -216,7 +233,7 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
 
           {/* Area fill */}
           {areaD && (
-            <path d={areaD} fill="url(#curveGradient)" />
+            <path d={areaD} fill={`url(#${areaGradId})`} />
           )}
 
           {/* Main Curve Line */}
@@ -224,7 +241,7 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
             <path
               d={pathD}
               fill="none"
-              stroke="url(#strokeGradient)"
+              stroke={`url(#${strokeGradId})`}
               strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -232,7 +249,7 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
           )}
 
           {/* Interactive Date Nodes */}
-          {validPoints.map((pt, idx) => {
+          {allPoints.map((pt) => {
             const isHovered = hoveredPoint?.dateStr === pt.dateStr;
             const hasData = pt.score !== null;
 
@@ -242,8 +259,17 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
                 onClick={() => onSelectDay(pt.dateStr)}
                 onMouseEnter={() => setHoveredPoint(pt)}
                 onMouseLeave={() => setHoveredPoint(null)}
-                className="cursor-pointer group"
+                className="cursor-pointer"
               >
+                {/* Invisible wider hit zone for easy clicking/hovering */}
+                <rect
+                  x={pt.x - 10}
+                  y={paddingTop - 10}
+                  width={20}
+                  height={graphHeight + 34}
+                  fill="transparent"
+                />
+
                 {/* Vertical hover guide */}
                 {isHovered && (
                   <line
@@ -258,24 +284,23 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
                   />
                 )}
 
-                {/* Outer ring */}
+                {/* Data / Baseline Node */}
                 <circle
                   cx={pt.x}
                   cy={pt.y}
-                  r={isHovered ? 7 : hasData ? 4.5 : 3}
-                  fill={hasData ? (pt.score >= 4 ? '#10b981' : pt.score >= 2.5 ? '#06b6d4' : '#f43f5e') : '#334155'}
-                  stroke="#0f172a"
-                  strokeWidth="2"
-                  className="transition-all duration-150 group-hover:scale-125"
+                  r={isHovered ? 7 : hasData ? 5 : 3}
+                  fill={hasData ? (pt.score >= 4 ? '#10b981' : pt.score >= 2.5 ? '#06b6d4' : '#f43f5e') : '#1e293b'}
+                  stroke={hasData ? '#0f172a' : '#475569'}
+                  strokeWidth={hasData ? '2' : '1.5'}
                 />
 
                 {/* X-axis date labels */}
                 <text
                   x={pt.x}
-                  y={paddingTop + graphHeight + 20}
+                  y={paddingTop + graphHeight + 22}
                   textAnchor="middle"
                   fill={isHovered ? '#38bdf8' : pt.dayInfo.isRedDay ? '#f87171' : '#64748b'}
-                  fontSize={daysCount > 14 ? '9' : '10'}
+                  fontSize={daysCount > 14 ? '8.5' : '10'}
                   fontWeight={isHovered || pt.dayInfo.isRedDay ? 'bold' : 'normal'}
                 >
                   {format(pt.date, 'd/M')}
@@ -285,14 +310,20 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
           })}
         </svg>
 
+        {recordedPoints.length === 0 && (
+          <div className="text-center text-xs text-slate-400 py-2">
+            {t('stats.noCurveData')}
+          </div>
+        )}
+
         {/* Hover Tooltip Overlay */}
         {hoveredPoint && (
           <div 
-            className="absolute top-4 right-4 bg-slate-900 border border-slate-700 shadow-2xl rounded-xl p-3 text-xs pointer-events-none z-20 animate-fade-in"
+            className="absolute top-4 right-4 bg-slate-900 border border-slate-700 shadow-2xl rounded-xl p-3 text-xs pointer-events-none z-20"
           >
             <div className="font-bold text-white flex items-center justify-between space-x-3">
-              <span>{format(hoveredPoint.date, 'EEEE d MMMM', { locale: dateLocale })}</span>
-              {hoveredPoint.score && (
+              <span>{capitalizeFirst(format(hoveredPoint.date, 'EEEE d MMMM', { locale: dateLocale }))}</span>
+              {hoveredPoint.score !== null && (
                 <span className="text-cyan-400">★ {hoveredPoint.score} / 5</span>
               )}
             </div>

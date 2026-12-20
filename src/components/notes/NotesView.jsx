@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { BookOpen, Plus, Search, Calendar, FileText } from 'lucide-react';
 import NoteModal from './NoteModal';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { getSectionLabel } from '../../utils/formatters.js';
+import MarkdownContent from '../common/MarkdownContent.jsx';
 
 const SECTION_BADGES = {
   Work: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
@@ -27,117 +29,128 @@ export default function NotesView({ notes = [], userEmail }) {
     { id: 'Production', label: t('sections.production') },
   ];
 
-  const filteredNotes = notes.filter(n => {
-    const sectionMatch = selectedSection === 'all' || n.section === selectedSection;
-    const searchMatch = !searchTerm || 
-      n.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      n.content.toLowerCase().includes(searchTerm.toLowerCase());
-    return sectionMatch && searchMatch;
-  });
+  const filteredNotes = notes
+    .filter(n => {
+      const sectionMatch = selectedSection === 'all' || n.section === selectedSection;
+      const q = searchTerm.trim().toLowerCase();
+      const searchMatch =
+        !q ||
+        (n.title || '').toLowerCase().includes(q) ||
+        (n.content || '').toLowerCase().includes(q);
+      return sectionMatch && searchMatch;
+    })
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
   return (
-    <div className="space-y-6">
-      {/* Header & Controls */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-1">
-            <BookOpen className="w-4 h-4" />
-            <span>{t('notes.title')}</span>
+    <>
+      <div className="space-y-6">
+        {/* Header & Controls */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center space-x-2 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-1">
+              <BookOpen className="w-4 h-4" />
+              <span>{t('notes.title')}</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-white">
+              {t('notes.subtitle')}
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {filteredNotes.length} {t('notes.savedCount')}
+            </p>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-white">
-            {t('notes.subtitle')}
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            {filteredNotes.length} {t('notes.savedCount')}
-          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingNote(null);
+              setIsModalOpen(true);
+            }}
+            className="flex items-center space-x-1.5 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-blue-600/20 transition self-start md:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('notes.writeNote')}</span>
+          </button>
         </div>
 
-        <button
-          onClick={() => {
-            setEditingNote(null);
-            setIsModalOpen(true);
-          }}
-          className="flex items-center space-x-1.5 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-blue-600/20 transition self-start md:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t('notes.writeNote')}</span>
-        </button>
-      </div>
+        {/* Search & Section Filter */}
+        <div className="flex flex-col lg:flex-row gap-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+            <input
+              type="text"
+              placeholder={t('notes.searchPlaceholder')}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-900 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+          </div>
 
-      {/* Search & Section Filter */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            placeholder={t('notes.searchPlaceholder')}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-900 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-          />
+          <div className="inline-flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs self-start">
+            {sections.map(s => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSelectedSection(s.id)}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
+                  selectedSection === s.id
+                    ? 'bg-blue-600 text-white font-semibold shadow-sm'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs overflow-x-auto">
-          {sections.map(s => (
-            <button
-              key={s.id}
-              onClick={() => setSelectedSection(s.id)}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
-                selectedSection === s.id
-                  ? 'bg-blue-600 text-white font-semibold shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
+        {/* Notes Grid */}
+        {filteredNotes.length === 0 ? (
+          <div className="p-12 text-center bg-slate-900 border border-slate-800 rounded-2xl text-slate-500 text-xs">
+            {t('notes.noNotesFound')}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredNotes.map((note) => (
+              <div
+                key={note.id}
+                onClick={() => {
+                  setEditingNote(note);
+                  setIsModalOpen(true);
+                }}
+                className="p-5 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl shadow-xl transition cursor-pointer flex flex-col justify-between group"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${SECTION_BADGES[note.section] || 'bg-slate-800 text-slate-300 border-slate-700'}`}>
+                      {getSectionLabel(note.section, t)}
+                    </span>
+                    <span className="text-[11px] text-slate-500 flex items-center space-x-1">
+                      <Calendar className="w-3 h-3" />
+                      <span>{note.date}</span>
+                    </span>
+                  </div>
 
-      {/* Notes Grid */}
-      {filteredNotes.length === 0 ? (
-        <div className="p-12 text-center bg-slate-900 border border-slate-800 rounded-2xl text-slate-500 text-xs">
-          {t('notes.noNotesFound')}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredNotes.map((note) => (
-            <div
-              key={note.id}
-              onClick={() => {
-                setEditingNote(note);
-                setIsModalOpen(true);
-              }}
-              className="p-5 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl shadow-xl transition cursor-pointer flex flex-col justify-between group"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${SECTION_BADGES[note.section] || ''}`}>
-                    {t(`sections.${note.section.toLowerCase()}`) || note.section}
-                  </span>
-                  <span className="text-[11px] text-slate-500 flex items-center space-x-1">
-                    <Calendar className="w-3 h-3" />
-                    <span>{note.date}</span>
-                  </span>
+                  <h3 className="text-sm font-bold text-white group-hover:text-blue-400 transition mt-2">
+                    {note.title}
+                  </h3>
+
+                  <div className="relative mt-2 max-h-28 overflow-hidden">
+                    <MarkdownContent
+                      content={note.content}
+                      className="text-xs text-slate-400 leading-relaxed font-sans"
+                    />
+                  </div>
                 </div>
 
-                <h3 className="text-sm font-bold text-white group-hover:text-blue-400 transition mt-2">
-                  {note.title}
-                </h3>
-
-                <p className="text-xs text-slate-400 mt-2 line-clamp-4 leading-relaxed whitespace-pre-wrap font-sans">
-                  {note.content}
-                </p>
+                <div className="mt-4 pt-3 border-t border-slate-800/80 text-[10px] text-slate-500 flex items-center justify-between">
+                  <span>{t('notes.clickToEdit')}</span>
+                  <FileText className="w-3.5 h-3.5 opacity-60" />
+                </div>
               </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-800/80 text-[10px] text-slate-500 flex items-center justify-between">
-                <span>{t('notes.clickToEdit')}</span>
-                <FileText className="w-3.5 h-3.5 opacity-60" />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Note Modal */}
       <NoteModal
@@ -146,6 +159,6 @@ export default function NotesView({ notes = [], userEmail }) {
         existingNote={editingNote}
         userEmail={userEmail}
       />
-    </div>
+    </>
   );
 }

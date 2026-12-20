@@ -76,7 +76,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       date: todayStr,
       startTime: '14:30',
       endTime: '15:15',
-      section: 'Socialize',
+      section: 'Activities',
       description: 'Traditional Swedish cinnamon buns and strategy brainstorm.'
     },
     {
@@ -283,6 +283,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       dataUrl: sampleSvgPlaceholder1,
       thumbnailUrl: sampleSvgPlaceholder1,
       date: offsetDate(today, -3),
+      createdAt: offsetDate(today, -3),
       section: 'Activities',
       type: 'image'
     },
@@ -292,6 +293,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       dataUrl: sampleSvgPlaceholder2,
       thumbnailUrl: sampleSvgPlaceholder2,
       date: offsetDate(today, -7),
+      createdAt: offsetDate(today, -7),
       section: 'Health',
       type: 'image'
     }

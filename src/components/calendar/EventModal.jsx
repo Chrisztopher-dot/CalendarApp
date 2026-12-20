@@ -1,34 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { X, Trash2, Calendar, Clock, Tag, AlignLeft } from 'lucide-react';
+import { X, Trash2 } from 'lucide-react';
 import { createItem, updateItem, deleteItem } from '../../services/storage';
+import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { LIFE_SECTIONS, getLocalTodayStr, getSectionLabel } from '../../utils/formatters.js';
 
-export const SECTIONS = [
-  { id: 'Work', label: 'Arbete & Karriär', color: 'bg-blue-500/20 text-blue-400 border-blue-500/30' },
-  { id: 'Health', label: 'Hälsa & Träning', color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
-  { id: 'Activities', label: 'Aktiviteter & Socialt', color: 'bg-amber-500/20 text-amber-400 border-amber-500/30' },
-  { id: 'Hobbies', label: 'Aktiviteter & Kreativitet', color: 'bg-purple-500/20 text-purple-400 border-purple-500/30' },
-  { id: 'Production', label: 'Skapande & Produktion', color: 'bg-pink-500/20 text-pink-400 border-pink-500/30' },
-];
+export const SECTIONS = LIFE_SECTIONS;
 
 export default function EventModal({ isOpen, onClose, selectedDate, existingEvent, userEmail }) {
+  const { t } = useLanguage();
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState(selectedDate || new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(selectedDate || getLocalTodayStr());
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
   const [section, setSection] = useState('Work');
   const [description, setDescription] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    setError('');
     if (existingEvent) {
       setTitle(existingEvent.title || '');
-      setDate(existingEvent.date || selectedDate || '');
+      setDate(existingEvent.date || selectedDate || getLocalTodayStr());
       setStartTime(existingEvent.startTime || '09:00');
       setEndTime(existingEvent.endTime || '10:00');
-      setSection(existingEvent.section || 'Work');
+      setSection(existingEvent.section === 'Socialize' ? 'Activities' : (existingEvent.section || 'Work'));
       setDescription(existingEvent.description || '');
     } else {
       setTitle('');
-      setDate(selectedDate || new Date().toISOString().split('T')[0]);
+      setDate(selectedDate || getLocalTodayStr());
       setStartTime('09:00');
       setEndTime('10:00');
       setSection('Work');
@@ -36,11 +35,25 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
     }
   }, [existingEvent, selectedDate, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
+
+    if (startTime && endTime && endTime < startTime) {
+      setError(t('calendar.timeOrderError'));
+      return;
+    }
 
     const eventPayload = {
       title: title.trim(),
@@ -61,44 +74,62 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
   };
 
   const handleDelete = () => {
-    if (existingEvent?.id && window.confirm('Vill du ta bort denna händelse?')) {
+    if (existingEvent?.id && window.confirm(t('calendar.deleteConfirm'))) {
       deleteItem(userEmail, 'events', existingEvent.id);
       onClose();
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 relative">
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
-          <h3 className="text-lg font-semibold text-white">
-            {existingEvent ? 'Redigera händelse' : 'Ny kalenderhändelse'}
-          </h3>
-          <button
-            onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Titel</label>
-            <input
-              type="text"
-              required
-              placeholder="T.ex. Projektmöte eller Löprunda"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
-            />
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div className="min-h-full flex items-center justify-center p-4 py-8">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 relative"
+        >
+          <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+            <h3 className="text-lg font-semibold text-white">
+              {existingEvent ? t('calendar.editEvent') : t('calendar.modalNew')}
+            </h3>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('calendar.cancel')}
+              className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {error && (
+            <div className="mb-4 p-2.5 bg-red-950/60 border border-red-800 text-xs text-red-300 rounded-lg">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Datum</label>
-              <div className="relative">
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                {t('calendar.titleLabel')}
+              </label>
+              <input
+                type="text"
+                required
+                placeholder={t('calendar.titlePlaceholder')}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  {t('calendar.date')}
+                </label>
                 <input
                   type="date"
                   required
@@ -107,87 +138,101 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
                   className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  {t('calendar.timeStart')}
+                </label>
+                <input
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => {
+                    setStartTime(e.target.value);
+                    setError('');
+                  }}
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  {t('calendar.timeEnd')}
+                </label>
+                <input
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => {
+                    setEndTime(e.target.value);
+                    setError('');
+                  }}
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Starttid</label>
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Sluttid</label>
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Livssektion</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {SECTIONS.map((s) => (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                {t('calendar.sectionLabel')}
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {SECTIONS.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSection(s.id)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border transition ${
+                      section === s.id
+                        ? `${s.color} ring-1 ring-cyan-400`
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    {getSectionLabel(s.id, t)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                {t('calendar.detailsLabel')}
+              </label>
+              <textarea
+                rows={3}
+                placeholder={t('calendar.detailsPlaceholder')}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+              {existingEvent ? (
                 <button
-                  key={s.id}
                   type="button"
-                  onClick={() => setSection(s.id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border transition ${
-                    section === s.id
-                      ? `${s.color} ring-1 ring-cyan-400`
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                  }`}
+                  onClick={handleDelete}
+                  className="flex items-center space-x-1 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-950/40 rounded-lg transition"
                 >
-                  {s.label}
+                  <Trash2 className="w-4 h-4" />
+                  <span>{t('calendar.delete')}</span>
                 </button>
-              ))}
+              ) : <div />}
+
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 text-xs font-medium text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+                >
+                  {t('calendar.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-lg shadow-lg shadow-cyan-600/20 transition"
+                >
+                  {existingEvent ? t('calendar.save') : t('calendar.add')}
+                </button>
+              </div>
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Anteckning / Detaljer</label>
-            <textarea
-              rows={3}
-              placeholder="Valfri beskrivning..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
-            />
-          </div>
-
-          <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-            {existingEvent ? (
-              <button
-                type="button"
-                onClick={handleDelete}
-                className="flex items-center space-x-1 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-950/40 rounded-lg transition"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Ta bort</span>
-              </button>
-            ) : <div />}
-
-            <div className="flex items-center space-x-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-xs font-medium text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
-              >
-                Avbryt
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-lg shadow-lg shadow-cyan-600/20 transition"
-              >
-                {existingEvent ? 'Spara ändringar' : 'Lägg till händelse'}
-              </button>
-            </div>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );
