@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Target, Plus, CheckCircle2, Circle, Clock, CalendarPlus } from 'lucide-react';
+import { Target, Plus, CheckCircle2, Circle, Clock, CalendarPlus, Timer } from 'lucide-react';
 import GoalModal from './GoalModal';
+import FocusTimerModal from '../common/FocusTimerModal';
 import { createItem, updateItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
@@ -21,6 +22,7 @@ export default function GoalsView({ goals = [], userEmail }) {
   const [selectedSection, setSelectedSection] = useState('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState(null);
+  const [focusGoal, setFocusGoal] = useState(null);
 
   const periods = [
     { id: 'all', label: t('goals.allGoals') },
@@ -227,15 +229,28 @@ export default function GoalsView({ goals = [], userEmail }) {
                       </div>
                     ) : <span />}
                     {!isDone && (
-                      <button
-                        type="button"
-                        onClick={(e) => handleScheduleFocusBlock(goal, e)}
-                        title={lang === 'sv' ? 'Lägg fokusblock i kalendern' : 'Time-block on calendar'}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium text-cyan-400 bg-cyan-950/40 border border-cyan-800/40 hover:bg-cyan-900/50 transition"
-                      >
-                        <CalendarPlus className="w-3 h-3" />
-                        <span>{lang === 'sv' ? 'Blockera tid' : 'Time-block'}</span>
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFocusGoal(goal);
+                          }}
+                          title={lang === 'sv' ? 'Starta 25m fokustimer' : 'Start 25m focus timer'}
+                          className="p-1 rounded-md text-amber-400 bg-amber-950/40 border border-amber-800/40 hover:bg-amber-900/50 transition"
+                        >
+                          <Timer className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleScheduleFocusBlock(goal, e)}
+                          title={lang === 'sv' ? 'Lägg fokusblock i kalendern' : 'Time-block on calendar'}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium text-cyan-400 bg-cyan-950/40 border border-cyan-800/40 hover:bg-cyan-900/50 transition"
+                        >
+                          <CalendarPlus className="w-3 h-3" />
+                          <span>{lang === 'sv' ? 'Blockera tid' : 'Time-block'}</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -252,6 +267,15 @@ export default function GoalsView({ goals = [], userEmail }) {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         existingGoal={editingGoal}
+        userEmail={userEmail}
+      />
+
+      {/* Pomodoro Focus Timer */}
+      <FocusTimerModal
+        isOpen={Boolean(focusGoal)}
+        onClose={() => setFocusGoal(null)}
+        goalTitle={focusGoal?.title || ''}
+        section={focusGoal?.section || 'Work'}
         userEmail={userEmail}
       />
     </>

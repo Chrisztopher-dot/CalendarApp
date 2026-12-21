@@ -27,13 +27,25 @@ export default function WeekView({
   const weekEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
   const isoWeek = getISOWeek(weekStart);
+  const weekDateSet = new Set(days.map((d) => format(d, 'yyyy-MM-dd')));
+  const weekEvents = events.filter((e) => weekDateSet.has(e.date));
+  const energizingCount = weekEvents.filter((e) => e.energy === 'energizing').length;
+  const drainingCount = weekEvents.filter((e) => e.energy === 'draining').length;
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-      <div className="px-4 py-2 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs text-slate-400">
-        <span className="font-semibold text-cyan-400">
-          {lang === 'sv' ? `Vecka ${isoWeek}` : `Week ${isoWeek}`}
-        </span>
+      <div className="px-4 py-2 border-b border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <div className="flex items-center gap-3">
+          <span className="font-semibold text-cyan-400">
+            {lang === 'sv' ? `Vecka ${isoWeek}` : `Week ${isoWeek}`}
+          </span>
+          {(energizingCount > 0 || drainingCount > 0) && (
+            <span className="text-[11px] flex items-center gap-2">
+              {energizingCount > 0 && <span className="text-emerald-400">⚡ {energizingCount}</span>}
+              {drainingCount > 0 && <span className="text-rose-400">🔋 {drainingCount}</span>}
+            </span>
+          )}
+        </div>
         <span>
           {format(weekStart, 'd MMM', { locale: dateLocale })} – {format(weekEnd, 'd MMM yyyy', { locale: dateLocale })}
         </span>

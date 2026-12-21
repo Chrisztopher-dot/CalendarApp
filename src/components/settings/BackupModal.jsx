@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Download, Upload, Shield, Database, HardDrive, Check, AlertTriangle, Calendar } from 'lucide-react';
 import { exportUserData, importUserData, getStorageKey, createItem } from '../../services/storage';
 import { exportEventsToICS, parseICS } from '../../services/icsUtils.js';
+import { encryptBackupObject, decryptBackupObject } from '../../services/cryptoBackup.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 
@@ -10,6 +11,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
   const { confirm } = useFeedback();
   const [importStatus, setImportStatus] = useState(null);
   const [error, setError] = useState('');
+  const [backupPassphrase, setBackupPassphrase] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -29,8 +31,26 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
 
   if (!isOpen) return null;
 
-  const handleExport = () => {
-    exportUserData(userEmail);
+  const handleExport = async () => {
+    if (!backupPassphrase.trim()) {
+      exportUserData(userEmail);
+      return;
+    }
+    try {
+      const encrypted = await encryptBackupObject(userData || {}, backupPassphrase.trim());
+      const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lifeatlas_encrypted_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setImportStatus('Exported AES-GCM encrypted backup!');
+    } catch {
+      setError('Failed to encrypt backup.');
+    }
   };
 
   const handleExportICS = () => {
@@ -73,7 +93,15 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     const reader = new FileReader();
     reader.onload = async (event) => {
       try {
-        const parsed = JSON.parse(event.target.result);
+        let parsed = JSON.parse(event.target.result);
+        if (parsed && parsed.encrypted) {
+          const pass = backupPassphrase.trim() || window.prompt('Enter passphrase to decrypt this backup:') || '';
+          if (!pass) {
+            setError('Passphrase required to decrypt backup.');
+            return;
+          }
+          parsed = await decryptBackupObject(parsed, pass);
+        }
         const hasExistingData =
           (userData?.events?.length || 0) > 0 ||
           (userData?.moods?.length || 0) > 0 ||
@@ -219,6 +247,17 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
                 <div className="text-[10px] text-slate-500">{t('backup.photos')}</div>
               </div>
             </div>
+          </div>
+
+          {/* Optional encryption passphrase */}
+          <div className="mb-4">
+            <input
+              type="password"
+              value={backupPassphrase}
+              onChange={(e) => setBackupPassphrase(e.target.value)}
+              placeholder="Optional passphrase for encrypted JSON export/import"
+              className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            />
           </div>
 
           {/* Actions Grid */}

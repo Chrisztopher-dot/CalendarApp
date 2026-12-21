@@ -13,11 +13,21 @@ function getInitialTheme() {
   return 'dark';
 }
 
+function getCurrentSeason() {
+  const m = new Date().getMonth(); // 0=Jan .. 11=Dec
+  if (m >= 2 && m <= 4) return 'spring';
+  if (m >= 5 && m <= 7) return 'summer';
+  if (m >= 8 && m <= 10) return 'autumn';
+  return 'winter';
+}
+
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(getInitialTheme);
+  const season = getCurrentSeason();
 
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.season = season;
     if (theme === 'light') {
       root.classList.add('light');
       root.classList.remove('dark');
@@ -30,7 +40,7 @@ export function ThemeProvider({ children }) {
     } catch {
       // ignore storage errors
     }
-  }, [theme]);
+  }, [theme, season]);
 
   const setTheme = (next) => {
     if (next === 'light' || next === 'dark') {
@@ -43,7 +53,7 @@ export function ThemeProvider({ children }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, isLight: theme === 'light' }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, isLight: theme === 'light', season }}>
       {children}
     </ThemeContext.Provider>
   );

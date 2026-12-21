@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Smile, Check, Sun, Sunset, Moon } from 'lucide-react';
+import { X, Smile, Check, Sun, Sunset, Moon, Mic, MicOff } from 'lucide-react';
 import { upsertMoodEntry, deleteItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
@@ -23,6 +23,36 @@ export default function MoodCheckInModal({
   const [activities, setActivities] = useState([]);
   const [note, setNote] = useState('');
   const [matchedMood, setMatchedMood] = useState(null);
+  const [isListening, setIsListening] = useState(false);
+
+  const SpeechRecognitionAPI =
+    typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+
+  const handleVoiceNote = () => {
+    if (!SpeechRecognitionAPI) return;
+    if (isListening) {
+      setIsListening(false);
+      return;
+    }
+    try {
+      const rec = new SpeechRecognitionAPI();
+      rec.lang = lang === 'sv' ? 'sv-SE' : 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      setIsListening(true);
+      rec.onresult = (e) => {
+        const transcript = e.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          setNote((prev) => (prev ? `${prev} ${transcript}` : transcript));
+        }
+      };
+      rec.onerror = () => setIsListening(false);
+      rec.onend = () => setIsListening(false);
+      rec.start();
+    } catch {
+      setIsListening(false);
+    }
+  };
 
   // Sync date & slot when modal opens
   useEffect(() => {
@@ -58,7 +88,15 @@ export default function MoodCheckInModal({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (['1', '2', '3', '4', '5'].includes(e.key)) {
+        setScore(Number(e.key));
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -252,13 +290,29 @@ export default function MoodCheckInModal({
                     : '💭 Gentle prompt: What is one small thing that could take the edge off today?'}
                 </div>
               )}
-              <input
-                type="text"
-                placeholder={t('mood.reflectionPlaceholder')}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder={t('mood.reflectionPlaceholder')}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500"
+                />
+                {SpeechRecognitionAPI && (
+                  <button
+                    type="button"
+                    onClick={handleVoiceNote}
+                    title={lang === 'sv' ? 'Diktera anteckning' : 'Dictate note'}
+                    className={`px-3 py-2 rounded-lg border transition flex items-center justify-center ${
+                      isListening
+                        ? 'bg-rose-600 border-rose-500 text-white animate-pulse'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-cyan-400'
+                    }`}
+                  >
+                    {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Actions */}

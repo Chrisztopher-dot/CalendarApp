@@ -31,6 +31,7 @@ import {
 import MoodCurveDiagram from '../stats/MoodCurveDiagram';
 import DayDetailDrawer from '../stats/DayDetailDrawer';
 import HabitsCard from '../habits/HabitsCard';
+import OnThisDayCard from './OnThisDayCard';
 
 export default function DashboardView({ 
   userData, 
@@ -564,6 +565,13 @@ export default function DashboardView({
 
         {/* 4. Interactive Mood Curve Diagram */}
         <HabitsCard habits={habits} userEmail={userEmail} />
+
+        <OnThisDayCard
+          moods={moods}
+          notes={notes}
+          media={media}
+          userEmail={userEmail}
+        />
 
         <MoodCurveDiagram
           moods={moods}

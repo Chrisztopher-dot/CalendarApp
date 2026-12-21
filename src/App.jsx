@@ -41,17 +41,29 @@ export default function App() {
   const [isQuickGoalOpen, setIsQuickGoalOpen] = useState(false);
   const [isQuickNoteOpen, setIsQuickNoteOpen] = useState(false);
 
-  // Global Cmd/Ctrl + K shortcut for Command Palette
+  // Global Cmd/Ctrl + K shortcut for Command Palette + 'M' for quick mood check-in
   useEffect(() => {
     const handleGlobalKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsCommandOpen((prev) => !prev);
+        return;
+      }
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      if (e.key.toLowerCase() === 'm' && currentUser?.email) {
+        e.preventDefault();
+        const targetDate = format(new Date(), 'yyyy-MM-dd');
+        setQuickMoodDate(targetDate);
+        setQuickMoodSlot(getDefaultMoodSlot(userData?.moods || [], targetDate));
+        setIsQuickMoodOpen(true);
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
+  }, [currentUser?.email, userData?.moods]);
 
   const setActiveTab = (tab) => {
     if (!VALID_TABS.has(tab)) return;

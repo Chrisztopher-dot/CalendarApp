@@ -18,6 +18,7 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
   const [description, setDescription] = useState('');
   const [recurrence, setRecurrence] = useState('none');
   const [recurrenceEnd, setRecurrenceEnd] = useState('');
+  const [energy, setEnergy] = useState('neutral');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       setDescription(existingEvent.description || '');
       setRecurrence(existingEvent.recurrence || 'none');
       setRecurrenceEnd(existingEvent.recurrenceEnd || '');
+      setEnergy(existingEvent.energy || 'neutral');
     } else {
       setTitle('');
       setDate(selectedDate || getLocalTodayStr());
@@ -40,6 +42,7 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       setDescription('');
       setRecurrence('none');
       setRecurrenceEnd('');
+      setEnergy('neutral');
     }
   }, [existingEvent, selectedDate, defaultSection, isOpen]);
 
@@ -71,7 +74,8 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       section,
       description: description.trim(),
       recurrence,
-      recurrenceEnd: recurrence !== 'none' ? recurrenceEnd : ''
+      recurrenceEnd: recurrence !== 'none' ? recurrenceEnd : '',
+      energy
     };
 
     if (existingEvent?.id) {
@@ -231,6 +235,32 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
                     }`}
                   >
                     {getSectionLabel(s.id, t)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                {lang === 'sv' ? 'Energipåverkan' : 'Energy Budget Tag'}
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'draining', label: lang === 'sv' ? '🔋 Krävande' : '🔋 Draining' },
+                  { id: 'neutral', label: lang === 'sv' ? '➖ Neutral' : '➖ Neutral' },
+                  { id: 'energizing', label: lang === 'sv' ? '⚡ Energigivande' : '⚡ Energizing' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setEnergy(opt.id)}
+                    className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border transition ${
+                      energy === opt.id
+                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    {opt.label}
                   </button>
                 ))}
               </div>
