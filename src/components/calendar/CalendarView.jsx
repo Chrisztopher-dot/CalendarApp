@@ -18,13 +18,17 @@ import {
   ChevronRight, 
   Plus,
   Search,
-  X
+  X,
+  Link2
 } from 'lucide-react';
 import MonthView from './MonthView';
 import WeekView from './WeekView';
 import DayView from './DayView';
 import EventModal from './EventModal';
+import CalendarSyncModal from '../settings/CalendarSyncModal';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useFeedback } from '../common/FeedbackContext.jsx';
+import { updateItem } from '../../services/storage.js';
 import { capitalizeFirst, getSectionLabel } from '../../utils/formatters.js';
 import { expandEventsForRange } from '../../utils/recurrence.js';
 
@@ -33,10 +37,12 @@ export default function CalendarView({
   moods = [], 
   goals = [], 
   notes = [], 
+  calendarFeeds = [],
   userEmail,
   onOpenMoodCheckIn
 }) {
-  const { t, dateLocale } = useLanguage();
+  const { t, lang, dateLocale } = useLanguage();
+  const { toast } = useFeedback();
   const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day'
   const [currentDate, setCurrentDate] = useState(new Date());
   const [searchQuery, setSearchQuery] = useState('');
@@ -86,7 +92,9 @@ export default function CalendarView({
   
   // Event Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedOccurrenceDate, setSelectedOccurrenceDate] = useState(null);
   const [modalDate, setModalDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
   // Navigation handlers
@@ -114,6 +122,7 @@ export default function CalendarView({
 
   const handleAddEvent = (dateStr) => {
     setSelectedEvent(null);
+    setSelectedOccurrenceDate(null);
     setModalDate(dateStr || format(currentDate, 'yyyy-MM-dd'));
     setIsModalOpen(true);
   };
@@ -121,8 +130,27 @@ export default function CalendarView({
   const handleSelectEvent = (event) => {
     const master = event?.originalEvent || event;
     setSelectedEvent(master);
-    setModalDate(master.date);
+    setSelectedOccurrenceDate(event?.date || master?.date || null);
+    setModalDate(event?.date || master?.date);
     setIsModalOpen(true);
+  };
+
+  const handleMoveEvent = (eventId, targetDate) => {
+    if (!eventId || !targetDate) return;
+    const baseId = String(eventId).split('__')[0];
+    const master = events.find((e) => e.id === baseId);
+    if (!master || master.date === targetDate) return;
+    const prevDate = master.date;
+    updateItem(userEmail, 'events', baseId, { date: targetDate });
+    toast(
+      lang === 'sv' ? `Flyttade "${master.title}" till ${targetDate}` : `Moved "${master.title}" to ${targetDate}`,
+      'info',
+      4500,
+      {
+        label: lang === 'sv' ? 'Ångra' : 'Undo',
+        onClick: () => updateItem(userEmail, 'events', baseId, { date: prevDate }),
+      }
+    );
   };
 
   return (
@@ -194,6 +222,17 @@ export default function CalendarView({
               {t('calendar.day')}
             </button>
           </div>
+
+          {/* Connected Calendars / Sync Button */}
+          <button
+            type="button"
+            onClick={() => setIsSyncModalOpen(true)}
+            title={lang === 'sv' ? 'Kopplade kalendrar & synk' : 'Connected Calendars & Sync'}
+            className="flex items-center space-x-1.5 px-3 py-2 bg-slate-950 border border-slate-800 hover:border-cyan-500/40 text-slate-300 hover:text-cyan-400 text-xs font-medium rounded-xl transition"
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{lang === 'sv' ? 'Synka' : 'Sync'}</span>
+          </button>
 
           {/* New Event Button */}
           <button
@@ -268,6 +307,7 @@ export default function CalendarView({
           onSelectDay={handleSelectDay}
           onSelectEvent={handleSelectEvent}
           onAddEvent={handleAddEvent}
+          onMoveEvent={handleMoveEvent}
         />
       )}
 
@@ -279,6 +319,7 @@ export default function CalendarView({
           onSelectDay={handleSelectDay}
           onSelectEvent={handleSelectEvent}
           onAddEvent={handleAddEvent}
+          onMoveEvent={handleMoveEvent}
         />
       )}
 
@@ -303,7 +344,15 @@ export default function CalendarView({
         onClose={() => setIsModalOpen(false)}
         selectedDate={modalDate}
         existingEvent={selectedEvent}
+        occurrenceDate={selectedOccurrenceDate}
         userEmail={userEmail}
+      />
+
+      <CalendarSyncModal
+        isOpen={isSyncModalOpen}
+        onClose={() => setIsSyncModalOpen(false)}
+        userEmail={userEmail}
+        feeds={calendarFeeds}
       />
     </>
   );

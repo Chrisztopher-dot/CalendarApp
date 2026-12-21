@@ -28,7 +28,8 @@ export default function MonthView({
   moods = [], 
   onSelectDay, 
   onSelectEvent, 
-  onAddEvent 
+  onAddEvent,
+  onMoveEvent
 }) {
   const { t, lang, dateLocale } = useLanguage();
 
@@ -79,6 +80,15 @@ export default function MonthView({
             <div
               key={dateStr}
               onClick={() => onSelectDay(dateStr)}
+              onDragOver={(e) => {
+                if (onMoveEvent) e.preventDefault();
+              }}
+              onDrop={(e) => {
+                if (!onMoveEvent) return;
+                e.preventDefault();
+                const eventId = e.dataTransfer.getData('text/plain');
+                if (eventId) onMoveEvent(eventId, dateStr);
+              }}
               className={`min-h-[110px] sm:min-h-[125px] p-1.5 sm:p-2 flex flex-col justify-between transition-colors group cursor-pointer ${
                 isCurrentMonth ? 'bg-slate-900/40 hover:bg-slate-800/40' : 'bg-slate-950/70 text-slate-600'
               } ${isCurrentDay ? 'ring-1 ring-inset ring-cyan-500/50 bg-cyan-950/10' : ''}`}
@@ -161,12 +171,17 @@ export default function MonthView({
                   return (
                     <div
                       key={event.id}
+                      draggable={Boolean(onMoveEvent)}
+                      onDragStart={(e) => {
+                        e.stopPropagation();
+                        e.dataTransfer.setData('text/plain', event.originalEvent?.id || event.id);
+                      }}
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectEvent(event);
                       }}
                       title={`${event.startTime || ''} ${event.title}`}
-                      className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded truncate border transition hover:brightness-125 flex items-center gap-1 ${style}`}
+                      className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded truncate border transition hover:brightness-125 flex items-center gap-1 cursor-grab active:cursor-grabbing ${style}`}
                     >
                       <span className="font-medium opacity-75 flex-shrink-0">{event.startTime}</span>
                       {event.recurrence && event.recurrence !== 'none' && (

@@ -18,7 +18,8 @@ export default function WeekView({
   moods = [], 
   onSelectDay, 
   onSelectEvent, 
-  onAddEvent 
+  onAddEvent,
+  onMoveEvent
 }) {
   const { t, lang, dateLocale } = useLanguage();
 
@@ -40,7 +41,19 @@ export default function WeekView({
           const dayMoods = moods.filter(m => m.date === dateStr);
 
           return (
-            <div key={dateStr} className="flex flex-col min-h-[420px] bg-slate-950/30">
+            <div
+              key={dateStr}
+              onDragOver={(e) => {
+                if (onMoveEvent) e.preventDefault();
+              }}
+              onDrop={(e) => {
+                if (!onMoveEvent) return;
+                e.preventDefault();
+                const eventId = e.dataTransfer.getData('text/plain');
+                if (eventId) onMoveEvent(eventId, dateStr);
+              }}
+              className="flex flex-col min-h-[420px] bg-slate-950/30"
+            >
               {/* Day Header */}
               <div 
                 onClick={() => onSelectDay(dateStr)}
@@ -120,8 +133,13 @@ export default function WeekView({
                     return (
                       <div
                         key={event.id}
+                        draggable={Boolean(onMoveEvent)}
+                        onDragStart={(e) => {
+                          e.stopPropagation();
+                          e.dataTransfer.setData('text/plain', event.originalEvent?.id || event.id);
+                        }}
                         onClick={() => onSelectEvent(event)}
-                        className={`p-2.5 rounded-xl border text-xs cursor-pointer hover:shadow-lg transition ${style}`}
+                        className={`p-2.5 rounded-xl border text-xs cursor-grab active:cursor-grabbing hover:shadow-lg transition ${style}`}
                       >
                         <div className="flex items-center justify-between text-[10px] opacity-80 mb-1">
                           <span className="flex items-center space-x-1">

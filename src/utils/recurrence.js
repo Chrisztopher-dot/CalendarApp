@@ -37,20 +37,23 @@ export function expandEventsForRange(events = [], rangeStartStr, rangeEndStr) {
 
     if (isAfter(eventStart, hardEnd)) continue;
 
+    const excluded = new Set(Array.isArray(ev.excludedDates) ? ev.excludedDates : []);
     let cursor = eventStart;
     let count = 0;
 
     while (!isAfter(cursor, hardEnd) && count < MAX_OCCURRENCES) {
       if (!isBefore(cursor, rangeStart)) {
         const occDate = format(cursor, 'yyyy-MM-dd');
-        const isFirst = occDate === ev.date;
-        result.push({
-          ...ev,
-          date: occDate,
-          id: isFirst ? ev.id : `${ev.id}__${occDate}`,
-          isRecurringInstance: !isFirst,
-          originalEvent: ev,
-        });
+        if (!excluded.has(occDate)) {
+          const isFirst = occDate === ev.date;
+          result.push({
+            ...ev,
+            date: occDate,
+            id: isFirst ? ev.id : `${ev.id}__${occDate}`,
+            isRecurringInstance: !isFirst,
+            originalEvent: ev,
+          });
+        }
       }
 
       count += 1;

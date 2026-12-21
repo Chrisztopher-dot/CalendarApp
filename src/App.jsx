@@ -11,6 +11,10 @@ import NotesView from './components/notes/NotesView';
 import MediaGallery from './components/media/MediaGallery';
 import BackupModal from './components/settings/BackupModal';
 import MoodCheckInModal from './components/mood/MoodCheckInModal';
+import CommandPalette from './components/common/CommandPalette';
+import EventModal from './components/calendar/EventModal';
+import GoalModal from './components/goals/GoalModal';
+import NoteModal from './components/notes/NoteModal';
 import { getCurrentUser } from './services/auth';
 import { getUserData, ensureUserData, getStorageKey } from './services/storage';
 import { getDayCalendarInfo } from './data/calendarHolidays.js';
@@ -32,6 +36,22 @@ export default function App() {
   const [userData, setUserData] = useState(null);
   const [activeTab, setActiveTabState] = useState(getInitialTab);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isQuickEventOpen, setIsQuickEventOpen] = useState(false);
+  const [isQuickGoalOpen, setIsQuickGoalOpen] = useState(false);
+  const [isQuickNoteOpen, setIsQuickNoteOpen] = useState(false);
+
+  // Global Cmd/Ctrl + K shortcut for Command Palette
+  useEffect(() => {
+    const handleGlobalKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
 
   const setActiveTab = (tab) => {
     if (!VALID_TABS.has(tab)) return;
@@ -126,6 +146,7 @@ export default function App() {
         userData={userData}
         onOpenMoodCheckIn={handleOpenMoodCheckIn}
         onOpenBackup={() => setIsBackupOpen(true)}
+        onOpenCommandPalette={() => setIsCommandOpen(true)}
       />
 
       {/* Subheader: Calendar Info Bar (hidden on Dashboard where the hero already shows it) */}
@@ -189,6 +210,7 @@ export default function App() {
             moods={userData?.moods || []}
             goals={userData?.goals || []}
             notes={userData?.notes || []}
+            calendarFeeds={userData?.calendarFeeds || []}
             userEmail={currentUser.email}
             onOpenMoodCheckIn={handleOpenMoodCheckIn}
           />
@@ -208,6 +230,7 @@ export default function App() {
             goals={userData?.goals || []}
             notes={userData?.notes || []}
             media={userData?.media || []}
+            habits={userData?.habits || []}
           />
         )}
 
@@ -267,6 +290,36 @@ export default function App() {
         onClose={() => setIsBackupOpen(false)}
         userEmail={currentUser.email}
         userData={userData}
+      />
+
+      {/* Command Palette (Cmd/Ctrl + K) */}
+      <CommandPalette
+        isOpen={isCommandOpen}
+        onClose={() => setIsCommandOpen(false)}
+        userData={userData}
+        setActiveTab={setActiveTab}
+        onOpenMoodCheckIn={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
+        onOpenQuickEvent={() => setIsQuickEventOpen(true)}
+        onOpenQuickGoal={() => setIsQuickGoalOpen(true)}
+        onOpenQuickNote={() => setIsQuickNoteOpen(true)}
+      />
+
+      {/* Quick Action Modals triggered from Command Palette */}
+      <EventModal
+        isOpen={isQuickEventOpen}
+        onClose={() => setIsQuickEventOpen(false)}
+        selectedDate={format(new Date(), 'yyyy-MM-dd')}
+        userEmail={currentUser.email}
+      />
+      <GoalModal
+        isOpen={isQuickGoalOpen}
+        onClose={() => setIsQuickGoalOpen(false)}
+        userEmail={currentUser.email}
+      />
+      <NoteModal
+        isOpen={isQuickNoteOpen}
+        onClose={() => setIsQuickNoteOpen(false)}
+        userEmail={currentUser.email}
       />
     </div>
   );

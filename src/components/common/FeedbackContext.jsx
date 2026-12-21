@@ -43,9 +43,9 @@ export function FeedbackProvider({ children }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const toast = useCallback((message, type = 'success', duration = 3500) => {
+  const toast = useCallback((message, type = 'success', duration = 3500, action = null) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev, { id, message, type }]);
+    setToasts((prev) => [...prev, { id, message, type, action }]);
     const timer = window.setTimeout(() => {
       dismissToast(id);
     }, duration);
@@ -165,6 +165,18 @@ export function FeedbackProvider({ children }) {
                   <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-400" />
                 )}
                 <span className="flex-1">{item.message}</span>
+                {item.action?.label && typeof item.action?.onClick === 'function' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      item.action.onClick();
+                      dismissToast(item.id);
+                    }}
+                    className="px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white font-semibold transition flex-shrink-0"
+                  >
+                    {item.action.label}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => dismissToast(item.id)}

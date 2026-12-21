@@ -30,6 +30,7 @@ import {
 } from '../../utils/formatters.js';
 import MoodCurveDiagram from '../stats/MoodCurveDiagram';
 import DayDetailDrawer from '../stats/DayDetailDrawer';
+import HabitsCard from '../habits/HabitsCard';
 
 export default function DashboardView({ 
   userData, 
@@ -49,6 +50,7 @@ export default function DashboardView({
   const goals = userData?.goals || [];
   const notes = userData?.notes || [];
   const media = userData?.media || [];
+  const habits = userData?.habits || [];
 
   // Calendar info for today
   const todayInfo = getDayCalendarInfo(now, lang);
@@ -561,6 +563,8 @@ export default function DashboardView({
         </div>
 
         {/* 4. Interactive Mood Curve Diagram */}
+        <HabitsCard habits={habits} userEmail={userEmail} />
+
         <MoodCurveDiagram
           moods={moods}
           onSelectDay={(dateStr) => setInspectedDate(dateStr)}

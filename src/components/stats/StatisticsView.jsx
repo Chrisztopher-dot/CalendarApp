@@ -4,10 +4,14 @@ import {
   Target, 
   Calendar, 
   Layers, 
-  Sparkles, 
+  Sparkles,
+  Flame,
+  TrendingUp
 } from 'lucide-react';
+import { format, parseISO, subDays, startOfDay } from 'date-fns';
 import MoodCurveDiagram from './MoodCurveDiagram';
 import DayDetailDrawer from './DayDetailDrawer';
+import { calculateHabitStreak } from '../habits/HabitsCard.jsx';
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
@@ -30,9 +34,10 @@ export default function StatisticsView({
   events = [], 
   goals = [], 
   notes = [], 
-  media = [] 
+  media = [],
+  habits = []
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [inspectedDate, setInspectedDate] = useState(null);
 
   // Compute section balance (distribution of events and goals across the 5 life domains)
@@ -80,6 +85,77 @@ export default function StatisticsView({
     })
     .sort((a, b) => b.avg - a.avg || b.count - a.count)
     .slice(0, 6);
+
+  // Day-of-week mood averages (Mon=0 .. Sun=6)
+  const dayNames = lang === 'sv'
+    ? ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön']
+    : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const dowBuckets = Array.from({ length: 7 }, () => ({ total: 0, count: 0 }));
+  moods.forEach((m) => {
+    if (!m.date) return;
+    const d = parseISO(m.date);
+    if (Number.isNaN(d.getTime())) return;
+    const dow = (d.getDay() + 6) % 7; // Monday = 0
+    dowBuckets[dow].total += Number(m.score) || 0;
+    dowBuckets[dow].count += 1;
+  });
+  const dowStats = dowBuckets.map((b, idx) => ({
+    label: dayNames[idx],
+    avg: b.count > 0 ? Number((b.total / b.count).toFixed(1)) : 0,
+    count: b.count,
+  }));
+
+  // Week-over-week mood delta
+  const today = startOfDay(new Date());
+  const thisWeekStart = format(subDays(today, 6), 'yyyy-MM-dd');
+  const prevWeekStart = format(subDays(today, 13), 'yyyy-MM-dd');
+  const prevWeekEnd = format(subDays(today, 7), 'yyyy-MM-dd');
+  const todayStr = format(today, 'yyyy-MM-dd');
+
+  const thisWeekMoods = moods.filter((m) => m.date >= thisWeekStart && m.date <= todayStr);
+  const prevWeekMoods = moods.filter((m) => m.date >= prevWeekStart && m.date <= prevWeekEnd);
+  const thisWeekAvg = thisWeekMoods.length > 0
+    ? thisWeekMoods.reduce((s, m) => s + (Number(m.score) || 0), 0) / thisWeekMoods.length
+    : null;
+  const prevWeekAvg = prevWeekMoods.length > 0
+    ? prevWeekMoods.reduce((s, m) => s + (Number(m.score) || 0), 0) / prevWeekMoods.length
+    : null;
+  const wowDelta = thisWeekAvg !== null && prevWeekAvg !== null
+    ? Number((thisWeekAvg - prevWeekAvg).toFixed(2))
+    : null;
+
+  // Mood by Life Area (correlate day's average mood with scheduled event sections)
+  const dayMoodMap = {};
+  moods.forEach((m) => {
+    if (!m.date) return;
+    if (!dayMoodMap[m.date]) dayMoodMap[m.date] = { total: 0, count: 0 };
+    dayMoodMap[m.date].total += Number(m.score) || 0;
+    dayMoodMap[m.date].count += 1;
+  });
+  const sectionMoodMap = {};
+  events.forEach((ev) => {
+    if (!ev.date || !dayMoodMap[ev.date]) return;
+    const secId = resolveSectionId(ev.section);
+    const dayAvg = dayMoodMap[ev.date].total / dayMoodMap[ev.date].count;
+    if (!sectionMoodMap[secId]) sectionMoodMap[secId] = { total: 0, count: 0 };
+    sectionMoodMap[secId].total += dayAvg;
+    sectionMoodMap[secId].count += 1;
+  });
+  const moodBySection = SECTION_KEYS.map((s) => {
+    const b = sectionMoodMap[s.id];
+    return {
+      ...s,
+      label: t(`sections.${s.key}`),
+      avg: b && b.count > 0 ? Number((b.total / b.count).toFixed(1)) : null,
+      count: b ? b.count : 0,
+    };
+  }).filter((s) => s.avg !== null);
+
+  // Habits summary
+  const bestStreak = habits.reduce(
+    (max, h) => Math.max(max, calculateHabitStreak(h.completedDates || [])),
+    0
+  );
 
   return (
     <>
@@ -193,6 +269,99 @@ export default function StatisticsView({
                 ))}
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Deeper Insights: Day-of-Week Averages, Week-over-Week Trend & Mood by Life Area */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Day of Week Mood Averages */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="flex items-center space-x-2">
+              <TrendingUp className="w-5 h-5 text-cyan-400" />
+              <h3 className="text-base font-bold text-white">
+                {lang === 'sv' ? 'Humör per veckodag' : 'Mood by Day of Week'}
+              </h3>
+            </div>
+            <div className="grid grid-cols-7 gap-1.5 items-end h-32 pt-2">
+              {dowStats.map((d) => {
+                const heightPct = d.avg > 0 ? Math.max(12, Math.round((d.avg / 5) * 100)) : 4;
+                return (
+                  <div key={d.label} className="flex flex-col items-center gap-1 h-full justify-end">
+                    <span className="text-[10px] font-semibold text-slate-300">
+                      {d.avg > 0 ? d.avg : '—'}
+                    </span>
+                    <div className="w-full flex-1 flex items-end">
+                      <div
+                        className={`w-full rounded-t-md transition-all ${d.avg >= 4 ? 'bg-emerald-500' : d.avg >= 3 ? 'bg-cyan-500' : d.avg > 0 ? 'bg-amber-500' : 'bg-slate-800'}`}
+                        style={{ height: `${heightPct}%` }}
+                        title={`${d.label}: ${d.avg || 0}/5 (${d.count})`}
+                      />
+                    </div>
+                    <span className="text-[10px] text-slate-500">{d.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Mood by Life Area */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="flex items-center space-x-2">
+              <Smile className="w-5 h-5 text-emerald-400" />
+              <h3 className="text-base font-bold text-white">
+                {lang === 'sv' ? 'Humör per livsområde' : 'Mood by Life Area'}
+              </h3>
+            </div>
+            {moodBySection.length === 0 ? (
+              <p className="text-xs text-slate-500 py-6 text-center">
+                {t('stats.moreLogsNeeded')}
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {moodBySection.map((s) => (
+                  <div key={s.id} className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${s.color}`} />
+                      <span className="text-slate-300 truncate">{s.label}</span>
+                    </div>
+                    <span className="font-bold text-white">★ {s.avg} / 5</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Week-over-Week Trend & Habit Streak */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center space-x-2 text-xs font-semibold uppercase text-cyan-400">
+                <TrendingUp className="w-4 h-4" />
+                <span>{lang === 'sv' ? 'Vecka-för-vecka' : 'Week-over-Week'}</span>
+              </div>
+              <div className="text-2xl font-bold text-white">
+                {thisWeekAvg !== null ? `★ ${thisWeekAvg.toFixed(1)} / 5` : '—'}
+              </div>
+              <p className="text-xs text-slate-400">
+                {wowDelta !== null ? (
+                  <>
+                    <span className={wowDelta >= 0 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
+                      {wowDelta >= 0 ? `+${wowDelta}` : wowDelta}
+                    </span>{' '}
+                    {lang === 'sv' ? 'jämfört med förra veckan' : 'vs. previous 7 days'}
+                  </>
+                ) : (
+                  lang === 'sv' ? 'Logga fler dagar för jämförelse.' : 'Log more days to compare.'
+                )}
+              </p>
+            </div>
+
+            <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <Flame className="w-4 h-4 text-amber-400" />
+                <span>{lang === 'sv' ? 'Bästa vanestreak' : 'Best Habit Streak'}</span>
+              </div>
+              <span className="text-lg font-bold text-amber-400">{bestStreak}d</span>
+            </div>
           </div>
         </div>
       </div>

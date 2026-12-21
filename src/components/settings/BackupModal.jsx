@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Download, Upload, Shield, Database, HardDrive, Check, AlertTriangle } from 'lucide-react';
-import { exportUserData, importUserData, getStorageKey } from '../../services/storage';
+import { X, Download, Upload, Shield, Database, HardDrive, Check, AlertTriangle, Calendar } from 'lucide-react';
+import { exportUserData, importUserData, getStorageKey, createItem } from '../../services/storage';
+import { exportEventsToICS, parseICS } from '../../services/icsUtils.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 
@@ -30,6 +31,36 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
 
   const handleExport = () => {
     exportUserData(userEmail);
+  };
+
+  const handleExportICS = () => {
+    exportEventsToICS(userData?.events || []);
+    setImportStatus(`Exported ${(userData?.events || []).length} events to .ics`);
+  };
+
+  const handleImportICS = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setImportStatus(null);
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const imported = parseICS(String(event.target.result || ''));
+        if (imported.length === 0) {
+          setError('No valid calendar events found in the .ics file.');
+          return;
+        }
+        imported.forEach((ev) => createItem(userEmail, 'events', ev));
+        setImportStatus(`Imported ${imported.length} events from .ics`);
+      } catch {
+        setError('Could not parse the .ics file.');
+      }
+    };
+    reader.onerror = () => setError(t('backup.importReadError'));
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   const handleImportFile = (e) => {
@@ -203,6 +234,34 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
               <div className="text-xs font-bold text-white">{t('backup.importBtn')}</div>
               <p className="text-[10px] text-slate-400 mt-0.5">
                 {t('backup.importDesc')}
+              </p>
+            </label>
+
+            {/* ICS Export button */}
+            <button
+              type="button"
+              onClick={handleExportICS}
+              className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-800/40 text-left transition group"
+            >
+              <Calendar className="w-6 h-6 text-emerald-400 mb-2 group-hover:scale-110 transition-transform" />
+              <div className="text-xs font-bold text-white">Export Calendar (.ics)</div>
+              <p className="text-[10px] text-slate-400 mt-0.5">
+                Google, Apple &amp; Outlook compatible
+              </p>
+            </button>
+
+            {/* ICS Import button */}
+            <label className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/50 hover:bg-slate-800/40 text-left transition group cursor-pointer block">
+              <input
+                type="file"
+                accept=".ics,text/calendar"
+                onChange={handleImportICS}
+                className="hidden"
+              />
+              <Upload className="w-6 h-6 text-amber-400 mb-2 group-hover:scale-110 transition-transform" />
+              <div className="text-xs font-bold text-white">Import Calendar (.ics)</div>
+              <p className="text-[10px] text-slate-400 mt-0.5">
+                Add events from an .ics file
               </p>
             </label>
           </div>

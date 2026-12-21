@@ -1,0 +1,17 @@
+{
+  "name": "LifeAtlas",
+  "short_name": "LifeAtlas",
+  "description": "Your daily map to a better life — calendar, mood tracking, goals, habits, and journal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0891b2",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

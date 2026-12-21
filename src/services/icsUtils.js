@@ -1,0 +1,199 @@
+/**
+ * .ics (iCalendar) Export & Import utilities for LifeAtlas
+ */
+
+const VALID_SECTIONS = new Set(['Work', 'Health', 'Activities', 'Hobbies', 'Production']);
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function escapeICS(text = '') {
+  return String(text)
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function unescapeICS(text = '') {
+  return String(text)
+    .replace(/\\n/gi, '\n')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\');
+}
+
+function toICSDateTime(dateStr, timeStr = '09:00') {
+  const cleanDate = (dateStr || '').replace(/-/g, '');
+  const [h = '09', m = '00'] = (timeStr || '09:00').split(':');
+  return `${cleanDate}T${pad2(h)}${pad2(m)}00`;
+}
+
+function parseICSDate(raw) {
+  if (!raw) return { date: '', time: '' };
+  const value = raw.trim().replace(/Z$/i, '');
+  // Date-only: YYYYMMDD
+  if (/^\d{8}$/.test(value)) {
+    return {
+      date: `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`,
+      time: '',
+    };
+  }
+  // Date-time: YYYYMMDDTHHMMSS
+  const match = value.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);
+  if (match) {
+    return {
+      date: `${match[1]}-${match[2]}-${match[3]}`,
+      time: `${match[4]}:${match[5]}`,
+    };
+  }
+  return { date: '', time: '' };
+}
+
+export function buildICSContent(events = []) {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//LifeAtlas//Personal Calendar//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+  ];
+
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+
+  for (const ev of events) {
+    if (!ev || !ev.date) continue;
+    lines.push('BEGIN:VEVENT');
+    lines.push(`UID:${ev.id || `${Date.now()}-${Math.random().toString(36).slice(2)}`}@lifeatlas`);
+    lines.push(`DTSTAMP:${stamp}`);
+    lines.push(`DTSTART:${toICSDateTime(ev.date, ev.startTime || '09:00')}`);
+    lines.push(`DTEND:${toICSDateTime(ev.date, ev.endTime || '10:00')}`);
+    lines.push(`SUMMARY:${escapeICS(ev.title || 'Event')}`);
+    if (ev.description) {
+      lines.push(`DESCRIPTION:${escapeICS(ev.description)}`);
+    }
+    if (ev.section) {
+      lines.push(`CATEGORIES:${escapeICS(ev.section)}`);
+    }
+    if (ev.recurrence && ev.recurrence !== 'none') {
+      const freq = ev.recurrence.toUpperCase();
+      let rrule = `FREQ=${freq}`;
+      if (ev.recurrenceEnd) {
+        rrule += `;UNTIL=${ev.recurrenceEnd.replace(/-/g, '')}T235959Z`;
+      }
+      lines.push(`RRULE:${rrule}`);
+    }
+    if (Array.isArray(ev.excludedDates) && ev.excludedDates.length > 0) {
+      const exdates = ev.excludedDates
+        .filter(Boolean)
+        .map((d) => toICSDateTime(d, ev.startTime || '09:00'))
+        .join(',');
+      if (exdates) lines.push(`EXDATE:${exdates}`);
+    }
+    lines.push('END:VEVENT');
+  }
+
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+
+export function exportEventsToICS(events = [], filename) {
+  const content = buildICSContent(events);
+  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename || `lifeatlas_calendar_${new Date().toISOString().slice(0, 10)}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function parseICS(icsText = '') {
+  if (!icsText || typeof icsText !== 'string') return [];
+
+  // Unfold RFC 5545 folded lines
+  const unfolded = icsText.replace(/\r?\n[ \t]/g, '');
+  const lines = unfolded.split(/\r?\n/);
+
+  const events = [];
+  let current = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (line === 'BEGIN:VEVENT') {
+      current = {
+        title: '',
+        date: '',
+        startTime: '09:00',
+        endTime: '10:00',
+        section: 'Activities',
+        description: '',
+        recurrence: 'none',
+        recurrenceEnd: '',
+        excludedDates: [],
+      };
+      continue;
+    }
+
+    if (line === 'END:VEVENT' && current) {
+      if (current.date && current.title) {
+        events.push(current);
+      }
+      current = null;
+      continue;
+    }
+
+    if (!current) continue;
+
+    const colonIdx = line.indexOf(':');
+    if (colonIdx === -1) continue;
+
+    const left = line.slice(0, colonIdx);
+    const value = line.slice(colonIdx + 1);
+    const key = left.split(';')[0].toUpperCase();
+
+    if (key === 'SUMMARY') {
+      current.title = unescapeICS(value);
+    } else if (key === 'DESCRIPTION') {
+      current.description = unescapeICS(value);
+    } else if (key === 'DTSTART') {
+      const parsed = parseICSDate(value);
+      if (parsed.date) current.date = parsed.date;
+      if (parsed.time) current.startTime = parsed.time;
+    } else if (key === 'DTEND') {
+      const parsed = parseICSDate(value);
+      if (parsed.time) current.endTime = parsed.time;
+    } else if (key === 'CATEGORIES') {
+      const cat = unescapeICS(value.split(',')[0].trim());
+      if (VALID_SECTIONS.has(cat)) current.section = cat;
+    } else if (key === 'RRULE') {
+      const parts = Object.fromEntries(
+        value.split(';').map((pair) => {
+          const [k, v] = pair.split('=');
+          return [(k || '').toUpperCase(), (v || '').trim()];
+        })
+      );
+      const freq = (parts.FREQ || '').toLowerCase();
+      if (freq === 'daily' || freq === 'weekly' || freq === 'monthly') {
+        current.recurrence = freq;
+      }
+      if (parts.UNTIL) {
+        const until = parseICSDate(parts.UNTIL);
+        if (until.date) current.recurrenceEnd = until.date;
+      }
+    } else if (key === 'EXDATE') {
+      const dates = value
+        .split(',')
+        .map((v) => parseICSDate(v).date)
+        .filter(Boolean);
+      current.excludedDates.push(...dates);
+    }
+  }
+
+  return events;
+}

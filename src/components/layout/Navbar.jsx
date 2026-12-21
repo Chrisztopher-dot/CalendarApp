@@ -14,7 +14,8 @@ import {
   Menu,
   X,
   Sun,
-  Moon
+  Moon,
+  Search
 } from 'lucide-react';
 import { logoutUser, resetDemoData } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -27,6 +28,7 @@ export default function Navbar({
   setActiveTab, 
   currentUser, 
   onOpenBackup,
+  onOpenCommandPalette,
   userData,
   onOpenMoodCheckIn
 }) {
@@ -88,6 +90,19 @@ export default function Navbar({
 
           {/* Desktop & Tablet User Controls (md+) */}
           <div className="hidden md:flex items-center space-x-2">
+            {/* Command Palette Shortcut Button */}
+            {onOpenCommandPalette && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                title="Command Palette (Cmd/Ctrl + K)"
+                className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs text-slate-400 hover:text-white transition"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span className="hidden lg:inline">⌘K</span>
+              </button>
+            )}
+
             {/* Theme Toggle */}
             <button
               type="button"

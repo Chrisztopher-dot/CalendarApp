@@ -7,9 +7,9 @@ import { LIFE_SECTIONS, getLocalTodayStr, getSectionLabel } from '../../utils/fo
 
 export const SECTIONS = LIFE_SECTIONS;
 
-export default function EventModal({ isOpen, onClose, selectedDate, existingEvent, defaultSection, userEmail }) {
-  const { t } = useLanguage();
-  const { confirm } = useFeedback();
+export default function EventModal({ isOpen, onClose, selectedDate, existingEvent, occurrenceDate, defaultSection, userEmail }) {
+  const { t, lang } = useLanguage();
+  const { confirm, toast } = useFeedback();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(selectedDate || getLocalTodayStr());
   const [startTime, setStartTime] = useState('09:00');
@@ -90,9 +90,40 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       confirmLabel: t('calendar.delete')
     });
     if (confirmed) {
+      const snapshot = { ...existingEvent };
       deleteItem(userEmail, 'events', existingEvent.id);
+      toast(
+        lang === 'sv' ? 'Händelsen togs bort' : 'Event deleted',
+        'info',
+        5000,
+        {
+          label: lang === 'sv' ? 'Ångra' : 'Undo',
+          onClick: () => createItem(userEmail, 'events', snapshot),
+        }
+      );
       onClose();
     }
+  };
+
+  const handleSkipOccurrence = () => {
+    if (!existingEvent?.id || !occurrenceDate) return;
+    const prevExcluded = Array.isArray(existingEvent.excludedDates) ? existingEvent.excludedDates : [];
+    if (prevExcluded.includes(occurrenceDate)) {
+      onClose();
+      return;
+    }
+    const nextExcluded = [...prevExcluded, occurrenceDate];
+    updateItem(userEmail, 'events', existingEvent.id, { excludedDates: nextExcluded });
+    toast(
+      lang === 'sv' ? `Hoppade över ${occurrenceDate}` : `Skipped ${occurrenceDate}`,
+      'info',
+      5000,
+      {
+        label: lang === 'sv' ? 'Ångra' : 'Undo',
+        onClick: () => updateItem(userEmail, 'events', existingEvent.id, { excludedDates: prevExcluded }),
+      }
+    );
+    onClose();
   };
 
   return (
@@ -257,16 +288,27 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
               />
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
               {existingEvent ? (
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  className="flex items-center space-x-1 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-950/40 rounded-lg transition"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>{t('calendar.delete')}</span>
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    className="flex items-center space-x-1 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-950/40 rounded-lg transition"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>{t('calendar.delete')}</span>
+                  </button>
+                  {existingEvent.recurrence && existingEvent.recurrence !== 'none' && occurrenceDate && (
+                    <button
+                      type="button"
+                      onClick={handleSkipOccurrence}
+                      className="px-2.5 py-2 text-xs font-medium text-amber-300 hover:bg-amber-950/40 rounded-lg transition"
+                    >
+                      {lang === 'sv' ? 'Hoppa över detta datum' : 'Skip this date'}
+                    </button>
+                  )}
+                </div>
               ) : <div />}
 
               <div className="flex items-center space-x-2">

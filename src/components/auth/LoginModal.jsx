@@ -38,7 +38,7 @@ export default function LoginModal({ onLoginSuccess }) {
   const [loading, setLoading] = useState(false);
 
   // Submit login or register
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
@@ -46,10 +46,10 @@ export default function LoginModal({ onLoginSuccess }) {
 
     try {
       if (isRegister) {
-        const user = registerUser(name, email, password);
+        const user = await registerUser(name, email, password);
         onLoginSuccess(user);
       } else {
-        const user = loginUser(email, password);
+        const user = await loginUser(email, password);
         onLoginSuccess(user);
       }
     } catch (err) {
@@ -95,12 +95,12 @@ export default function LoginModal({ onLoginSuccess }) {
   };
 
   // Forgot Password - Step 2: Set New Password
-  const handleResetPasswordSubmit = (e) => {
+  const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
-    if (newPassword.length < 4) {
-      setError(t('auth.passwordTooShort'));
+    if (newPassword.length < 8) {
+      setError('Password must be at least 8 characters long.');
       return;
     }
 
@@ -111,7 +111,7 @@ export default function LoginModal({ onLoginSuccess }) {
 
     try {
       setLoading(true);
-      resetUserPassword(email, newPassword);
+      await resetUserPassword(email, newPassword);
       setSuccessMessage(t('auth.passwordResetSuccess'));
       setIsForgot(false);
       setForgotStep(1);

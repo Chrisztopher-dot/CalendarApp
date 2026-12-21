@@ -25,6 +25,8 @@ export function getDefaultUserData(email, name = 'User') {
     goals: [],
     notes: [],
     media: [],
+    habits: [],
+    calendarFeeds: [],
     settings: {
       theme: 'dark',
       defaultCalendarView: 'month'
