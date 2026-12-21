@@ -10,7 +10,7 @@ import {
   isToday 
 } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
-import { Plus } from 'lucide-react';
+import { Plus, Repeat } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 const SECTION_STYLES = {
@@ -166,10 +166,13 @@ export default function MonthView({
                         onSelectEvent(event);
                       }}
                       title={`${event.startTime || ''} ${event.title}`}
-                      className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded truncate border transition hover:brightness-125 ${style}`}
+                      className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded truncate border transition hover:brightness-125 flex items-center gap-1 ${style}`}
                     >
-                      <span className="font-medium mr-1 opacity-75">{event.startTime}</span>
-                      <span>{event.title}</span>
+                      <span className="font-medium opacity-75 flex-shrink-0">{event.startTime}</span>
+                      {event.recurrence && event.recurrence !== 'none' && (
+                        <Repeat className="w-2.5 h-2.5 opacity-80 flex-shrink-0" title={t('calendar.recurringBadge')} />
+                      )}
+                      <span className="truncate">{event.title}</span>
                     </div>
                   );
                 })}

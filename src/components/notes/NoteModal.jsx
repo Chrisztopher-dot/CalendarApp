@@ -6,11 +6,11 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { getLocalTodayStr, getSectionLabel } from '../../utils/formatters.js';
 
-export default function NoteModal({ isOpen, onClose, existingNote, userEmail }) {
+export default function NoteModal({ isOpen, onClose, existingNote, defaultSection, userEmail }) {
   const { t } = useLanguage();
   const { confirm } = useFeedback();
   const [title, setTitle] = useState('');
-  const [section, setSection] = useState('Work');
+  const [section, setSection] = useState(defaultSection || 'Work');
   const [date, setDate] = useState(getLocalTodayStr());
   const [content, setContent] = useState('');
 
@@ -22,11 +22,11 @@ export default function NoteModal({ isOpen, onClose, existingNote, userEmail }) 
       setContent(existingNote.content || '');
     } else {
       setTitle('');
-      setSection('Work');
+      setSection(defaultSection || 'Work');
       setDate(getLocalTodayStr());
       setContent('');
     }
-  }, [existingNote, isOpen]);
+  }, [existingNote, defaultSection, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;

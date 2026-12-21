@@ -1,7 +1,7 @@
 import React from 'react';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isToday } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
-import { Plus, Clock } from 'lucide-react';
+import { Plus, Clock, Repeat } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 const SECTION_STYLES = {
@@ -123,9 +123,14 @@ export default function WeekView({
                         onClick={() => onSelectEvent(event)}
                         className={`p-2.5 rounded-xl border text-xs cursor-pointer hover:shadow-lg transition ${style}`}
                       >
-                        <div className="flex items-center space-x-1 text-[10px] opacity-80 mb-1">
-                          <Clock className="w-3 h-3" />
-                          <span>{event.startTime} - {event.endTime}</span>
+                        <div className="flex items-center justify-between text-[10px] opacity-80 mb-1">
+                          <span className="flex items-center space-x-1">
+                            <Clock className="w-3 h-3" />
+                            <span>{event.startTime} - {event.endTime}</span>
+                          </span>
+                          {event.recurrence && event.recurrence !== 'none' && (
+                            <Repeat className="w-3 h-3" title={t('calendar.recurringBadge')} />
+                          )}
                         </div>
                         <div className="font-semibold">{event.title}</div>
                         {event.description && (

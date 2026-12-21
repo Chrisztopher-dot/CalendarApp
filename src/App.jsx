@@ -172,7 +172,7 @@ export default function App() {
       )}
 
       {/* Main Content Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main key={activeTab} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 animate-fade-in">
         {activeTab === 'dashboard' && (
           <DashboardView
             userData={userData}
@@ -224,6 +224,7 @@ export default function App() {
             goals={userData?.goals || []}
             notes={userData?.notes || []}
             media={userData?.media || []}
+            userEmail={currentUser.email}
           />
         )}
 

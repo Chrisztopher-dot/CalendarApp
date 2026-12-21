@@ -6,12 +6,12 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { getSectionLabel } from '../../utils/formatters.js';
 
-export default function GoalModal({ isOpen, onClose, existingGoal, userEmail }) {
+export default function GoalModal({ isOpen, onClose, existingGoal, defaultSection, userEmail }) {
   const { t } = useLanguage();
   const { confirm } = useFeedback();
   const [title, setTitle] = useState('');
   const [period, setPeriod] = useState('weekly'); // 'yearly' | 'monthly' | 'weekly'
-  const [section, setSection] = useState('Work');
+  const [section, setSection] = useState(defaultSection || 'Work');
   const [targetDate, setTargetDate] = useState('');
   const [progress, setProgress] = useState(0);
   const [completed, setCompleted] = useState(false);
@@ -29,13 +29,13 @@ export default function GoalModal({ isOpen, onClose, existingGoal, userEmail }) 
     } else {
       setTitle('');
       setPeriod('weekly');
-      setSection('Work');
+      setSection(defaultSection || 'Work');
       setTargetDate('');
       setProgress(0);
       setCompleted(false);
       setNotes('');
     }
-  }, [existingGoal, isOpen]);
+  }, [existingGoal, defaultSection, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;

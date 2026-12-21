@@ -6,20 +6,27 @@ import {
   subWeeks, 
   addDays, 
   subDays, 
+  startOfMonth,
+  endOfMonth,
+  startOfWeek,
+  endOfWeek,
   format, 
   parseISO 
 } from 'date-fns';
 import { 
   ChevronLeft, 
   ChevronRight, 
-  Plus
+  Plus,
+  Search,
+  X
 } from 'lucide-react';
 import MonthView from './MonthView';
 import WeekView from './WeekView';
 import DayView from './DayView';
 import EventModal from './EventModal';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { capitalizeFirst } from '../../utils/formatters.js';
+import { capitalizeFirst, getSectionLabel } from '../../utils/formatters.js';
+import { expandEventsForRange } from '../../utils/recurrence.js';
 
 export default function CalendarView({ 
   events = [], 
@@ -32,6 +39,50 @@ export default function CalendarView({
   const { t, dateLocale } = useLanguage();
   const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day'
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSection, setSelectedSection] = useState('all');
+
+  const sectionFilters = [
+    { id: 'all', label: t('calendar.allSections') },
+    { id: 'Work', label: getSectionLabel('Work', t) },
+    { id: 'Health', label: getSectionLabel('Health', t) },
+    { id: 'Activities', label: getSectionLabel('Activities', t) },
+    { id: 'Hobbies', label: getSectionLabel('Hobbies', t) },
+    { id: 'Production', label: getSectionLabel('Production', t) },
+  ];
+
+  // Expand recurring events for the visible range
+  let rangeStart;
+  let rangeEnd;
+  if (viewMode === 'month') {
+    rangeStart = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
+    rangeEnd = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
+  } else if (viewMode === 'week') {
+    rangeStart = startOfWeek(currentDate, { weekStartsOn: 1 });
+    rangeEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
+  } else {
+    rangeStart = currentDate;
+    rangeEnd = currentDate;
+  }
+
+  const expandedEvents = expandEventsForRange(
+    events,
+    format(rangeStart, 'yyyy-MM-dd'),
+    format(rangeEnd, 'yyyy-MM-dd')
+  );
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleEvents = expandedEvents.filter((ev) => {
+    const evSection = ev.section === 'Socialize' ? 'Activities' : ev.section;
+    const sectionMatch = selectedSection === 'all' || evSection === selectedSection;
+    const searchMatch =
+      !normalizedQuery ||
+      (ev.title || '').toLowerCase().includes(normalizedQuery) ||
+      (ev.description || '').toLowerCase().includes(normalizedQuery);
+    return sectionMatch && searchMatch;
+  });
+
+  const hasActiveFilters = Boolean(normalizedQuery) || selectedSection !== 'all';
   
   // Event Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -68,8 +119,9 @@ export default function CalendarView({
   };
 
   const handleSelectEvent = (event) => {
-    setSelectedEvent(event);
-    setModalDate(event.date);
+    const master = event?.originalEvent || event;
+    setSelectedEvent(master);
+    setModalDate(master.date);
     setIsModalOpen(true);
   };
 
@@ -154,11 +206,64 @@ export default function CalendarView({
         </div>
       </div>
 
+      {/* Filter & Search Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+          <input
+            type="text"
+            placeholder={t('calendar.searchPlaceholder')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-8 pr-8 py-1.5 text-xs bg-slate-900 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={t('calendar.clearFilters')}
+              className="absolute right-2.5 top-2 text-slate-500 hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {sectionFilters.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setSelectedSection(s.id)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition border ${
+                selectedSection === s.id
+                  ? 'bg-cyan-500/15 text-cyan-400 border-cyan-500/40'
+                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedSection('all');
+              }}
+              className="px-2 py-1 text-[11px] font-medium text-slate-400 hover:text-white transition"
+            >
+              {t('calendar.clearFilters')}
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Main View Area */}
       {viewMode === 'month' && (
         <MonthView
           currentDate={currentDate}
-          events={events}
+          events={visibleEvents}
           moods={moods}
           onSelectDay={handleSelectDay}
           onSelectEvent={handleSelectEvent}
@@ -169,7 +274,7 @@ export default function CalendarView({
       {viewMode === 'week' && (
         <WeekView
           currentDate={currentDate}
-          events={events}
+          events={visibleEvents}
           moods={moods}
           onSelectDay={handleSelectDay}
           onSelectEvent={handleSelectEvent}
@@ -180,7 +285,7 @@ export default function CalendarView({
       {viewMode === 'day' && (
         <DayView
           currentDate={currentDate}
-          events={events}
+          events={visibleEvents}
           moods={moods}
           goals={goals}
           notes={notes}

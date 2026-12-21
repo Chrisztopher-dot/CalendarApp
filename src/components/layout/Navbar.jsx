@@ -12,10 +12,13 @@ import {
   Download, 
   RotateCcw,
   Menu,
-  X
+  X,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { logoutUser, resetDemoData } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useTheme } from '../../theme/ThemeContext';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import NotificationBell from './NotificationBell';
 
@@ -29,6 +32,7 @@ export default function Navbar({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t, lang, setLang } = useLanguage();
+  const { isLight, toggleTheme } = useTheme();
   const { confirm, toast } = useFeedback();
 
   const navItems = [
@@ -62,7 +66,7 @@ export default function Navbar({
     <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Row: Brand & User Actions */}
-        <div className="flex items-center justify-between h-14 sm:h-16">
+        <div className="flex items-center justify-between h-13 sm:h-14 py-2">
           {/* Logo & Brand */}
           <button
             type="button"
@@ -83,7 +87,18 @@ export default function Navbar({
           </button>
 
           {/* Desktop & Tablet User Controls (md+) */}
-          <div className="hidden md:flex items-center space-x-2.5">
+          <div className="hidden md:flex items-center space-x-2">
+            {/* Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isLight ? t('nav.darkMode') : t('nav.lightMode')}
+              aria-label={isLight ? t('nav.darkMode') : t('nav.lightMode')}
+              className="p-2 text-slate-400 hover:text-amber-400 hover:bg-slate-800/80 rounded-lg transition"
+            >
+              {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
+
             {/* Language Switcher Button */}
             <button
               type="button"
@@ -149,7 +164,16 @@ export default function Navbar({
           </div>
 
           {/* Mobile menu hamburger button (< md) */}
-          <div className="flex items-center space-x-2 md:hidden">
+          <div className="flex items-center space-x-1.5 md:hidden">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isLight ? t('nav.darkMode') : t('nav.lightMode')}
+              aria-label={isLight ? t('nav.darkMode') : t('nav.lightMode')}
+              className="p-1.5 text-slate-400 hover:text-amber-400 rounded-lg hover:bg-slate-800"
+            >
+              {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
             <NotificationBell 
               userData={userData}
               onOpenMoodCheckIn={onOpenMoodCheckIn}
@@ -174,7 +198,7 @@ export default function Navbar({
         </div>
 
         {/* Second Row (md+): Clean Navigation Tab Bar */}
-        <nav className="hidden md:flex items-center space-x-1 py-2 border-t border-slate-800/70 overflow-x-auto">
+        <nav className="hidden md:flex items-center space-x-1 py-1.5 border-t border-slate-800/60 overflow-x-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -183,13 +207,13 @@ export default function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium whitespace-nowrap transition-all ${
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                   isActive
-                    ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
+                    ? 'bg-cyan-500/15 text-cyan-400 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
                 }`}
               >
-                <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
+                <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
                 <span>{item.label}</span>
               </button>
             );

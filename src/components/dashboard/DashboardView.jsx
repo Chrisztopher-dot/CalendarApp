@@ -21,6 +21,7 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { updateItem } from '../../services/storage.js';
+import { expandEventsForRange } from '../../utils/recurrence.js';
 import {
   capitalizeFirst,
   getPeriodLabel,
@@ -69,9 +70,8 @@ export default function DashboardView({
     ? (todayMoods.reduce((acc, m) => acc + (m.score || 3), 0) / todayMoods.length).toFixed(1)
     : null;
 
-  // Today's events
-  const todayEvents = events
-    .filter(e => e.date === todayStr)
+  // Today's events (including recurring occurrences)
+  const todayEvents = expandEventsForRange(events, todayStr, todayStr)
     .sort((a, b) => (a.startTime || '00:00').localeCompare(b.startTime || '00:00'));
 
   // Goals statistics

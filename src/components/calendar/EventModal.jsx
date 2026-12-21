@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Trash2 } from 'lucide-react';
+import { X, Trash2, Repeat } from 'lucide-react';
 import { createItem, updateItem, deleteItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
@@ -7,15 +7,17 @@ import { LIFE_SECTIONS, getLocalTodayStr, getSectionLabel } from '../../utils/fo
 
 export const SECTIONS = LIFE_SECTIONS;
 
-export default function EventModal({ isOpen, onClose, selectedDate, existingEvent, userEmail }) {
+export default function EventModal({ isOpen, onClose, selectedDate, existingEvent, defaultSection, userEmail }) {
   const { t } = useLanguage();
   const { confirm } = useFeedback();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(selectedDate || getLocalTodayStr());
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
-  const [section, setSection] = useState('Work');
+  const [section, setSection] = useState(defaultSection || 'Work');
   const [description, setDescription] = useState('');
+  const [recurrence, setRecurrence] = useState('none');
+  const [recurrenceEnd, setRecurrenceEnd] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -27,15 +29,19 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       setEndTime(existingEvent.endTime || '10:00');
       setSection(existingEvent.section === 'Socialize' ? 'Activities' : (existingEvent.section || 'Work'));
       setDescription(existingEvent.description || '');
+      setRecurrence(existingEvent.recurrence || 'none');
+      setRecurrenceEnd(existingEvent.recurrenceEnd || '');
     } else {
       setTitle('');
       setDate(selectedDate || getLocalTodayStr());
       setStartTime('09:00');
       setEndTime('10:00');
-      setSection('Work');
+      setSection(defaultSection || 'Work');
       setDescription('');
+      setRecurrence('none');
+      setRecurrenceEnd('');
     }
-  }, [existingEvent, selectedDate, isOpen]);
+  }, [existingEvent, selectedDate, defaultSection, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -63,7 +69,9 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       startTime,
       endTime,
       section,
-      description: description.trim()
+      description: description.trim(),
+      recurrence,
+      recurrenceEnd: recurrence !== 'none' ? recurrenceEnd : ''
     };
 
     if (existingEvent?.id) {
@@ -196,6 +204,45 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
                 ))}
               </div>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="flex items-center space-x-1.5 text-xs font-medium text-slate-300 mb-1">
+                  <Repeat className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{t('calendar.repeatLabel')}</span>
+                </label>
+                <select
+                  value={recurrence}
+                  onChange={(e) => setRecurrence(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
+                >
+                  <option value="none">{t('calendar.repeatNone')}</option>
+                  <option value="daily">{t('calendar.repeatDaily')}</option>
+                  <option value="weekly">{t('calendar.repeatWeekly')}</option>
+                  <option value="monthly">{t('calendar.repeatMonthly')}</option>
+                </select>
+              </div>
+              {recurrence !== 'none' && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    {t('calendar.repeatUntil')}
+                  </label>
+                  <input
+                    type="date"
+                    min={date}
+                    value={recurrenceEnd}
+                    onChange={(e) => setRecurrenceEnd(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            {existingEvent?.recurrence && existingEvent.recurrence !== 'none' && (
+              <p className="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-lg px-3 py-2">
+                {t('calendar.recurringEditHint')}
+              </p>
+            )}
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">

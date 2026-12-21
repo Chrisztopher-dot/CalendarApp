@@ -6,10 +6,10 @@ import { SECTIONS } from '../calendar/EventModal';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { getLocalTodayStr, getSectionLabel } from '../../utils/formatters.js';
 
-export default function MediaUploadModal({ isOpen, onClose, userEmail }) {
+export default function MediaUploadModal({ isOpen, onClose, defaultSection, userEmail }) {
   const { t } = useLanguage();
   const [title, setTitle] = useState('');
-  const [section, setSection] = useState('Activities');
+  const [section, setSection] = useState(defaultSection || 'Activities');
   const [date, setDate] = useState(getLocalTodayStr());
   const [previewUrl, setPreviewUrl] = useState(null);
   const [thumbnailUrl, setThumbnailUrl] = useState(null);
@@ -19,14 +19,14 @@ export default function MediaUploadModal({ isOpen, onClose, userEmail }) {
   useEffect(() => {
     if (isOpen) {
       setTitle('');
-      setSection('Activities');
+      setSection(defaultSection || 'Activities');
       setDate(getLocalTodayStr());
       setPreviewUrl(null);
       setThumbnailUrl(null);
       setIsCompressing(false);
       setError('');
     }
-  }, [isOpen]);
+  }, [isOpen, defaultSection]);
 
   useEffect(() => {
     if (!isOpen) return;
