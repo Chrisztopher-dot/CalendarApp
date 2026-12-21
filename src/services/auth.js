@@ -1,6 +1,11 @@
 /**
  * Authentication Service
  * Manages user accounts, sessions, and Demo Mode in localStorage.
+ *
+ * NOTE: Client-side Base64 encoding (`encodePassword`) and email-based
+ * `resetUserPassword` are intended strictly for single-device local storage /
+ * demo use — do not reuse this as-is for a multi-user backend without proper
+ * server-side password hashing (e.g. Argon2/bcrypt) and verified reset tokens.
  */
 
 import { ensureUserData, resetToDemo } from './storage.js';

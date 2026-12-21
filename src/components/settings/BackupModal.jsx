@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { X, Download, Upload, Shield, Database, HardDrive, Check, AlertTriangle } from 'lucide-react';
 import { exportUserData, importUserData, getStorageKey } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useFeedback } from '../common/FeedbackContext.jsx';
 
 export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
   const { t } = useLanguage();
+  const { confirm } = useFeedback();
   const [importStatus, setImportStatus] = useState(null);
   const [error, setError] = useState('');
 
@@ -38,7 +40,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     setImportStatus(null);
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const parsed = JSON.parse(event.target.result);
         const hasExistingData =
@@ -47,8 +49,13 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
           (userData?.goals?.length || 0) > 0 ||
           (userData?.notes?.length || 0) > 0 ||
           (userData?.media?.length || 0) > 0;
-        if (hasExistingData && !window.confirm(t('backup.importConfirm'))) {
-          return;
+        if (hasExistingData) {
+          const confirmed = await confirm({
+            message: t('backup.importConfirm'),
+            confirmLabel: t('backup.importBtn'),
+            variant: 'primary'
+          });
+          if (!confirmed) return;
         }
         importUserData(userEmail, parsed);
         setImportStatus(t('backup.importSuccess'));
@@ -61,11 +68,18 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     e.target.value = '';
   };
 
-  // Calculate approximate storage usage against typical ~5 MB localStorage quota
+  // Calculate approximate storage usage across the entire origin against typical ~5 MB localStorage quota
   const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024;
   const storageKey = getStorageKey(userEmail);
-  const rawData = localStorage.getItem(storageKey) || '';
-  const bytesUsed = new Blob([rawData]).size;
+  let totalOriginBytes = 0;
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key) {
+      const value = localStorage.getItem(key) || '';
+      totalOriginBytes += new Blob([key, value]).size;
+    }
+  }
+  const bytesUsed = totalOriginBytes;
   const kbUsed = (bytesUsed / 1024).toFixed(1);
   const usagePercent = Math.min(100, Math.round((bytesUsed / STORAGE_QUOTA_BYTES) * 100));
   const isStorageHigh = usagePercent >= 80;

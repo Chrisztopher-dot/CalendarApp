@@ -6,8 +6,7 @@ import { format } from 'date-fns';
  * 2. Uncompleted goals due today or overdue
  * 3. Today's events
  */
-export function getPendingReminders(userData, t) {
-  const now = new Date();
+export function getPendingReminders(userData, t, now = new Date()) {
   const todayStr = format(now, 'yyyy-MM-dd');
   const currentHour = now.getHours();
   const reminders = [];

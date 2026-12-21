@@ -116,6 +116,13 @@ export default function DashboardView({
     }
   };
 
+  const handleCardKeyDown = (action) => (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      action();
+    }
+  };
+
   const getMoodEmoji = (score) => {
     return (MOOD_LEVELS.find(m => m.score === score) || MOOD_LEVELS[2]).emoji;
   };
@@ -318,8 +325,11 @@ export default function DashboardView({
                 {slotConfigs.map(({ slot, mood, label, timeRange, icon: SlotIcon, iconColor, btnClass }) => (
                   <div
                     key={slot}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onOpenMoodCheckIn(todayStr, slot)}
-                    className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                    onKeyDown={handleCardKeyDown(() => onOpenMoodCheckIn(todayStr, slot))}
+                    className={`p-4 rounded-xl border transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-500/60 ${
                       mood
                         ? 'bg-slate-950/80 border-cyan-500/30 hover:border-cyan-400/60'
                         : 'bg-slate-950/40 border-slate-800 hover:border-slate-700'
@@ -394,8 +404,11 @@ export default function DashboardView({
                   {activeGoals.map(goal => (
                     <div
                       key={goal.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setActiveTab('goals')}
-                      className="group p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition flex items-center justify-between gap-3 cursor-pointer"
+                      onKeyDown={handleCardKeyDown(() => setActiveTab('goals'))}
+                      className="group p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition flex items-center justify-between gap-3 cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-500/60"
                     >
                       <div className="flex items-center space-x-3 min-w-0">
                         <button
@@ -477,8 +490,11 @@ export default function DashboardView({
                   {todayEvents.map(event => (
                     <div
                       key={event.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setActiveTab('calendar')}
-                      className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-cyan-500/40 transition flex items-center justify-between gap-2 cursor-pointer"
+                      onKeyDown={handleCardKeyDown(() => setActiveTab('calendar'))}
+                      className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-cyan-500/40 transition flex items-center justify-between gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-500/60"
                     >
                       <div className="min-w-0">
                         <div className="text-xs font-semibold text-white truncate">{event.title}</div>
@@ -521,8 +537,11 @@ export default function DashboardView({
                   return (
                     <div
                       key={domain.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setActiveTab('sections')}
-                      className="p-2.5 rounded-xl bg-slate-950/50 border border-slate-800 hover:border-slate-700 transition flex items-center justify-between gap-2 cursor-pointer group"
+                      onKeyDown={handleCardKeyDown(() => setActiveTab('sections'))}
+                      className="p-2.5 rounded-xl bg-slate-950/50 border border-slate-800 hover:border-slate-700 transition flex items-center justify-between gap-2 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-cyan-500/60"
                     >
                       <div className="flex items-center space-x-2.5 min-w-0">
                         <div className={`w-2 h-2 rounded-full flex-shrink-0 bg-gradient-to-r ${domain.color}`} />
@@ -567,8 +586,11 @@ export default function DashboardView({
 
             {latestNote ? (
               <div 
+                role="button"
+                tabIndex={0}
                 onClick={() => setActiveTab('notes')}
-                className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-700 transition cursor-pointer space-y-2"
+                onKeyDown={handleCardKeyDown(() => setActiveTab('notes'))}
+                className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-700 transition cursor-pointer space-y-2 focus:outline-none focus:ring-2 focus:ring-cyan-500/60"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-bold text-white truncate">{latestNote.title}</h4>
@@ -608,8 +630,11 @@ export default function DashboardView({
                 {recentMedia.map(item => (
                   <div
                     key={item.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setActiveTab('media')}
-                    className="aspect-square rounded-xl overflow-hidden bg-slate-950 border border-slate-800 hover:border-cyan-500/40 transition cursor-pointer relative group"
+                    onKeyDown={handleCardKeyDown(() => setActiveTab('media'))}
+                    className="aspect-square rounded-xl overflow-hidden bg-slate-950 border border-slate-800 hover:border-cyan-500/40 transition cursor-pointer relative group focus:outline-none focus:ring-2 focus:ring-cyan-500/60"
                   >
                     <img
                       src={item.thumbnailUrl || item.dataUrl}

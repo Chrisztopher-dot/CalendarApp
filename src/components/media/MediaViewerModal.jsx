@@ -2,10 +2,12 @@ import React, { useEffect } from 'react';
 import { X, Trash2, Download } from 'lucide-react';
 import { deleteItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useFeedback } from '../common/FeedbackContext.jsx';
 import { getExtensionFromDataUrl, getSectionLabel } from '../../utils/formatters.js';
 
 export default function MediaViewerModal({ mediaItem, onClose, userEmail }) {
   const { t } = useLanguage();
+  const { confirm } = useFeedback();
 
   useEffect(() => {
     if (!mediaItem) return;
@@ -18,8 +20,12 @@ export default function MediaViewerModal({ mediaItem, onClose, userEmail }) {
 
   if (!mediaItem) return null;
 
-  const handleDelete = () => {
-    if (window.confirm(t('media.deleteMediaConfirm'))) {
+  const handleDelete = async () => {
+    const confirmed = await confirm({
+      message: t('media.deleteMediaConfirm'),
+      confirmLabel: t('media.delete')
+    });
+    if (confirmed) {
       deleteItem(userEmail, 'media', mediaItem.id);
       onClose();
     }

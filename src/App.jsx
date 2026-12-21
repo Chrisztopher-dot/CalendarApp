@@ -15,7 +15,7 @@ import { getCurrentUser } from './services/auth';
 import { getUserData, ensureUserData, getStorageKey } from './services/storage';
 import { getDayCalendarInfo } from './data/calendarHolidays.js';
 import { format } from 'date-fns';
-import { Sparkles, Calendar, Plus, Smile } from 'lucide-react';
+import { Smile } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext.jsx';
 import { capitalizeFirst, getDefaultMoodSlot } from './utils/formatters.js';
 
@@ -128,46 +128,48 @@ export default function App() {
         onOpenBackup={() => setIsBackupOpen(true)}
       />
 
-      {/* Subheader: Calendar Info Bar */}
-      <div className="bg-slate-900/50 border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2.5">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-300">
-            <span className="font-semibold text-white">
-              {capitalizeFirst(format(new Date(), 'EEEE d MMMM yyyy', { locale: dateLocale }))}
-            </span>
-            {todayInfo.nameDay && (
-              <>
-                <span className="text-slate-600">•</span>
-                <span className="text-slate-400">
-                  {t('app.namedayLabel')} <strong className="text-cyan-400 font-medium">{todayInfo.nameDay}</strong>
-                </span>
-              </>
-            )}
-            {todayInfo.holiday && (
-              <>
-                <span className="text-slate-600">•</span>
-                <span className="text-red-400 font-semibold bg-red-950/60 px-2 py-0.5 rounded-full border border-red-900/50">
-                  {todayInfo.flag} {todayInfo.holiday}
-                </span>
-              </>
-            )}
-          </div>
+      {/* Subheader: Calendar Info Bar (hidden on Dashboard where the hero already shows it) */}
+      {activeTab !== 'dashboard' && (
+        <div className="bg-slate-900/50 border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2.5">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-300">
+              <span className="font-semibold text-white">
+                {capitalizeFirst(format(new Date(), 'EEEE d MMMM yyyy', { locale: dateLocale }))}
+              </span>
+              {todayInfo.nameDay && (
+                <>
+                  <span className="text-slate-600">•</span>
+                  <span className="text-slate-400">
+                    {t('app.namedayLabel')} <strong className="text-cyan-400 font-medium">{todayInfo.nameDay}</strong>
+                  </span>
+                </>
+              )}
+              {todayInfo.holiday && (
+                <>
+                  <span className="text-slate-600">•</span>
+                  <span className="text-red-400 font-semibold bg-red-950/60 px-2 py-0.5 rounded-full border border-red-900/50">
+                    {todayInfo.flag} {todayInfo.holiday}
+                  </span>
+                </>
+              )}
+            </div>
 
-          <div className="flex items-center space-x-3 text-slate-400">
-            <button
-              onClick={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
-              className="inline-flex items-center space-x-1 text-amber-300 hover:text-amber-200 transition"
-            >
-              <Smile className="w-3.5 h-3.5" />
-              <span>{t('app.quickMoodBtn')}</span>
-            </button>
-            <span className="hidden sm:inline">•</span>
-            <span className="text-[11px] text-slate-500 hidden sm:inline">
-              {t('app.dataBadge')}
-            </span>
+            <div className="flex items-center space-x-3 text-slate-400">
+              <button
+                onClick={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
+                className="inline-flex items-center space-x-1 text-amber-300 hover:text-amber-200 transition"
+              >
+                <Smile className="w-3.5 h-3.5" />
+                <span>{t('app.quickMoodBtn')}</span>
+              </button>
+              <span className="hidden sm:inline">•</span>
+              <span className="text-[11px] text-slate-500 hidden sm:inline">
+                {t('app.dataBadge')}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main Content Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">

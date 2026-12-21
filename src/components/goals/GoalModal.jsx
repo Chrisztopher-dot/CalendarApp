@@ -3,10 +3,12 @@ import { X, Trash2, Target } from 'lucide-react';
 import { createItem, updateItem, deleteItem } from '../../services/storage';
 import { SECTIONS } from '../calendar/EventModal';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useFeedback } from '../common/FeedbackContext.jsx';
 import { getSectionLabel } from '../../utils/formatters.js';
 
 export default function GoalModal({ isOpen, onClose, existingGoal, userEmail }) {
   const { t } = useLanguage();
+  const { confirm } = useFeedback();
   const [title, setTitle] = useState('');
   const [period, setPeriod] = useState('weekly'); // 'yearly' | 'monthly' | 'weekly'
   const [section, setSection] = useState('Work');
@@ -70,8 +72,13 @@ export default function GoalModal({ isOpen, onClose, existingGoal, userEmail }) 
     onClose();
   };
 
-  const handleDelete = () => {
-    if (existingGoal?.id && window.confirm(t('goals.deleteGoalConfirm'))) {
+  const handleDelete = async () => {
+    if (!existingGoal?.id) return;
+    const confirmed = await confirm({
+      message: t('goals.deleteGoalConfirm'),
+      confirmLabel: t('goals.deleteGoal')
+    });
+    if (confirmed) {
       deleteItem(userEmail, 'goals', existingGoal.id);
       onClose();
     }

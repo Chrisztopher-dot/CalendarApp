@@ -3,10 +3,12 @@ import { X, Trash2, BookOpen } from 'lucide-react';
 import { createItem, updateItem, deleteItem } from '../../services/storage';
 import { SECTIONS } from '../calendar/EventModal';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useFeedback } from '../common/FeedbackContext.jsx';
 import { getLocalTodayStr, getSectionLabel } from '../../utils/formatters.js';
 
 export default function NoteModal({ isOpen, onClose, existingNote, userEmail }) {
   const { t } = useLanguage();
+  const { confirm } = useFeedback();
   const [title, setTitle] = useState('');
   const [section, setSection] = useState('Work');
   const [date, setDate] = useState(getLocalTodayStr());
@@ -57,8 +59,13 @@ export default function NoteModal({ isOpen, onClose, existingNote, userEmail }) 
     onClose();
   };
 
-  const handleDelete = () => {
-    if (existingNote?.id && window.confirm(t('notes.deleteNoteConfirm'))) {
+  const handleDelete = async () => {
+    if (!existingNote?.id) return;
+    const confirmed = await confirm({
+      message: t('notes.deleteNoteConfirm'),
+      confirmLabel: t('notes.deleteNote')
+    });
+    if (confirmed) {
       deleteItem(userEmail, 'notes', existingNote.id);
       onClose();
     }

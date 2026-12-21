@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { logoutUser, resetDemoData } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useFeedback } from '../common/FeedbackContext.jsx';
 import NotificationBell from './NotificationBell';
 
 export default function Navbar({ 
@@ -28,6 +29,7 @@ export default function Navbar({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t, lang, setLang } = useLanguage();
+  const { confirm, toast } = useFeedback();
 
   const navItems = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
@@ -40,10 +42,15 @@ export default function Navbar({
     { id: 'media', label: t('nav.media'), icon: ImageIcon },
   ];
 
-  const handleResetDemo = () => {
-    if (window.confirm(t('nav.resetConfirm'))) {
+  const handleResetDemo = async () => {
+    const confirmed = await confirm({
+      message: t('nav.resetConfirm'),
+      confirmLabel: t('nav.resetDemo'),
+      variant: 'danger'
+    });
+    if (confirmed) {
       resetDemoData();
-      alert(t('nav.resetDone'));
+      toast(t('nav.resetDone'), 'success');
     }
   };
 

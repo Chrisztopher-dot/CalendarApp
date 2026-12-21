@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { X, Trash2 } from 'lucide-react';
 import { createItem, updateItem, deleteItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useFeedback } from '../common/FeedbackContext.jsx';
 import { LIFE_SECTIONS, getLocalTodayStr, getSectionLabel } from '../../utils/formatters.js';
 
 export const SECTIONS = LIFE_SECTIONS;
 
 export default function EventModal({ isOpen, onClose, selectedDate, existingEvent, userEmail }) {
   const { t } = useLanguage();
+  const { confirm } = useFeedback();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(selectedDate || getLocalTodayStr());
   const [startTime, setStartTime] = useState('09:00');
@@ -73,8 +75,13 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
     onClose();
   };
 
-  const handleDelete = () => {
-    if (existingEvent?.id && window.confirm(t('calendar.deleteConfirm'))) {
+  const handleDelete = async () => {
+    if (!existingEvent?.id) return;
+    const confirmed = await confirm({
+      message: t('calendar.deleteConfirm'),
+      confirmLabel: t('calendar.delete')
+    });
+    if (confirmed) {
       deleteItem(userEmail, 'events', existingEvent.id);
       onClose();
     }

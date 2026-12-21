@@ -229,7 +229,7 @@ export default function LifeSectionsView({
             <div className="grid grid-cols-2 gap-3">
               {sectionMedia.map(m => (
                 <div key={m.id} className="rounded-xl overflow-hidden border border-slate-800">
-                  <img src={m.dataUrl} alt={m.title} className="w-full h-28 object-cover" />
+                  <img src={m.thumbnailUrl || m.dataUrl} alt={m.title} className="w-full h-28 object-cover" />
                   <div className="p-2 text-xs font-medium text-white truncate bg-slate-950">
                     {m.title}
                   </div>

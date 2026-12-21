@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Smile, Check, Sun, Sunset, Moon } from 'lucide-react';
 import { upsertMoodEntry, deleteItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useFeedback } from '../common/FeedbackContext.jsx';
 import { MOOD_LEVELS, ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { getLocalTodayStr } from '../../utils/formatters.js';
 
@@ -15,6 +16,7 @@ export default function MoodCheckInModal({
   userEmail 
 }) {
   const { t } = useLanguage();
+  const { confirm } = useFeedback();
   const [date, setDate] = useState(defaultDate || getLocalTodayStr());
   const [slot, setSlot] = useState(defaultSlot);
   const [score, setScore] = useState(4);
@@ -87,9 +89,14 @@ export default function MoodCheckInModal({
     onClose();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     const targetId = matchedMood?.id || existingMood?.id;
-    if (targetId && window.confirm(t('mood.deleteMoodConfirm'))) {
+    if (!targetId) return;
+    const confirmed = await confirm({
+      message: t('mood.deleteMoodConfirm'),
+      confirmLabel: t('mood.deleteMood')
+    });
+    if (confirmed) {
       deleteItem(userEmail, 'moods', targetId);
       onClose();
     }

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { translations } from './translations.js';
-import { sv, enUS } from 'date-fns/locale';
+import { sv } from 'date-fns/locale/sv';
+import { enUS } from 'date-fns/locale/en-US';
 
 const LanguageContext = createContext();
 
