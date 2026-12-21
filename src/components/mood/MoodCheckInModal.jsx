@@ -15,7 +15,7 @@ export default function MoodCheckInModal({
   moods = [],
   userEmail 
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { confirm } = useFeedback();
   const [date, setDate] = useState(defaultDate || getLocalTodayStr());
   const [slot, setSlot] = useState(defaultSlot);
@@ -240,11 +240,18 @@ export default function MoodCheckInModal({
               </div>
             </div>
 
-            {/* Quick Note */}
+            {/* Quick Note + gentle prompt on low mood */}
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1 uppercase tracking-wider">
                 {t('mood.quickReflection')}
               </label>
+              {score <= 2 && (
+                <div className="mb-2 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-800/40 text-[11px] text-amber-300">
+                  {lang === 'sv'
+                    ? '💭 Reflektionstips: Vad är en liten sak som skulle kunna lätta lite på trycket idag?'
+                    : '💭 Gentle prompt: What is one small thing that could take the edge off today?'}
+                </div>
+              )}
               <input
                 type="text"
                 placeholder={t('mood.reflectionPlaceholder')}

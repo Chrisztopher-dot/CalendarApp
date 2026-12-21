@@ -1,7 +1,8 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
-import { Clock, Plus, Smile, BookOpen, Target, CheckCircle2 } from 'lucide-react';
+import { getDaylightInfo, getSwedishExtraMarkers } from '../../data/swedishCalendarExtras.js';
+import { Clock, Plus, Smile, BookOpen, Target, CheckCircle2, Sun } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { capitalizeFirst, getSectionLabel, stripMarkdown } from '../../utils/formatters.js';
 
@@ -34,6 +35,8 @@ export default function DayView({
   const { t, lang, dateLocale } = useLanguage();
   const dateStr = format(currentDate, 'yyyy-MM-dd');
   const dayInfo = getDayCalendarInfo(currentDate, lang);
+  const daylight = getDaylightInfo(currentDate, 'stockholm');
+  const extras = getSwedishExtraMarkers(currentDate);
 
   const dayEvents = events
     .filter(e => e.date === dateStr)
@@ -79,6 +82,27 @@ export default function DayView({
                 <span className="inline-flex items-center space-x-1 text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
                   <span className="text-slate-500">{t('calendar.nameDay')}</span>
                   <span className="font-medium text-cyan-300">{dayInfo.nameDay}</span>
+                </span>
+              )}
+
+              <span className="inline-flex items-center space-x-1 text-xs px-2.5 py-1 rounded-full bg-slate-800/80 text-amber-300 border border-slate-700">
+                <Sun className="w-3.5 h-3.5" />
+                <span>{daylight.city}: {daylight.sunrise}–{daylight.sunset} ({daylight.daylightLabel})</span>
+              </span>
+
+              <span className="inline-flex items-center text-xs px-2 py-1 rounded-full bg-slate-800/60 text-slate-400 border border-slate-700/70">
+                {lang === 'sv' ? `v.${extras.isoWeek}` : `W${extras.isoWeek}`}
+              </span>
+
+              {extras.flagDay && (
+                <span className="inline-flex items-center text-xs px-2.5 py-1 rounded-full bg-blue-950/60 text-blue-300 border border-blue-800/60">
+                  🇸🇪 {extras.flagDay.label}
+                </span>
+              )}
+
+              {extras.culturalDay && (
+                <span className="inline-flex items-center text-xs px-2.5 py-1 rounded-full bg-amber-950/50 text-amber-300 border border-amber-800/50">
+                  {extras.culturalDay.emoji} {extras.culturalDay.label}
                 </span>
               )}
             </div>

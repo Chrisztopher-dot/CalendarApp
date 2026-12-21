@@ -1,5 +1,5 @@
 import React from 'react';
-import { startOfWeek, endOfWeek, eachDayOfInterval, format, isToday } from 'date-fns';
+import { startOfWeek, endOfWeek, eachDayOfInterval, format, isToday, getISOWeek } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { Plus, Clock, Repeat } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
@@ -26,9 +26,18 @@ export default function WeekView({
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
   const weekEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
+  const isoWeek = getISOWeek(weekStart);
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <div className="px-4 py-2 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs text-slate-400">
+        <span className="font-semibold text-cyan-400">
+          {lang === 'sv' ? `Vecka ${isoWeek}` : `Week ${isoWeek}`}
+        </span>
+        <span>
+          {format(weekStart, 'd MMM', { locale: dateLocale })} – {format(weekEnd, 'd MMM yyyy', { locale: dateLocale })}
+        </span>
+      </div>
       {/* 7 Columns for the week */}
       <div className="grid grid-cols-1 md:grid-cols-7 divide-y md:divide-y-0 md:divide-x divide-slate-800">
         {days.map((day) => {

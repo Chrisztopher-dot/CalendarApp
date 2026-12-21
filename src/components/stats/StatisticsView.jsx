@@ -11,6 +11,7 @@ import {
 import { format, parseISO, subDays, startOfDay } from 'date-fns';
 import MoodCurveDiagram from './MoodCurveDiagram';
 import DayDetailDrawer from './DayDetailDrawer';
+import InsightsExtras from './InsightsExtras';
 import { calculateHabitStreak } from '../habits/HabitsCard.jsx';
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
@@ -364,6 +365,15 @@ export default function StatisticsView({
             </div>
           </div>
         </div>
+        {/* Richer Insights: Year Heatmap, Energizers vs Drains, Lag Correlation, Monthly Wrapped */}
+        <InsightsExtras
+          moods={moods}
+          events={events}
+          goals={goals}
+          notes={notes}
+          media={media}
+          onSelectDay={(dateStr) => setInspectedDate(dateStr)}
+        />
       </div>
 
       {/* Side Drawer for Inspected Day */}

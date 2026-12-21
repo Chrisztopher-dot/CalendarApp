@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Target, Plus, CheckCircle2, Circle, Clock } from 'lucide-react';
+import { Target, Plus, CheckCircle2, Circle, Clock, CalendarPlus } from 'lucide-react';
 import GoalModal from './GoalModal';
-import { updateItem } from '../../services/storage';
+import { createItem, updateItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { getPeriodLabel, getSectionLabel } from '../../utils/formatters.js';
+import { useFeedback } from '../common/FeedbackContext.jsx';
+import { getLocalTodayStr, getPeriodLabel, getSectionLabel } from '../../utils/formatters.js';
 
 const SECTION_COLORS = {
   Work: 'text-blue-400 bg-blue-950/40 border-blue-800/40',
@@ -14,7 +15,8 @@ const SECTION_COLORS = {
 };
 
 export default function GoalsView({ goals = [], userEmail }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const { toast } = useFeedback();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedSection, setSelectedSection] = useState('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -49,6 +51,23 @@ export default function GoalsView({ goals = [], userEmail }) {
       completed: nextCompleted,
       progress: nextCompleted ? 100 : goal.progress === 100 ? 50 : goal.progress
     });
+  };
+
+  const handleScheduleFocusBlock = (goal, e) => {
+    e.stopPropagation();
+    const dateStr = goal.targetDate || getLocalTodayStr();
+    createItem(userEmail, 'events', {
+      title: `🎯 ${goal.title}`,
+      date: dateStr,
+      startTime: '09:00',
+      endTime: '10:00',
+      section: goal.section || 'Work',
+      description: goal.notes || (lang === 'sv' ? 'Fokusblock skapat från mål.' : 'Focus block scheduled from goal.'),
+    });
+    toast(
+      lang === 'sv' ? `Schemalade fokusblock på ${dateStr}` : `Scheduled focus block on ${dateStr}`,
+      'success'
+    );
   };
 
   const completedCount = filteredGoals.filter(g => g.completed).length;
@@ -200,12 +219,25 @@ export default function GoalsView({ goals = [], userEmail }) {
                     />
                   </div>
 
-                  {goal.targetDate && (
-                    <div className="flex items-center space-x-1 text-[10px] text-slate-500 mt-1">
-                      <Clock className="w-3 h-3" />
-                      <span>{t('goals.targetDate')} {goal.targetDate}</span>
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    {goal.targetDate ? (
+                      <div className="flex items-center space-x-1 text-[10px] text-slate-500">
+                        <Clock className="w-3 h-3" />
+                        <span>{t('goals.targetDate')} {goal.targetDate}</span>
+                      </div>
+                    ) : <span />}
+                    {!isDone && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleScheduleFocusBlock(goal, e)}
+                        title={lang === 'sv' ? 'Lägg fokusblock i kalendern' : 'Time-block on calendar'}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium text-cyan-400 bg-cyan-950/40 border border-cyan-800/40 hover:bg-cyan-900/50 transition"
+                      >
+                        <CalendarPlus className="w-3 h-3" />
+                        <span>{lang === 'sv' ? 'Blockera tid' : 'Time-block'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );

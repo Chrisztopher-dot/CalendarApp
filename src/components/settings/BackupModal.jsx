@@ -165,17 +165,31 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
                 {kbUsed} {t('backup.kbUsed')} ({usagePercent}%)
               </span>
             </div>
-            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2.5">
-              <div
-                className={`h-full rounded-full transition-all ${
-                  usagePercent >= 90
-                    ? 'bg-rose-500'
-                    : isStorageHigh
-                    ? 'bg-amber-400'
-                    : 'bg-cyan-500'
-                }`}
-                style={{ width: `${Math.max(bytesUsed > 0 ? 2 : 0, usagePercent)}%` }}
-              />
+            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2.5 flex">
+              {(() => {
+                const mediaBytes = new Blob([JSON.stringify(userData?.media || [])]).size;
+                const notesBytes = new Blob([JSON.stringify(userData?.notes || [])]).size;
+                const eventsBytes = new Blob([JSON.stringify(userData?.events || [])]).size;
+                const denom = Math.max(bytesUsed, 1);
+                return (
+                  <>
+                    <div className="h-full bg-pink-500" style={{ width: `${Math.min(100, (mediaBytes / denom) * usagePercent)}%` }} title="Photos" />
+                    <div className="h-full bg-purple-500" style={{ width: `${Math.min(100, (notesBytes / denom) * usagePercent)}%` }} title="Notes" />
+                    <div className="h-full bg-cyan-500" style={{ width: `${Math.min(100, (eventsBytes / denom) * usagePercent)}%` }} title="Events" />
+                    <div
+                      className={`h-full ${usagePercent >= 90 ? 'bg-rose-500' : isStorageHigh ? 'bg-amber-400' : 'bg-emerald-500'}`}
+                      style={{ width: `${Math.max(bytesUsed > 0 ? 1 : 0, usagePercent - ((mediaBytes + notesBytes + eventsBytes) / denom) * usagePercent)}%` }}
+                      title="Other"
+                    />
+                  </>
+                );
+              })()}
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500 mb-2">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-pink-500" />Photos</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-500" />Notes</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-500" />Events</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" />Other</span>
             </div>
             {isStorageHigh && (
               <p className="text-[10px] text-amber-300 mb-2.5 flex items-center space-x-1">

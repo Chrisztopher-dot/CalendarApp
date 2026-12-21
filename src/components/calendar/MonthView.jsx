@@ -10,6 +10,7 @@ import {
   isToday 
 } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
+import { getSwedishExtraMarkers } from '../../data/swedishCalendarExtras.js';
 import { Plus, Repeat } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
@@ -60,9 +61,11 @@ export default function MonthView({
 
       {/* Days Grid */}
       <div className="grid grid-cols-7 auto-rows-fr divide-x divide-y divide-slate-800/80 bg-slate-950/40">
-        {days.map((day) => {
+        {days.map((day, idx) => {
           const dateStr = format(day, 'yyyy-MM-dd');
           const dayInfo = getDayCalendarInfo(day, lang);
+          const extras = lang === 'sv' ? getSwedishExtraMarkers(day) : { isoWeek: getSwedishExtraMarkers(day).isoWeek };
+          const isMonday = idx % 7 === 0;
           const isCurrentMonth = isSameMonth(day, currentDate);
           const isCurrentDay = isToday(day);
           
@@ -110,6 +113,11 @@ export default function MonthView({
                     >
                       {format(day, 'd', { locale: dateLocale })}
                     </span>
+                    {isMonday && (
+                      <span className="text-[9px] font-semibold text-slate-500 bg-slate-800/60 px-1 rounded">
+                        v.{extras.isoWeek}
+                      </span>
+                    )}
 
                     {/* Mood indicator icon */}
                     {avgScore && (
@@ -160,6 +168,18 @@ export default function MonthView({
                     className="text-[9px] sm:text-[10px] text-slate-500 italic truncate mt-0.5"
                   >
                     {dayInfo.nameDay}
+                  </div>
+                )}
+
+                {/* Flag day / Cultural day (Swedish mode) */}
+                {extras.flagDay && isCurrentMonth && (
+                  <div title={extras.flagDay.label} className="text-[9px] text-blue-300 truncate mt-0.5">
+                    🇸🇪 {extras.flagDay.label}
+                  </div>
+                )}
+                {extras.culturalDay && isCurrentMonth && (
+                  <div title={extras.culturalDay.label} className="text-[9px] text-amber-300/90 truncate mt-0.5">
+                    {extras.culturalDay.emoji} {extras.culturalDay.label}
                   </div>
                 )}
               </div>
