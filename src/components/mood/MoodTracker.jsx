@@ -12,7 +12,7 @@ import {
 import MoodCheckInModal from './MoodCheckInModal';
 import { MOOD_LEVELS, ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { getDefaultMoodSlot } from '../../utils/formatters.js';
+import { getDefaultMoodSlot, translateOrFallback } from '../../utils/formatters.js';
 
 const SLOT_ORDER = { evening: 3, afternoon: 2, morning: 1 };
 
@@ -58,7 +58,7 @@ export default function MoodTracker({ moods = [], userEmail }) {
     .slice(0, 3)
     .map(([id]) => {
       const tag = ACTIVITY_TAGS.find(tagItem => tagItem.id === id);
-      return tag ? { ...tag, label: t(`mood.activities.${id}`) || tag.label } : null;
+      return tag ? { ...tag, label: translateOrFallback(t, `mood.activities.${id}`, tag.label) } : null;
     })
     .filter(Boolean);
 
@@ -95,7 +95,7 @@ export default function MoodTracker({ moods = [], userEmail }) {
             ].map(({ id, label, icon: Icon, color }) => {
               const entry = todayMoods.find(m => m.slot === id);
               const moodInfo = entry ? MOOD_LEVELS.find(l => l.score === entry.score) : null;
-              const translatedLabel = entry ? t(`mood.scoreLevels.${entry.score}.label`) || moodInfo?.label : '';
+              const translatedLabel = entry ? translateOrFallback(t, `mood.scoreLevels.${entry.score}.label`, moodInfo?.label || '') : '';
 
               return (
                 <div

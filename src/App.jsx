@@ -10,6 +10,7 @@ import LifeSectionsView from './components/sections/LifeSectionsView';
 import NotesView from './components/notes/NotesView';
 import MediaGallery from './components/media/MediaGallery';
 import BackupModal from './components/settings/BackupModal';
+import AccountModal from './components/settings/AccountModal';
 import MoodCheckInModal from './components/mood/MoodCheckInModal';
 import CommandPalette from './components/common/CommandPalette';
 import EventModal from './components/calendar/EventModal';
@@ -36,6 +37,7 @@ export default function App() {
   const [userData, setUserData] = useState(null);
   const [activeTab, setActiveTabState] = useState(getInitialTab);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isQuickEventOpen, setIsQuickEventOpen] = useState(false);
   const [isQuickGoalOpen, setIsQuickGoalOpen] = useState(false);
@@ -158,6 +160,7 @@ export default function App() {
         userData={userData}
         onOpenMoodCheckIn={handleOpenMoodCheckIn}
         onOpenBackup={() => setIsBackupOpen(true)}
+        onOpenAccount={() => setIsAccountOpen(true)}
         onOpenCommandPalette={() => setIsCommandOpen(true)}
       />
 
@@ -302,6 +305,13 @@ export default function App() {
         onClose={() => setIsBackupOpen(false)}
         userEmail={currentUser.email}
         userData={userData}
+      />
+
+      {/* Account & Security Modal */}
+      <AccountModal
+        isOpen={isAccountOpen}
+        onClose={() => setIsAccountOpen(false)}
+        currentUser={currentUser}
       />
 
       {/* Command Palette (Cmd/Ctrl + K) */}

@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { 
-  Calendar, 
-  Shield, 
-  Sparkles, 
-  ArrowRight, 
-  ArrowLeft, 
-  Lock, 
-  Mail, 
-  User, 
-  CheckCircle2, 
+import {
+  Calendar,
+  Shield,
+  Sparkles,
+  ArrowRight,
+  ArrowLeft,
+  Lock,
+  Mail,
+  User,
+  CheckCircle2,
   KeyRound,
-  Check
+  Check,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { 
   loginUser, 
@@ -30,6 +32,8 @@ export default function LoginModal({ onLoginSuccess }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [registerConfirmPassword, setRegisterConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   
@@ -46,6 +50,16 @@ export default function LoginModal({ onLoginSuccess }) {
 
     try {
       if (isRegister) {
+        if (password.length < 8) {
+          setError(lang === 'sv' ? 'Lösenordet måste vara minst 8 tecken långt.' : 'Password must be at least 8 characters long.');
+          setLoading(false);
+          return;
+        }
+        if (password !== registerConfirmPassword) {
+          setError(t('auth.passwordsDoNotMatch'));
+          setLoading(false);
+          return;
+        }
         const user = await registerUser(name, email, password);
         onLoginSuccess(user);
       } else {
@@ -53,7 +67,7 @@ export default function LoginModal({ onLoginSuccess }) {
         onLoginSuccess(user);
       }
     } catch (err) {
-      setError(err.message || 'Error occurred');
+      setError(err.message || (lang === 'sv' ? 'Ett fel uppstod.' : 'Error occurred'));
     } finally {
       setLoading(false);
     }
@@ -81,8 +95,8 @@ export default function LoginModal({ onLoginSuccess }) {
     setSuccessMessage('');
 
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      setError(t('auth.email') + ' invalid');
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError(lang === 'sv' ? 'Ange en giltig e-postadress.' : 'Please enter a valid email address.');
       return;
     }
 
@@ -100,7 +114,7 @@ export default function LoginModal({ onLoginSuccess }) {
     setError('');
 
     if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError(lang === 'sv' ? 'Lösenordet måste vara minst 8 tecken långt.' : 'Password must be at least 8 characters long.');
       return;
     }
 
@@ -334,14 +348,15 @@ export default function LoginModal({ onLoginSuccess }) {
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Anna Andersson"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500"
-                    />
+                      <input
+                        type="text"
+                        required
+                        autoComplete="name"
+                        placeholder="Anna Andersson"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500"
+                      />
                   </div>
                 </div>
               )}
@@ -355,6 +370,7 @@ export default function LoginModal({ onLoginSuccess }) {
                   <input
                     type="email"
                     required
+                    autoComplete="email"
                     placeholder="name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -381,15 +397,53 @@ export default function LoginModal({ onLoginSuccess }) {
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
+                    minLength={isRegister ? 8 : undefined}
+                    autoComplete={isRegister ? 'new-password' : 'current-password'}
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500"
+                    className="w-full pl-9 pr-9 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-2.5 p-0.5 text-slate-500 hover:text-slate-300"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
+                {isRegister && password.length > 0 && (
+                  <p className={`text-[11px] mt-1 ${password.length >= 8 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {password.length >= 8
+                      ? (lang === 'sv' ? '✓ Minst 8 tecken' : '✓ At least 8 characters')
+                      : (lang === 'sv' ? `Minst 8 tecken krävs (${password.length}/8)` : `Minimum 8 characters (${password.length}/8)`)}
+                  </p>
+                )}
               </div>
+
+              {isRegister && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    {t('auth.confirmPassword')}
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      placeholder="••••••••"
+                      value={registerConfirmPassword}
+                      onChange={(e) => setRegisterConfirmPassword(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500"
+                    />
+                  </div>
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -405,6 +459,7 @@ export default function LoginModal({ onLoginSuccess }) {
                 type="button"
                 onClick={() => {
                   setIsRegister(!isRegister);
+                  setRegisterConfirmPassword('');
                   setError('');
                   setSuccessMessage('');
                 }}

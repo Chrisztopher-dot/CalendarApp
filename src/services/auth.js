@@ -17,7 +17,7 @@
  * session cookies, server-side rate limiting, and verified email reset tokens.
  */
 
-import { ensureUserData, resetToDemo } from './storage.js';
+import { ensureUserData, resetToDemo, getStorageKey } from './storage.js';
 
 const SESSION_KEY = 'organizer_active_user';
 const USERS_REGISTRY_KEY = 'organizer_users_registry';
@@ -439,5 +439,71 @@ export async function resetUserPassword(email, newPassword) {
   users[index].updatedAt = new Date().toISOString();
   localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(users));
   clearFailedAttempts(cleanEmail);
+  return true;
+}
+
+/**
+ * Change password for the currently signed-in account after verifying the current password.
+ */
+export async function changeUserPassword(email, currentPassword, newPassword) {
+  const cleanEmail = (email || '').toLowerCase().trim();
+  if (!cleanEmail || cleanEmail === DEMO_USER.email.toLowerCase()) {
+    throw new Error('Password cannot be changed for Demo Mode.');
+  }
+
+  checkRateLimit(cleanEmail);
+  validatePassword(newPassword);
+
+  if (currentPassword === newPassword) {
+    throw new Error('New password must be different from your current password.');
+  }
+
+  const users = getRegisteredUsers();
+  const index = users.findIndex((u) => u.email === cleanEmail);
+  if (index === -1) {
+    throw new Error('Account not found.');
+  }
+
+  const { valid } = await verifyPassword(users[index].passwordHash, currentPassword);
+  if (!valid) {
+    recordFailedAttempt(cleanEmail);
+    throw new Error('Current password is incorrect.');
+  }
+
+  clearFailedAttempts(cleanEmail);
+  users[index].passwordHash = await hashPassword(newPassword);
+  users[index].updatedAt = new Date().toISOString();
+  localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(users));
+  return true;
+}
+
+/**
+ * Permanently delete a local user account and all of its stored data after verifying password.
+ */
+export async function deleteUserAccount(email, currentPassword) {
+  const cleanEmail = (email || '').toLowerCase().trim();
+  if (!cleanEmail || cleanEmail === DEMO_USER.email.toLowerCase()) {
+    throw new Error('Demo Mode account cannot be deleted.');
+  }
+
+  checkRateLimit(cleanEmail);
+
+  const users = getRegisteredUsers();
+  const index = users.findIndex((u) => u.email === cleanEmail);
+  if (index === -1) {
+    throw new Error('Account not found.');
+  }
+
+  const { valid } = await verifyPassword(users[index].passwordHash, currentPassword);
+  if (!valid) {
+    recordFailedAttempt(cleanEmail);
+    throw new Error('Incorrect password. Account was not deleted.');
+  }
+
+  clearFailedAttempts(cleanEmail);
+  users.splice(index, 1);
+  localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(users));
+  localStorage.removeItem(getStorageKey(cleanEmail));
+  setCurrentUser(null);
   return true;
 }

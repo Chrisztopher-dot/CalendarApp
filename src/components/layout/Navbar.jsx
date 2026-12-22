@@ -28,6 +28,7 @@ export default function Navbar({
   setActiveTab, 
   currentUser, 
   onOpenBackup,
+  onOpenAccount,
   onOpenCommandPalette,
   userData,
   onOpenMoodCheckIn
@@ -68,7 +69,7 @@ export default function Navbar({
     <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Row: Brand & User Actions */}
-        <div className="flex items-center justify-between h-13 sm:h-14 py-2">
+        <div className="flex items-center justify-between h-14 py-2">
           {/* Logo & Brand */}
           <button
             type="button"
@@ -155,17 +156,24 @@ export default function Navbar({
 
             {/* Profile badge */}
             <div className="flex items-center space-x-2 pl-2 border-l border-slate-800">
-              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-cyan-400 flex-shrink-0">
-                {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-              </div>
-              <div className="text-left hidden lg:block">
-                <div className="text-xs font-semibold text-slate-200 truncate max-w-[130px]">
-                  {currentUser?.name || t('app.user')}
+              <button
+                type="button"
+                onClick={onOpenAccount}
+                title={lang === 'sv' ? 'Kontoinställningar & säkerhet' : 'Account & security settings'}
+                className="flex items-center space-x-2 rounded-lg p-1 hover:bg-slate-800/70 transition"
+              >
+                <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-cyan-400 flex-shrink-0">
+                  {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
                 </div>
-                <div className="text-[10px] text-slate-500 truncate max-w-[130px]">
-                  {currentUser?.isDemo ? t('app.demoActive') : currentUser?.email}
+                <div className="text-left hidden lg:block">
+                  <div className="text-xs font-semibold text-slate-200 truncate max-w-[130px]">
+                    {currentUser?.name || t('app.user')}
+                  </div>
+                  <div className="text-[10px] text-slate-500 truncate max-w-[130px]">
+                    {currentUser?.isDemo ? t('app.demoActive') : currentUser?.email}
+                  </div>
                 </div>
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={logoutUser}
@@ -289,6 +297,16 @@ export default function Navbar({
                   {t('nav.resetDemo')}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenAccount?.();
+                  setMobileMenuOpen(false);
+                }}
+                className="px-2.5 py-1.5 text-xs bg-slate-800 text-slate-300 rounded-md hover:bg-slate-700"
+              >
+                {lang === 'sv' ? 'Konto' : 'Account'}
+              </button>
               <button
                 type="button"
                 onClick={() => {

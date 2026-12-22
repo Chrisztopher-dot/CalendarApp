@@ -16,7 +16,7 @@ import {
   Repeat
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { getPeriodLabel, stripMarkdown } from '../../utils/formatters.js';
+import { getPeriodLabel, isSealedCapsule, stripMarkdown } from '../../utils/formatters.js';
 import { updateItem } from '../../services/storage.js';
 import EventModal from '../calendar/EventModal';
 import GoalModal from '../goals/GoalModal';
@@ -112,7 +112,8 @@ export default function LifeSectionsView({
     .filter(e => matchSection(e.section, activeSection.id))
     .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.startTime || '').localeCompare(b.startTime || ''));
   const sectionGoals = goals.filter(g => matchSection(g.section, activeSection.id));
-  const sectionNotes = notes.filter(n => matchSection(n.section, activeSection.id));
+  const visibleNotes = notes.filter(n => !isSealedCapsule(n));
+  const sectionNotes = visibleNotes.filter(n => matchSection(n.section, activeSection.id));
   const sectionMedia = media.filter(m => matchSection(m.section, activeSection.id));
 
   return (
@@ -125,7 +126,7 @@ export default function LifeSectionsView({
           const count =
             events.filter(e => matchSection(e.section, sec.id)).length +
             goals.filter(g => matchSection(g.section, sec.id)).length +
-            notes.filter(n => matchSection(n.section, sec.id)).length +
+            notes.filter(n => !isSealedCapsule(n) && matchSection(n.section, sec.id)).length +
             media.filter(m => matchSection(m.section, sec.id)).length;
 
           return (
@@ -216,9 +217,9 @@ export default function LifeSectionsView({
                       )}
                     </button>
                     <div className="min-w-0">
-                      <div className={`text-xs font-bold flex flex-wrap items-center gap-2 ${g.completed ? 'line-through text-slate-500' : 'text-white'}`}>
-                        <span className="truncate">{g.title}</span>
-                        <span className="text-[10px] uppercase text-slate-500 bg-slate-900 px-1.5 py-0.5 rounded no-underline">
+                      <div className="text-xs font-bold flex flex-wrap items-center gap-2 text-white">
+                        <span className={`truncate ${g.completed ? 'line-through text-slate-500' : ''}`}>{g.title}</span>
+                        <span className="text-[10px] uppercase text-slate-500 bg-slate-900 px-1.5 py-0.5 rounded">
                           {getPeriodLabel(g.period, t)}
                         </span>
                       </div>

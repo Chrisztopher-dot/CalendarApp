@@ -59,7 +59,7 @@ LifeAtlas brings together scheduling, emotional well-being, daily habits, long-t
 LifeAtlas is designed to be **local-first**:
 
 - **Per-Account Local Storage**: User data is partitioned in the browser under `localStorage["organizerData_<email>"]` and stays on your device.
-- **Local Auth**: Passwords are hashed client-side using the Web Crypto API (**salted PBKDF2-SHA256**, 310,000 iterations per OWASP guidance, random 16-byte salt per user, constant-time verification) with automatic transparent migration of older hashes, progressive login rate limiting, generic auth errors, and 30-day session expiry.
+- **Local Auth & Account Management**: Passwords are hashed client-side using the Web Crypto API (**salted PBKDF2-SHA256**, 310,000 iterations per OWASP guidance, random 16-byte salt per user, constant-time verification) with automatic transparent migration of older hashes, progressive login rate limiting, generic auth errors, and 30-day session expiry. Includes password visibility toggles, confirm-password checks, password-manager `autoComplete` hints, and an in-app **Account & Security Modal** (accessible from the profile badge) to **change your password** or **permanently delete your local account and data**.
 - **Encrypted & Plain Backups**: Export and import your complete data (including habits and calendar feeds) either as plain JSON or as a **passphrase-encrypted backup** (**AES-GCM-256** with 310,000-iteration PBKDF2-SHA256 key derivation, minimum 8-character passphrase). Imports are capped at 10 MB and sanitized against prototype pollution and unsafe URL schemes.
 - **Upload & Calendar Proxy Hardening**: Image uploads restrict MIME types to `PNG`, `JPEG`, `WebP`, and `GIF` (max 15 MB) with SVG/script URLs rejected; `.ics` parsing enforces size and event-count caps; and the dev `/api/ics-proxy` blocks private/link-local/IPv6-mapped SSRF targets, validates redirects, and enforces timeouts and size limits.
 - **1-Click Demo Mode**: Explore the full app immediately with `demo@organizer.app`, pre-populated with realistic sample data.
@@ -157,7 +157,7 @@ For full server setup instructions (EC2 provisioning, security groups, and HTTPS
 │   │   ├── mood/                    # Mood tracker & 3x/day check-in modal
 │   │   ├── notes/                   # Markdown journal & notes
 │   │   ├── sections/                # Customizable Life Areas hub
-│   │   ├── settings/                # Encrypted/JSON Backup & ICS Calendar Sync modals
+│   │   ├── settings/                # Account/security, encrypted/JSON Backup & ICS Sync modals
 │   │   └── stats/                   # Mood Curve, Heatmap, Wrapped & Day Detail Drawer
 │   ├── data/                        # Swedish/Nordic & US holidays, mood constants, demo data
 │   ├── i18n/                        # Full Swedish & English localization
