@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { X, Play, Pause, RotateCcw, Timer } from 'lucide-react';
 import { createItem } from '../../services/storage.js';
 import { getLocalTodayStr } from '../../utils/formatters.js';
@@ -15,38 +15,61 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
   const [secondsLeft, setSecondsLeft] = useState(WORK_SECONDS);
   const [running, setRunning] = useState(false);
 
+  const handleSessionComplete = useCallback(() => {
+    setRunning(false);
+    if (mode === 'focus' && userEmail) {
+      const now = new Date();
+      const end = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const startDate = new Date(now.getTime() - WORK_SECONDS * 1000);
+      const start = `${String(startDate.getHours()).padStart(2, '0')}:${String(startDate.getMinutes()).padStart(2, '0')}`;
+      createItem(userEmail, 'events', {
+        title: goalTitle ? `⏱️ ${goalTitle} (25m)` : '⏱️ Focus Session (25m)',
+        date: getLocalTodayStr(),
+        startTime: start,
+        endTime: end,
+        section,
+        energy: 'neutral',
+        description: lang === 'sv' ? 'Loggad från Fokustimer.' : 'Logged from Focus Timer.',
+      });
+      toast(
+        lang === 'sv' ? 'Fokuspass klart och loggat i kalendern!' : 'Focus session complete and logged to calendar!',
+        'success'
+      );
+    }
+    const nextMode = mode === 'focus' ? 'break' : 'focus';
+    setMode(nextMode);
+    setSecondsLeft(nextMode === 'focus' ? WORK_SECONDS : BREAK_SECONDS);
+  }, [mode, goalTitle, section, userEmail, lang, toast]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setRunning(false);
+    setMode('focus');
+    setSecondsLeft(WORK_SECONDS);
+  }, [isOpen, goalTitle]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   useEffect(() => {
     if (!running || !isOpen) return;
     const id = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          if (mode === 'focus' && userEmail) {
-            const now = new Date();
-            const end = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            const startDate = new Date(now.getTime() - WORK_SECONDS * 1000);
-            const start = `${String(startDate.getHours()).padStart(2, '0')}:${String(startDate.getMinutes()).padStart(2, '0')}`;
-            createItem(userEmail, 'events', {
-              title: goalTitle ? `⏱️ ${goalTitle} (25m)` : '⏱️ Focus Session (25m)',
-              date: getLocalTodayStr(),
-              startTime: start,
-              endTime: end,
-              section,
-              energy: 'neutral',
-              description: lang === 'sv' ? 'Loggad från Fokustimer.' : 'Logged from Focus Timer.',
-            });
-            toast(
-              lang === 'sv' ? 'Fokuspass klart och loggat i kalendern!' : 'Focus session complete and logged to calendar!',
-              'success'
-            );
-          }
-          return mode === 'focus' ? BREAK_SECONDS : WORK_SECONDS;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [running, isOpen, mode, goalTitle, section, userEmail, lang, toast]);
+  }, [running, isOpen]);
+
+  useEffect(() => {
+    if (running && isOpen && secondsLeft === 0) {
+      handleSessionComplete();
+    }
+  }, [running, isOpen, secondsLeft, handleSessionComplete]);
 
   if (!isOpen) return null;
 

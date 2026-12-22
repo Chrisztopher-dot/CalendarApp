@@ -5,6 +5,7 @@
  */
 
 import { generateDemoData } from '../data/demoData.js';
+import { getLocalTodayStr } from '../utils/formatters.js';
 
 export const STORAGE_PREFIX = 'organizerData_';
 
@@ -35,6 +36,50 @@ export function getDefaultUserData(email, name = 'User') {
 }
 
 const VALID_SECTIONS = new Set(['Work', 'Health', 'Activities', 'Hobbies', 'Production']);
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
+
+function stripDangerousKeys(value, depth = 0) {
+  if (depth > 8 || value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => stripDangerousKeys(item, depth + 1));
+  }
+  const clean = {};
+  for (const key of Object.keys(value)) {
+    if (DANGEROUS_KEYS.has(key)) continue;
+    clean[key] = stripDangerousKeys(value[key], depth + 1);
+  }
+  return clean;
+}
+
+export function isSafeImageDataUrl(url) {
+  return typeof url === 'string' && SAFE_IMAGE_DATA_URL_RE.test(url.trim());
+}
+
+export function isSafeHttpUrl(url) {
+  if (typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeFilename(name, fallback = 'user') {
+  const cleaned = String(name || fallback).replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
+  return cleaned || fallback;
+}
+
+function generateItemId(prefix) {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === 'function') {
+    return `${prefix}-${c.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
 
 function normalizeSection(section) {
   if (!section) return 'Work';
@@ -141,7 +186,7 @@ export function createItem(email, collection, item) {
 
   const newItem = {
     ...item,
-    id: item.id || `${collection.slice(0, 3)}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    id: item.id || generateItemId(collection.slice(0, 3)),
     createdAt: item.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -256,7 +301,7 @@ export function exportUserData(email) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `calendar_organizer_${email}_backup_${new Date().toISOString().split('T')[0]}.json`;
+  a.download = `calendar_organizer_${sanitizeFilename(email)}_backup_${getLocalTodayStr()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -268,23 +313,42 @@ export function exportUserData(email) {
  * Import data from parsed JSON object
  */
 export function importUserData(email, incomingData) {
-  if (!incomingData || typeof incomingData !== 'object') {
+  if (!incomingData || typeof incomingData !== 'object' || Array.isArray(incomingData)) {
     throw new Error('Invalid backup file format');
   }
 
-  // Ensure collections exist
+  const clean = stripDangerousKeys(incomingData);
+
+  const rawMedia = Array.isArray(clean.media) ? clean.media : [];
+  const safeMedia = rawMedia.filter((m) => {
+    if (!m || typeof m !== 'object') return false;
+    if (m.dataUrl && !isSafeImageDataUrl(m.dataUrl)) return false;
+    if (m.thumbnailUrl && !isSafeImageDataUrl(m.thumbnailUrl)) return false;
+    return true;
+  });
+
+  const rawFeeds = Array.isArray(clean.calendarFeeds) ? clean.calendarFeeds : [];
+  const safeFeeds = rawFeeds.filter((f) => f && typeof f === 'object' && isSafeHttpUrl(f.url));
+
+  // Ensure collections exist and strip unsafe keys/URLs
   const sanitized = {
     user: {
       email,
-      name: incomingData.user?.name || email.split('@')[0],
+      name: typeof clean.user?.name === 'string' && clean.user.name.trim()
+        ? clean.user.name.trim().slice(0, 100)
+        : email.split('@')[0],
       updatedAt: new Date().toISOString()
     },
-    events: Array.isArray(incomingData.events) ? incomingData.events : [],
-    moods: Array.isArray(incomingData.moods) ? incomingData.moods : [],
-    goals: Array.isArray(incomingData.goals) ? incomingData.goals : [],
-    notes: Array.isArray(incomingData.notes) ? incomingData.notes : [],
-    media: Array.isArray(incomingData.media) ? incomingData.media : [],
-    settings: incomingData.settings || { theme: 'dark', defaultCalendarView: 'month' }
+    events: Array.isArray(clean.events) ? clean.events.filter((e) => e && typeof e === 'object') : [],
+    moods: Array.isArray(clean.moods) ? clean.moods.filter((m) => m && typeof m === 'object') : [],
+    goals: Array.isArray(clean.goals) ? clean.goals.filter((g) => g && typeof g === 'object') : [],
+    notes: Array.isArray(clean.notes) ? clean.notes.filter((n) => n && typeof n === 'object') : [],
+    media: safeMedia,
+    habits: Array.isArray(clean.habits) ? clean.habits.filter((h) => h && typeof h === 'object') : [],
+    calendarFeeds: safeFeeds,
+    settings: clean.settings && typeof clean.settings === 'object'
+      ? clean.settings
+      : { theme: 'dark', defaultCalendarView: 'month' }
   };
 
   const normalized = normalizeUserData(sanitized);

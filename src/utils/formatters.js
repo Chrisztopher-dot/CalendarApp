@@ -17,6 +17,15 @@ export function getLocalTodayStr(date = new Date()) {
   return format(date, 'yyyy-MM-dd');
 }
 
+export function isSealedCapsule(note, todayStr = getLocalTodayStr()) {
+  return Boolean(note && note.unlockDate && note.unlockDate > todayStr);
+}
+
+export function translateOrFallback(t, key, fallback) {
+  const translated = t(key);
+  return translated !== key ? translated : fallback;
+}
+
 export function getSectionLabel(sectionId, t) {
   if (!sectionId) return '';
   const normalized = sectionId === 'Socialize' ? 'Activities' : sectionId;

@@ -168,7 +168,9 @@ export default function WeekView({
                             <span>{event.startTime} - {event.endTime}</span>
                           </span>
                           {event.recurrence && event.recurrence !== 'none' && (
-                            <Repeat className="w-3 h-3" title={t('calendar.recurringBadge')} />
+                            <span title={t('calendar.recurringBadge')} className="inline-flex flex-shrink-0">
+                              <Repeat className="w-3 h-3" />
+                            </span>
                           )}
                         </div>
                         <div className="font-semibold">{event.title}</div>

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { capitalizeFirst, getPeriodLabel, getSectionLabel } from '../../utils/formatters.js';
+import { capitalizeFirst, getPeriodLabel, getSectionLabel, isSealedCapsule } from '../../utils/formatters.js';
 import MarkdownContent from '../common/MarkdownContent.jsx';
 
 const SECTION_BADGES = {
@@ -59,7 +59,7 @@ export default function DayDetailDrawer({
     .filter(e => e.date === dateStr)
     .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
   const dayGoals = goals.filter(g => g.targetDate === dateStr);
-  const dayNotes = notes.filter(n => n.date === dateStr);
+  const dayNotes = notes.filter(n => n.date === dateStr && !isSealedCapsule(n));
   const dayMedia = media.filter(m => m.date === dateStr);
 
   const avgScore = dayMoods.length > 0

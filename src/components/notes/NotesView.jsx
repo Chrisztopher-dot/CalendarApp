@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, Plus, Search, Calendar, FileText } from 'lucide-react';
 import NoteModal from './NoteModal';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { getSectionLabel } from '../../utils/formatters.js';
+import { getSectionLabel, isSealedCapsule } from '../../utils/formatters.js';
 import MarkdownContent from '../common/MarkdownContent.jsx';
 
 const SECTION_BADGES = {
@@ -31,6 +31,7 @@ export default function NotesView({ notes = [], userEmail }) {
 
   const filteredNotes = notes
     .filter(n => {
+      if (isSealedCapsule(n)) return false;
       const sectionMatch = selectedSection === 'all' || n.section === selectedSection;
       const q = searchTerm.trim().toLowerCase();
       const searchMatch =

@@ -2,9 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { X, Download, Upload, Shield, Database, HardDrive, Check, AlertTriangle, Calendar } from 'lucide-react';
 import { exportUserData, importUserData, getStorageKey, createItem } from '../../services/storage';
 import { exportEventsToICS, parseICS } from '../../services/icsUtils.js';
-import { encryptBackupObject, decryptBackupObject } from '../../services/cryptoBackup.js';
+import { encryptBackupObject, decryptBackupObject, MIN_BACKUP_PASSPHRASE_LENGTH } from '../../services/cryptoBackup.js';
+
+const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
+import { getLocalTodayStr } from '../../utils/formatters.js';
 
 export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
   const { t } = useLanguage();
@@ -32,24 +35,31 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
   if (!isOpen) return null;
 
   const handleExport = async () => {
-    if (!backupPassphrase.trim()) {
+    setError('');
+    setImportStatus(null);
+    const trimmedPass = backupPassphrase.trim();
+    if (!trimmedPass) {
       exportUserData(userEmail);
       return;
     }
+    if (trimmedPass.length < MIN_BACKUP_PASSPHRASE_LENGTH) {
+      setError(`Encryption passphrase must be at least ${MIN_BACKUP_PASSPHRASE_LENGTH} characters long.`);
+      return;
+    }
     try {
-      const encrypted = await encryptBackupObject(userData || {}, backupPassphrase.trim());
+      const encrypted = await encryptBackupObject(userData || {}, trimmedPass);
       const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `lifeatlas_encrypted_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `lifeatlas_encrypted_${getLocalTodayStr()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       setImportStatus('Exported AES-GCM encrypted backup!');
-    } catch {
-      setError('Failed to encrypt backup.');
+    } catch (err) {
+      setError(err?.message || 'Failed to encrypt backup.');
     }
   };
 
@@ -63,6 +73,12 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     if (!file) return;
     setError('');
     setImportStatus(null);
+
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      setError('Calendar file is too large (max 10 MB).');
+      e.target.value = '';
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -90,14 +106,20 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     setError('');
     setImportStatus(null);
 
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      setError('Backup file is too large (max 10 MB).');
+      e.target.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = async (event) => {
       try {
         let parsed = JSON.parse(event.target.result);
         if (parsed && parsed.encrypted) {
-          const pass = backupPassphrase.trim() || window.prompt('Enter passphrase to decrypt this backup:') || '';
+          const pass = backupPassphrase.trim();
           if (!pass) {
-            setError('Passphrase required to decrypt backup.');
+            setError('Enter the decryption passphrase in the field above, then select the encrypted backup file again.');
             return;
           }
           parsed = await decryptBackupObject(parsed, pass);
@@ -253,9 +275,10 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
           <div className="mb-4">
             <input
               type="password"
+              autoComplete="new-password"
               value={backupPassphrase}
               onChange={(e) => setBackupPassphrase(e.target.value)}
-              placeholder="Optional passphrase for encrypted JSON export/import"
+              placeholder="Optional passphrase (min 8 chars) for encrypted JSON export/import"
               className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
             />
           </div>

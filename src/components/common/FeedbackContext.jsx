@@ -47,6 +47,7 @@ export function FeedbackProvider({ children }) {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setToasts((prev) => [...prev, { id, message, type, action }]);
     const timer = window.setTimeout(() => {
+      timerRefs.current = timerRefs.current.filter((tId) => tId !== timer);
       dismissToast(id);
     }, duration);
     timerRefs.current.push(timer);

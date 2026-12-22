@@ -3,7 +3,23 @@
  * Compresses images via Canvas to prevent localStorage quota overflows.
  */
 
+const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const MAX_IMAGE_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
+
+export function validateImageFile(file) {
+  if (!file || typeof file !== 'object') {
+    throw new Error('No image file selected.');
+  }
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error('Only PNG, JPEG, WebP, and GIF images are allowed.');
+  }
+  if (file.size > MAX_IMAGE_FILE_BYTES) {
+    throw new Error('Image file is too large (max 15 MB).');
+  }
+}
+
 export async function compressImageFile(file, maxWidth = 900, maxHeight = 900, quality = 0.75) {
+  validateImageFile(file);
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (event) => {

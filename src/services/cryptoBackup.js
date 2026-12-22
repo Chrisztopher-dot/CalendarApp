@@ -1,18 +1,28 @@
 /**
- * Passphrase-based AES-GCM backup encryption using Web Crypto API.
+ * Passphrase-based AES-GCM-256 backup encryption using Web Crypto API.
  */
 
-const ITERATIONS = 100000;
+const DEFAULT_ITERATIONS = 310000;
+const MIN_ITERATIONS = 10000;
+const MAX_ITERATIONS = 1000000;
+const SALT_BYTES = 16;
+const IV_BYTES = 12;
+
+export const MIN_BACKUP_PASSPHRASE_LENGTH = 8;
 
 function bytesToBase64(bytes) {
   let binary = '';
-  bytes.forEach((b) => {
-    binary += String.fromCharCode(b);
-  });
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
   return btoa(binary);
 }
 
 function base64ToBytes(b64) {
+  if (typeof b64 !== 'string' || !b64) {
+    throw new Error('Invalid base64 value in encrypted backup.');
+  }
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
@@ -21,7 +31,7 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
-async function deriveKey(passphrase, salt) {
+async function deriveKey(passphrase, salt, iterations = DEFAULT_ITERATIONS) {
   const enc = new TextEncoder();
   const baseKey = await crypto.subtle.importKey(
     'raw',
@@ -31,7 +41,7 @@ async function deriveKey(passphrase, salt) {
     ['deriveKey']
   );
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     baseKey,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -40,15 +50,18 @@ async function deriveKey(passphrase, salt) {
 }
 
 export async function encryptBackupObject(dataObj, passphrase) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(passphrase, salt);
+  if (typeof passphrase !== 'string' || passphrase.length < MIN_BACKUP_PASSPHRASE_LENGTH) {
+    throw new Error(`Backup passphrase must be at least ${MIN_BACKUP_PASSPHRASE_LENGTH} characters long.`);
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const key = await deriveKey(passphrase, salt, DEFAULT_ITERATIONS);
   const plaintext = new TextEncoder().encode(JSON.stringify(dataObj));
   const cipherBuffer = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
   return {
     encrypted: true,
     alg: 'AES-GCM-PBKDF2-SHA256',
-    iterations: ITERATIONS,
+    iterations: DEFAULT_ITERATIONS,
     salt: bytesToBase64(salt),
     iv: bytesToBase64(iv),
     ciphertext: bytesToBase64(new Uint8Array(cipherBuffer)),
@@ -57,10 +70,25 @@ export async function encryptBackupObject(dataObj, passphrase) {
 
 export async function decryptBackupObject(payload, passphrase) {
   if (!payload || !payload.encrypted) return payload;
+  if (payload.alg !== 'AES-GCM-PBKDF2-SHA256') {
+    throw new Error('Unsupported backup encryption algorithm.');
+  }
+
+  const rawIterations = Number(payload.iterations);
+  const iterations = Number.isInteger(rawIterations) ? rawIterations : 100000;
+  if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
+    throw new Error('Invalid key derivation parameters in encrypted backup.');
+  }
+
   const salt = base64ToBytes(payload.salt);
   const iv = base64ToBytes(payload.iv);
   const ciphertext = base64ToBytes(payload.ciphertext);
-  const key = await deriveKey(passphrase, salt);
+
+  if (salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ciphertext.length === 0) {
+    throw new Error('Corrupted encrypted backup payload.');
+  }
+
+  const key = await deriveKey(passphrase, salt, iterations);
   const plainBuffer = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
   return JSON.parse(new TextDecoder().decode(plainBuffer));
 }

@@ -13,6 +13,7 @@ import {
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { getDaylightInfo } from '../../data/swedishCalendarExtras.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { translateOrFallback } from '../../utils/formatters.js';
 
 function moodCellColor(avg) {
   if (avg === null) return 'bg-slate-800/70';
@@ -31,7 +32,7 @@ export default function InsightsExtras({
   media = [],
   onSelectDay,
 }) {
-  const { t, lang } = useLanguage();
+  const { t, lang, dateLocale } = useLanguage();
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonthKey = format(now, 'yyyy-MM');
@@ -82,7 +83,7 @@ export default function InsightsExtras({
         return {
           id,
           emoji: tag?.emoji || '✨',
-          label: t(`mood.activities.${id}`) || tag?.label || id,
+          label: translateOrFallback(t, `mood.activities.${id}`, tag?.label || id),
           avg: Number(avg.toFixed(1)),
           delta,
           count: b.count,
@@ -128,7 +129,7 @@ export default function InsightsExtras({
         return {
           id,
           emoji: tag?.emoji || '✨',
-          label: t(`mood.activities.${id}`) || tag?.label || id,
+          label: translateOrFallback(t, `mood.activities.${id}`, tag?.label || id),
           delta,
           count: b.count,
         };
@@ -163,18 +164,18 @@ export default function InsightsExtras({
     });
 
     return {
-      monthLabel: format(now, 'MMMM yyyy'),
+      monthLabel: format(now, 'MMMM yyyy', { locale: dateLocale }),
       moodCount: mMoods.length,
       noteCount: mNotes.length,
       completedGoals,
       bestDay,
       bestScore: bestScore > 0 ? bestScore.toFixed(1) : null,
       topActivity: topActEntry
-        ? `${topTag?.emoji || '✨'} ${t(`mood.activities.${topActEntry[0]}`) || topActEntry[0]} (${topActEntry[1]}×)`
+        ? `${topTag?.emoji || '✨'} ${translateOrFallback(t, `mood.activities.${topActEntry[0]}`, topTag?.label || topActEntry[0])} (${topActEntry[1]}×)`
         : '—',
       photos: mMedia,
     };
-  }, [moods, notes, media, goals, currentMonthKey, dailyMoodMap, t]);
+  }, [moods, notes, media, goals, currentMonthKey, dailyMoodMap, t, dateLocale]);
 
   const daylightToday = getDaylightInfo(now, 'stockholm');
   const firstDayOffset = (getDay(yearDays[0]) + 6) % 7;

@@ -10,7 +10,7 @@ import {
   ExternalLink,
   Calendar,
 } from 'lucide-react';
-import { createItem, updateItem, deleteItem, getUserData, saveUserData } from '../../services/storage.js';
+import { createItem, updateItem, deleteItem, getUserData, saveUserData, isSafeHttpUrl } from '../../services/storage.js';
 import { parseICS } from '../../services/icsUtils.js';
 import { LIFE_SECTIONS, getSectionLabel } from '../../utils/formatters.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
@@ -42,6 +42,14 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
 
   const syncFeed = async (feed) => {
     setError('');
+    if (!isSafeHttpUrl(feed?.url)) {
+      setError(
+        lang === 'sv'
+          ? 'Ogiltig kalender-URL. Endast http:// och https:// tillåts.'
+          : 'Invalid calendar URL. Only http:// and https:// are allowed.'
+      );
+      return;
+    }
     setSyncingId(feed.id);
     try {
       let text = '';

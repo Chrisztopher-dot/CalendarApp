@@ -1,18 +1,29 @@
-import { addDays, addMonths, addWeeks, format, isAfter, isBefore, parseISO } from 'date-fns';
+import {
+  addDays,
+  addMonths,
+  addWeeks,
+  differenceInCalendarDays,
+  differenceInCalendarMonths,
+  format,
+  isAfter,
+  isBefore,
+  parseISO,
+} from 'date-fns';
 
-const MAX_OCCURRENCES = 366;
+const MAX_EMITTED_OCCURRENCES = 366;
 
 /**
  * Expand recurring events within [rangeStartStr, rangeEndStr] (inclusive, YYYY-MM-DD).
- * Non-recurring events are kept as-is.
- * Recurring instances include `originalEvent` pointing to the master event
- * so clicking any occurrence opens the master event for editing/deletion.
+ * Fast-forwards efficiently past rangeStart so long-running daily/weekly events
+ * continue to appear across multiple years.
  */
 export function expandEventsForRange(events = [], rangeStartStr, rangeEndStr) {
   if (!Array.isArray(events) || events.length === 0) return [];
 
   const rangeStart = parseISO(rangeStartStr);
   const rangeEnd = parseISO(rangeEndStr);
+  if (Number.isNaN(rangeStart.getTime()) || Number.isNaN(rangeEnd.getTime())) return [];
+
   const result = [];
 
   for (const ev of events) {
@@ -37,11 +48,30 @@ export function expandEventsForRange(events = [], rangeStartStr, rangeEndStr) {
 
     if (isAfter(eventStart, hardEnd)) continue;
 
-    const excluded = new Set(Array.isArray(ev.excludedDates) ? ev.excludedDates : []);
-    let cursor = eventStart;
+    // Fast-forward step index to just before/at rangeStart
     let count = 0;
+    if (isBefore(eventStart, rangeStart)) {
+      if (recurrence === 'daily') {
+        count = Math.max(0, differenceInCalendarDays(rangeStart, eventStart) - 1);
+      } else if (recurrence === 'weekly') {
+        count = Math.max(0, Math.floor(differenceInCalendarDays(rangeStart, eventStart) / 7) - 1);
+      } else if (recurrence === 'monthly') {
+        count = Math.max(0, differenceInCalendarMonths(rangeStart, eventStart) - 1);
+      }
+    }
 
-    while (!isAfter(cursor, hardEnd) && count < MAX_OCCURRENCES) {
+    const getOccurrenceDate = (step) => {
+      if (recurrence === 'daily') return addDays(eventStart, step);
+      if (recurrence === 'weekly') return addWeeks(eventStart, step);
+      if (recurrence === 'monthly') return addMonths(eventStart, step);
+      return null;
+    };
+
+    const excluded = new Set(Array.isArray(ev.excludedDates) ? ev.excludedDates : []);
+    let cursor = getOccurrenceDate(count);
+    let emitted = 0;
+
+    while (cursor && !isAfter(cursor, hardEnd) && emitted < MAX_EMITTED_OCCURRENCES) {
       if (!isBefore(cursor, rangeStart)) {
         const occDate = format(cursor, 'yyyy-MM-dd');
         if (!excluded.has(occDate)) {
@@ -53,19 +83,12 @@ export function expandEventsForRange(events = [], rangeStartStr, rangeEndStr) {
             isRecurringInstance: !isFirst,
             originalEvent: ev,
           });
+          emitted += 1;
         }
       }
 
       count += 1;
-      if (recurrence === 'daily') {
-        cursor = addDays(cursor, 1);
-      } else if (recurrence === 'weekly') {
-        cursor = addWeeks(cursor, 1);
-      } else if (recurrence === 'monthly') {
-        cursor = addMonths(eventStart, count);
-      } else {
-        break;
-      }
+      cursor = getOccurrenceDate(count);
     }
   }
 

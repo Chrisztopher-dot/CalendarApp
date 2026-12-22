@@ -53,7 +53,7 @@ export default function MediaUploadModal({ isOpen, onClose, defaultSection, user
       setThumbnailUrl(thumbUrl);
       setTitle((prev) => prev || file.name.replace(/\.[^/.]+$/, ''));
     } catch (err) {
-      setError(t('media.readError'));
+      setError(err?.message || t('media.readError'));
     } finally {
       setIsCompressing(false);
     }
@@ -134,7 +134,7 @@ export default function MediaUploadModal({ isOpen, onClose, defaultSection, user
               >
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
                   onChange={handleFileChange}
                   className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                 />

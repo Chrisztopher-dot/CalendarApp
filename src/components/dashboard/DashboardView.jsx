@@ -26,7 +26,9 @@ import {
   capitalizeFirst,
   getPeriodLabel,
   getSectionLabel,
-  stripMarkdown
+  isSealedCapsule,
+  stripMarkdown,
+  translateOrFallback
 } from '../../utils/formatters.js';
 import MoodCurveDiagram from '../stats/MoodCurveDiagram';
 import DayDetailDrawer from '../stats/DayDetailDrawer';
@@ -83,12 +85,14 @@ export default function DashboardView({
   const goalsPercent = totalGoalsCount > 0 ? Math.round((completedGoalsCount / totalGoalsCount) * 100) : 0;
   const activeGoals = goals.filter(g => !g.completed).slice(0, 4);
 
-  // Recent Note
-  const latestNote = [...notes].sort((a, b) =>
-    String(b.date || b.updatedAt || b.createdAt || '').localeCompare(
-      String(a.date || a.updatedAt || a.createdAt || '')
-    )
-  )[0];
+  // Recent Note (exclude sealed Future-Self Letters)
+  const latestNote = [...notes]
+    .filter((n) => !isSealedCapsule(n, todayStr))
+    .sort((a, b) =>
+      String(b.date || b.updatedAt || b.createdAt || '').localeCompare(
+        String(a.date || a.updatedAt || a.createdAt || '')
+      )
+    )[0];
 
   // Recent Media
   const recentMedia = [...media]
@@ -131,7 +135,8 @@ export default function DashboardView({
   };
 
   const getMoodScoreLabel = (score) => {
-    return t(`mood.scoreLevels.${score}.label`) || (MOOD_LEVELS.find(m => m.score === score) || MOOD_LEVELS[2]).label;
+    const fallback = (MOOD_LEVELS.find(m => m.score === score) || MOOD_LEVELS[2]).label;
+    return translateOrFallback(t, `mood.scoreLevels.${score}.label`, fallback);
   };
 
   const formatMoodActivities = (activities) => {

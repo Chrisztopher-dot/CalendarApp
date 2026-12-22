@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { X, Trash2, Download } from 'lucide-react';
-import { deleteItem } from '../../services/storage';
+import { deleteItem, isSafeImageDataUrl } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { getExtensionFromDataUrl, getSectionLabel } from '../../utils/formatters.js';
@@ -32,11 +32,13 @@ export default function MediaViewerModal({ mediaItem, onClose, userEmail }) {
   };
 
   const handleDownload = () => {
+    if (!isSafeImageDataUrl(mediaItem.dataUrl)) return;
     const ext = getExtensionFromDataUrl(mediaItem.dataUrl);
-    const safeTitle = (mediaItem.title || 'memory').replace(/\s+/g, '_');
+    const safeTitle = (mediaItem.title || 'memory').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '') || 'memory';
+    const safeDate = (mediaItem.date || 'photo').replace(/[^0-9-]+/g, '') || 'photo';
     const a = document.createElement('a');
     a.href = mediaItem.dataUrl;
-    a.download = `${safeTitle}_${mediaItem.date || 'photo'}.${ext}`;
+    a.download = `${safeTitle}_${safeDate}.${ext}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

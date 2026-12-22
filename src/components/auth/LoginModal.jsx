@@ -245,7 +245,7 @@ export default function LoginModal({ onLoginSuccess }) {
                     <input
                       type="password"
                       required
-                      minLength={4}
+                      minLength={8}
                       placeholder="••••••••"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
@@ -263,7 +263,7 @@ export default function LoginModal({ onLoginSuccess }) {
                     <input
                       type="password"
                       required
-                      minLength={4}
+                      minLength={8}
                       placeholder="••••••••"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}

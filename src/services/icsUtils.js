@@ -2,7 +2,17 @@
  * .ics (iCalendar) Export & Import utilities for LifeAtlas
  */
 
+import { getLocalTodayStr } from '../utils/formatters.js';
+
 const VALID_SECTIONS = new Set(['Work', 'Health', 'Activities', 'Hobbies', 'Production']);
+const MAX_ICS_TEXT_LENGTH = 5 * 1024 * 1024; // 5 MB
+const MAX_PARSED_EVENTS = 5000;
+const MAX_TITLE_LENGTH = 300;
+const MAX_DESCRIPTION_LENGTH = 5000;
+
+function sanitizeUID(uid) {
+  return String(uid || `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[\r\n\s;:,]+/g, '');
+}
 
 function pad2(n) {
   return String(n).padStart(2, '0');
@@ -65,7 +75,7 @@ export function buildICSContent(events = []) {
   for (const ev of events) {
     if (!ev || !ev.date) continue;
     lines.push('BEGIN:VEVENT');
-    lines.push(`UID:${ev.id || `${Date.now()}-${Math.random().toString(36).slice(2)}`}@lifeatlas`);
+    lines.push(`UID:${sanitizeUID(ev.id)}@lifeatlas`);
     lines.push(`DTSTAMP:${stamp}`);
     lines.push(`DTSTART:${toICSDateTime(ev.date, ev.startTime || '09:00')}`);
     lines.push(`DTEND:${toICSDateTime(ev.date, ev.endTime || '10:00')}`);
@@ -104,7 +114,7 @@ export function exportEventsToICS(events = [], filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename || `lifeatlas_calendar_${new Date().toISOString().slice(0, 10)}.ics`;
+  a.download = filename || `lifeatlas_calendar_${getLocalTodayStr()}.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -113,6 +123,9 @@ export function exportEventsToICS(events = [], filename) {
 
 export function parseICS(icsText = '') {
   if (!icsText || typeof icsText !== 'string') return [];
+  if (icsText.length > MAX_ICS_TEXT_LENGTH) {
+    throw new Error('Calendar file exceeds maximum allowed size.');
+  }
 
   // Unfold RFC 5545 folded lines
   const unfolded = icsText.replace(/\r?\n[ \t]/g, '');
@@ -143,6 +156,7 @@ export function parseICS(icsText = '') {
     if (line === 'END:VEVENT' && current) {
       if (current.date && current.title) {
         events.push(current);
+        if (events.length >= MAX_PARSED_EVENTS) break;
       }
       current = null;
       continue;
@@ -158,9 +172,9 @@ export function parseICS(icsText = '') {
     const key = left.split(';')[0].toUpperCase();
 
     if (key === 'SUMMARY') {
-      current.title = unescapeICS(value);
+      current.title = unescapeICS(value).slice(0, MAX_TITLE_LENGTH);
     } else if (key === 'DESCRIPTION') {
-      current.description = unescapeICS(value);
+      current.description = unescapeICS(value).slice(0, MAX_DESCRIPTION_LENGTH);
     } else if (key === 'DTSTART') {
       const parsed = parseICSDate(value);
       if (parsed.date) current.date = parsed.date;

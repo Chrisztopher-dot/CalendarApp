@@ -15,6 +15,7 @@ import InsightsExtras from './InsightsExtras';
 import { calculateHabitStreak } from '../habits/HabitsCard.jsx';
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { translateOrFallback } from '../../utils/formatters.js';
 
 const SECTION_KEYS = [
   { id: 'Work', key: 'work', color: 'bg-blue-500', barBg: 'bg-blue-500/20 text-blue-300' },
@@ -79,7 +80,7 @@ export default function StatisticsView({
       return {
         id,
         tag,
-        label: t(`mood.activities.${id}`) || tag?.label || id,
+        label: translateOrFallback(t, `mood.activities.${id}`, tag?.label || id),
         avg: Number(avg),
         count: stats.count
       };

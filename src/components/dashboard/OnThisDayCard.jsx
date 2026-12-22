@@ -161,13 +161,16 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
           {lang === 'sv'
             ? 'Inga minnen från samma datum tidigare år ännu.'
             : 'No memories recorded on this date in previous years yet.'}
-          {sealedCount > 0 && (
-            <span className="ml-2 text-purple-400 inline-flex items-center gap-1">
-              <Lock className="w-3 h-3" />
-              {sealedCount} {lang === 'sv' ? 'förseglade brev' : 'sealed letter(s)'}
-            </span>
-          )}
         </p>
+      )}
+
+      {sealedCount > 0 && (
+        <div className="pt-2 border-t border-slate-800/70 text-[11px] text-purple-400 flex items-center gap-1.5">
+          <Lock className="w-3 h-3" />
+          <span>
+            {sealedCount} {lang === 'sv' ? 'förseglade brev till framtiden' : 'sealed letter(s) waiting to unlock'}
+          </span>
+        </div>
       )}
     </div>
   );

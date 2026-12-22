@@ -4,7 +4,7 @@ import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { getDaylightInfo, getSwedishExtraMarkers } from '../../data/swedishCalendarExtras.js';
 import { Clock, Plus, Smile, BookOpen, Target, CheckCircle2, Sun } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { capitalizeFirst, getSectionLabel, stripMarkdown } from '../../utils/formatters.js';
+import { capitalizeFirst, getSectionLabel, isSealedCapsule, stripMarkdown, translateOrFallback } from '../../utils/formatters.js';
 
 const SECTION_STYLES = {
   Work: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
@@ -42,7 +42,7 @@ export default function DayView({
     .filter(e => e.date === dateStr)
     .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
   const dayMoods = moods.filter(m => m.date === dateStr);
-  const dayNotes = notes.filter(n => n.date === dateStr);
+  const dayNotes = notes.filter(n => n.date === dateStr && !isSealedCapsule(n));
   const dayGoals = goals.filter(g => g.targetDate === dateStr);
 
   const slotLabels = {
@@ -172,7 +172,7 @@ export default function DayView({
                       <div className="flex flex-wrap gap-1 mt-2">
                         {entry.activities.map(act => (
                           <span key={act} className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded">
-                            #{t(`mood.activities.${act}`) || act}
+                            #{translateOrFallback(t, `mood.activities.${act}`, act)}
                           </span>
                         ))}
                       </div>

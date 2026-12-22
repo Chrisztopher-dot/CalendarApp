@@ -205,7 +205,9 @@ export default function MonthView({
                     >
                       <span className="font-medium opacity-75 flex-shrink-0">{event.startTime}</span>
                       {event.recurrence && event.recurrence !== 'none' && (
-                        <Repeat className="w-2.5 h-2.5 opacity-80 flex-shrink-0" title={t('calendar.recurringBadge')} />
+                        <span title={t('calendar.recurringBadge')} className="inline-flex flex-shrink-0">
+                          <Repeat className="w-2.5 h-2.5 opacity-80" />
+                        </span>
                       )}
                       <span className="truncate">{event.title}</span>
                     </div>

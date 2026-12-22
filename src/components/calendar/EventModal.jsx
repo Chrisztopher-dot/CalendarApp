@@ -66,6 +66,11 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       return;
     }
 
+    if (recurrence !== 'none' && recurrenceEnd && recurrenceEnd < date) {
+      setError(lang === 'sv' ? 'Slutdatum kan inte vara före startdatum.' : 'Repeat end date cannot be before the event date.');
+      return;
+    }
+
     const eventPayload = {
       title: title.trim(),
       date,

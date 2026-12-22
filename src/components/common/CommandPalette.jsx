@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
+import { isSealedCapsule } from '../../utils/formatters.js';
 
 export default function CommandPalette({
   isOpen,
@@ -35,11 +36,11 @@ export default function CommandPalette({
   const inputRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setQuery('');
-      setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 20);
-    }
+    if (!isOpen) return undefined;
+    setQuery('');
+    setActiveIndex(0);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
+    return () => window.clearTimeout(focusTimer);
   }, [isOpen]);
 
   const items = useMemo(() => {
@@ -126,6 +127,7 @@ export default function CommandPalette({
         }
       });
       (userData?.notes || []).forEach((n) => {
+        if (isSealedCapsule(n)) return;
         if ((n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)) {
           searchData.push({
             id: `note-${n.id}`,

@@ -59,8 +59,9 @@ LifeAtlas brings together scheduling, emotional well-being, daily habits, long-t
 LifeAtlas is designed to be **local-first**:
 
 - **Per-Account Local Storage**: User data is partitioned in the browser under `localStorage["organizerData_<email>"]` and stays on your device.
-- **Local Auth**: Passwords are hashed client-side using the Web Crypto API (**salted PBKDF2-SHA256**, 100,000 iterations, random 16-byte salt per user) with a built-in password reset flow.
-- **Encrypted & Plain Backups**: Export and import your complete data either as plain JSON or as a **passphrase-encrypted backup** (**AES-GCM-256** with PBKDF2-SHA256 key derivation).
+- **Local Auth**: Passwords are hashed client-side using the Web Crypto API (**salted PBKDF2-SHA256**, 310,000 iterations per OWASP guidance, random 16-byte salt per user, constant-time verification) with automatic transparent migration of older hashes, progressive login rate limiting, generic auth errors, and 30-day session expiry.
+- **Encrypted & Plain Backups**: Export and import your complete data (including habits and calendar feeds) either as plain JSON or as a **passphrase-encrypted backup** (**AES-GCM-256** with 310,000-iteration PBKDF2-SHA256 key derivation, minimum 8-character passphrase). Imports are capped at 10 MB and sanitized against prototype pollution and unsafe URL schemes.
+- **Upload & Calendar Proxy Hardening**: Image uploads restrict MIME types to `PNG`, `JPEG`, `WebP`, and `GIF` (max 15 MB) with SVG/script URLs rejected; `.ics` parsing enforces size and event-count caps; and the dev `/api/ics-proxy` blocks private/link-local/IPv6-mapped SSRF targets, validates redirects, and enforces timeouts and size limits.
 - **1-Click Demo Mode**: Explore the full app immediately with `demo@organizer.app`, pre-populated with realistic sample data.
 
 > **Note:** Because authentication and storage live in browser `localStorage`, LifeAtlas is intended for personal single-device use or self-hosted personal/demo instances rather than a public multi-tenant service.
@@ -82,7 +83,7 @@ LifeAtlas is designed to be **local-first**:
 - **Frontend:** React 18, Vite 6, Tailwind CSS 3
 - **Icons & Dates:** `lucide-react`, `date-fns`
 - **Browser APIs:** Web Crypto API (PBKDF2 & AES-GCM), Web Speech API, Service Worker / PWA, Canvas API
-- **Deployment:** Multi-stage Docker (`node:20-alpine` → `nginx:alpine`) with Gzip, immutable asset caching, CSP/security headers, and healthchecks
+- **Deployment:** Multi-stage Docker (`node:20-alpine` → `nginx:alpine`) with Gzip, immutable asset caching, `no-cache` on `sw.js`/`index.html`, hardened CSP/COOP/CORP/`Permissions-Policy` headers, and healthchecks
 
 ---
 
