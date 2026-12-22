@@ -1,86 +1,172 @@
-# LifeAtlas | Personal Calendar & Lifestyle Organizer
+# LifeAtlas
 
-A modern, lightweight personal organizer web app centered around a calendar with Swedish holidays and name days, 3×/day mood tracking, life domain goals, journaling, media uploads, and an interactive mood curve diagram.
+> **Your daily map to a better life** — a privacy-first personal calendar, 3×/day mood tracker, habit & goal organizer, focus timer, and journal built for everyday clarity.
 
-Built with **React 18 + Vite + Tailwind CSS + Lucide Icons** with **zero backend complexity**. All user data is strictly partitioned in the client browser's `localStorage["organizerData_<email>"]`.
+![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![Vite 6](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS 3](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![PWA Ready](https://img.shields.io/badge/PWA-Ready-5A0FC8?logo=pwa&logoColor=white)
+![Zero Backend](https://img.shields.io/badge/Storage-Local--First-10B981)
+![Docker](https://img.shields.io/badge/Deploy-Docker_%2F_EC2-2496ED?logo=docker&logoColor=white)
 
-Ready for instant deployment on an **AWS EC2** instance (t3.micro / t4g.nano AWS Free Tier).
+LifeAtlas brings together scheduling, emotional well-being, daily habits, long-term goals, and personal reflection in one fast, lightweight web application. Everything runs locally in your browser with **zero backend required**, complete **Swedish & English localization**, **encrypted backups**, and **1-click Demo Mode**.
 
 ---
 
 ## Features
 
-- **🇸🇪 Swedish Calendar**:
-  - Month, Week, and Day views.
-  - Complete Swedish Name Days (*Svenska Akademiens namnlängd*) for all 365 days.
-  - Accurate calculation of Swedish Public Holidays (*Röda dagar*, Midsummer, Easter, Ascension, Christmas) and traditional Eves (*Aftnar*).
-  - Color-coded event chips across 5 life domains.
+### Dashboard (*Översikt*)
+- **At-a-glance daily overview** with today's calendar info, upcoming events, active goals, and an interactive **Mood Curve**.
+- **Daily Habits & Streaks** card to check off recurring habits and track consecutive-day streaks.
+- **On This Day & Time Capsules** — revisit moods, notes, and photos from previous years on today's date, or seal **Future-Self Letters** locked until a chosen date.
 
-- **📈 Interactive Mood Curve & Statistics**:
-  - Smooth Bezier SVG curve visualizing good/bad days with gradient zones.
-  - **Click any day on the curve** to slide open a deep-dive drawer showing linked moods, scheduled events, notes, goals, and photos for that day.
-  - Life-domain balance meters & top energizing activities correlation.
+### Bilingual & Nordic Calendar (SV / EN)
+- **Month, Week, and Day views** with drag-and-drop rescheduling (including undo), recurring events, life-area filters, energy tags, and print-friendly styles.
+- **Swedish & Nordic Calendar Extras**:
+  - Full 365-day Swedish Name Days (*Svenska Akademiens namnlängd*).
+  - Accurate calculation of Swedish Public Holidays (*Röda dagar*) and traditional Eves (*Aftnar*).
+  - Official Swedish Flag Days (*Flaggdagar*), cultural days, bridge days (*Klämdagar*), and ISO week numbers.
+  - Solar sunrise, sunset, and daylight duration for Stockholm, Göteborg, Malmö, and Umeå.
+- **US Holidays** automatically displayed when using English locale.
+- **ICS Calendar Sync & Feeds**: Import/export `.ics` files and subscribe to external calendar feeds (supported in development via a built-in `/api/ics-proxy` middleware).
 
-- **☀️ Känsloregistrering (3× per dag)**:
-  - Morning ☀️, Afternoon 🌤️, Evening 🌙 check-in slots.
-  - 5 expressive smiley levels (😫 Terrible to 🤩 Awesome).
-  - Multi-tag activity selector (*Workout, Friends, Food, Rest, Socialize, Work, Family, Outdoors, Reading, Gaming, Creative*).
-  - Quick reflection notes and 7-day average metrics.
+### 3× Daily Mood Tracking & Voice Journal
+- **Morning ☀️, Afternoon 🌤️, and Evening 🌙** check-in slots with 5 mood levels and multi-tag activity tracking (*Workout, Friends, Food, Rest, Socialize, Work, Family, Outdoors, Reading, Gaming, Creative*).
+- **Voice-to-Text Notes** powered by the browser's Web Speech API (`sv-SE` / `en-US`) for effortless reflections.
 
-- **🎯 Goals & Milestones**:
-  - Horizons: **Yearly**, **Monthly**, and **Weekly**.
-  - Categorized across 5 Life Domains: **Work**, **Health**, **Activities**, **Hobbies**, **Production**.
-  - Interactive progress sliders and completion checklists.
+### Interactive Analytics & Insights
+- **Interactive Mood Curve** — smooth Bezier SVG curve with gradient zones. **Click any day** to open a slide-over **Day Detail Drawer** showing that day's moods, events, goals, notes, and photos.
+- **Mood Heatmap & Wrapped Insights** — visualize long-term trends, life-area balance, and top energizing activities.
 
-- **📂 Life Domains Hub**:
-  - Dedicated views for **Work**, **Health**, **Activities**, **Hobbies**, and **Production**.
-  - Aggregates all linked calendar events, active goals, notes, and photos per section.
+### Goals, Life Areas & Focus Timer
+- **Goals & Milestones** across **Yearly**, **Monthly**, and **Weekly** horizons with progress tracking and **calendar time-blocking**.
+- **Customizable Life Areas Hub** (*Work, Health, Activities, Hobbies, Production* — editable to fit your life) aggregating all linked events, goals, notes, and media.
+- **Pomodoro Focus Timer** (25m focus / 5m break) that automatically logs completed focus sessions directly to your calendar.
 
-- **📝 Notes & Journal**:
-  - Markdown-friendly journal entries with section tags, date linking, and live search.
+### Notes, Journal & Media Gallery
+- **Markdown Notes & Journal** with life-area tags, date linking, and live search.
+- **Media Gallery** with automatic client-side canvas image compression (to prevent `localStorage` overflow), lightbox viewer, download, and delete.
 
-- **📸 Media Gallery**:
-  - Photo upload with automatic client-side canvas compression (prevents `localStorage` overflow).
-  - Lightbox viewer, download, and delete.
-
-- **🔒 LocalStorage Partitioning & Demo Mode**:
-  - Data stored in `localStorage["organizerData_<email>"]`.
-  - 1-Click instant **Demo Mode** (`demo@organizer.app`) prefilled with rich realistic data.
-  - Export and Import complete JSON data backups at any time.
+### Productivity & UX
+- **Command Palette** (`Cmd/Ctrl + K`) for instant navigation and quick creation of events, goals, notes, and mood check-ins.
+- **Interactive Notification Bell** highlighting pending mood check-ins and overdue goals.
+- **Light & Dark Theme** toggle, **cross-tab sync**, and **PWA support** (installable on desktop and mobile via `manifest.webmanifest` and Service Worker).
 
 ---
 
-## Quick Start (Local Development)
+## Privacy, Security & Backups
+
+LifeAtlas is designed to be **local-first**:
+
+- **Per-Account Local Storage**: User data is partitioned in the browser under `localStorage["organizerData_<email>"]` and stays on your device.
+- **Local Auth**: Passwords are hashed client-side using the Web Crypto API (**salted PBKDF2-SHA256**, 100,000 iterations, random 16-byte salt per user) with a built-in password reset flow.
+- **Encrypted & Plain Backups**: Export and import your complete data either as plain JSON or as a **passphrase-encrypted backup** (**AES-GCM-256** with PBKDF2-SHA256 key derivation).
+- **1-Click Demo Mode**: Explore the full app immediately with `demo@organizer.app`, pre-populated with realistic sample data.
+
+> **Note:** Because authentication and storage live in browser `localStorage`, LifeAtlas is intended for personal single-device use or self-hosted personal/demo instances rather than a public multi-tenant service.
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Cmd + K` / `Ctrl + K` | Open Command Palette |
+| `M` | Open Quick Mood Check-in |
+| `Esc` | Close active modal or palette |
+
+---
+
+## Tech Stack
+
+- **Frontend:** React 18, Vite 6, Tailwind CSS 3
+- **Icons & Dates:** `lucide-react`, `date-fns`
+- **Browser APIs:** Web Crypto API (PBKDF2 & AES-GCM), Web Speech API, Service Worker / PWA, Canvas API
+- **Deployment:** Multi-stage Docker (`node:20-alpine` → `nginx:alpine`) with Gzip, immutable asset caching, CSP/security headers, and healthchecks
+
+---
+
+## Getting Started
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) 18+ (Node 20 recommended)
+
+### Local Development
 
 ```bash
-# 1. Install dependencies
+# 1. Clone the repository
+git clone https://github.com/Chrisztopher-dot/CalendarApp.git
+cd CalendarApp
+
+# 2. Install dependencies
 npm install
 
-# 2. Start the dev server
+# 3. Start the development server
 npm run dev
 ```
 
-Visit `http://localhost:3000` in your browser.
+Open `http://localhost:3000` in your browser and click **Demo Mode** or create a local account to get started.
 
----
-
-## Production Build
+### Production Build & Preview
 
 ```bash
+# Build optimized static bundle into dist/
 npm run build
-```
 
-Build output is generated into the `dist/` directory (<100 KB gzipped).
+# Preview the production build locally
+npm run preview
+```
 
 ---
 
-## AWS EC2 Deployment
+## Deployment (Docker & AWS EC2)
 
-See the complete step-by-step guide in [deployment/AWS_DEPLOYMENT_GUIDE.md](deployment/AWS_DEPLOYMENT_GUIDE.md).
+LifeAtlas ships with a production-ready Docker setup and Nginx configuration, ready for an **AWS EC2 Free Tier** instance (`t3.micro` / `t4g.nano`) or any Docker host.
 
-### Quick Docker Deployment on EC2:
 ```bash
 cd deployment
 docker compose up -d --build
 ```
-Access at `http://<your-ec2-ip>` on Port 80!
+
+The app will be served on **Port 80** (`http://<your-server-ip>`).
+
+For full server setup instructions (EC2 provisioning, security groups, and HTTPS), see [deployment/AWS_DEPLOYMENT_GUIDE.md](deployment/AWS_DEPLOYMENT_GUIDE.md).
+
+---
+
+## Project Structure
+
+```text
+.
+├── public/
+│   ├── data/swedish_namedays.json   # 365-day Swedish name day dataset
+│   ├── favicon.svg
+│   ├── manifest.webmanifest         # PWA manifest
+│   └── sw.js                        # Service worker
+├── src/
+│   ├── components/
+│   │   ├── auth/                    # Login, registration & password reset
+│   │   ├── calendar/                # Month, Week, Day views & Event modal
+│   │   ├── common/                  # Command Palette, Focus Timer, Markdown, Toasts
+│   │   ├── dashboard/               # Dashboard overview & On This Day / Time Capsules
+│   │   ├── goals/                   # Goals view & modal
+│   │   ├── habits/                  # Daily habits & streak tracking
+│   │   ├── layout/                  # Navbar & Notification Bell
+│   │   ├── media/                   # Media gallery, upload & lightbox viewer
+│   │   ├── mood/                    # Mood tracker & 3x/day check-in modal
+│   │   ├── notes/                   # Markdown journal & notes
+│   │   ├── sections/                # Customizable Life Areas hub
+│   │   ├── settings/                # Encrypted/JSON Backup & ICS Calendar Sync modals
+│   │   └── stats/                   # Mood Curve, Heatmap, Wrapped & Day Detail Drawer
+│   ├── data/                        # Swedish/Nordic & US holidays, mood constants, demo data
+│   ├── i18n/                        # Full Swedish & English localization
+│   ├── services/                    # Auth, localStorage, AES-GCM backups, ICS, media, reminders
+│   ├── theme/                       # Light / Dark theme context
+│   └── utils/                       # Formatters & event recurrence helpers
+└── deployment/
+    ├── Dockerfile                   # Multi-stage Node -> Nginx build
+    ├── docker-compose.yml
+    ├── nginx.conf                   # SPA routing, Gzip & security headers
+    ├── ec2-user-data.sh
+    └── AWS_DEPLOYMENT_GUIDE.md
+```
