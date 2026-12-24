@@ -145,7 +145,7 @@ export function sendBrowserNotificationIfDue(userData, t, now = new Date()) {
 
   const todayStr = format(now, 'yyyy-MM-dd');
   const sentKey = `lifeatlas_notified_${todayStr}`;
-  let sent = [];
+  let sent;
   try {
     sent = JSON.parse(localStorage.getItem(sentKey) || '[]');
     if (!Array.isArray(sent)) sent = [];

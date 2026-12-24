@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true
+  },
+  "include": [
+    "src/types/**/*.d.ts",
+    "src/utils/**/*.js",
+    "src/services/idbStorage.js",
+    "src/services/cryptoBackup.js",
+    "src/services/syncAdapter.js",
+    "src/services/reminderUtils.js",
+    "src/services/icsUtils.js"
+  ]
+}

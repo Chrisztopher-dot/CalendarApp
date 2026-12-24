@@ -6,7 +6,6 @@ import {
   Target, 
   BookOpen, 
   Image as ImageIcon, 
-  Sparkles, 
   Sun, 
   Sunset, 
   Moon, 
@@ -23,7 +22,6 @@ import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { updateItem } from '../../services/storage.js';
 import { expandEventsForRange } from '../../utils/recurrence.js';
 import {
-  capitalizeFirst,
   getPeriodLabel,
   getSectionLabel,
   isSealedCapsule,

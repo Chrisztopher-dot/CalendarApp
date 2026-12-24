@@ -22,15 +22,15 @@ function openDB() {
     try {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-      request.onupgradeneeded = (event) => {
-        const db = event.target.result;
+      request.onupgradeneeded = () => {
+        const db = request.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME);
         }
       };
 
-      request.onsuccess = (event) => {
-        const db = event.target.result;
+      request.onsuccess = () => {
+        const db = request.result;
         db.onversionchange = () => {
           db.close();
           dbPromise = null;

@@ -156,7 +156,8 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 | `npm run dev` | Start the Vite development server (includes `/api/ics-proxy` middleware) |
 | `npm run build` | Build the code-split static production bundle into `dist/` |
 | `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run static security checks, `.mjs` syntax checks, and `sv`/`en` i18n key parity |
+| `npm run lint` | Run static security/i18n checks + ESLint (`eslint .`) |
+| `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) across types, utils & core services |
 | `npm test` | Run zero-dependency unit tests (`node --test tests/*.test.mjs`) |
 
 ---
@@ -165,7 +166,9 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 
 ```text
 .
-├── .github/workflows/ci.yml         # CI: lint, unit tests & production build
+├── .github/workflows/ci.yml         # CI: lint, typecheck, unit tests & production build
+├── eslint.config.js                 # ESLint 9 flat config (browser, SW & Node)
+├── tsconfig.json                    # Gradual TypeScript checking (tsc --noEmit)
 ├── public/
 │   ├── data/swedish_namedays.json   # 365-day Swedish name day dataset
 │   ├── icons/                       # PWA PNG icons (192, 512, maskable, apple-touch-icon)
@@ -198,6 +201,7 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 │   ├── i18n/                        # Full Swedish & English localization (372 parity keys)
 │   ├── services/                    # Auth, IndexedDB, AES-GCM/gzip, E2E sync adapter, ICS, reminders
 │   ├── theme/                       # Light / Dark theme context
+│   ├── types/                       # Shared TypeScript definitions (lifeatlas.d.ts)
 │   └── utils/                       # Formatters & event recurrence helpers
 └── deployment/
     ├── 00-ratelimit.conf            # Nginx rate-limit zone for /api/ics-proxy

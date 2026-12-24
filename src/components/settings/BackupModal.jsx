@@ -174,7 +174,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
       }
       importUserData(userEmail, parsed);
       setImportStatus(t('backup.importSuccess'));
-    } catch (err) {
+    } catch {
       setError(t('backup.importInvalidError'));
     } finally {
       e.target.value = '';
