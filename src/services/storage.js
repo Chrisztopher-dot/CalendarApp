@@ -6,8 +6,62 @@
 
 import { generateDemoData } from '../data/demoData.js';
 import { getLocalTodayStr } from '../utils/formatters.js';
+import { idbGet, idbSet, idbDelete, isIndexedDBAvailable } from './idbStorage.js';
 
 export const STORAGE_PREFIX = 'organizerData_';
+
+// In-memory cache so datasets larger than the ~5 MB localStorage cap stay fast and synchronous.
+const memoryCache = new Map();
+const SYNC_CHANNEL_NAME = 'lifeatlas-data-sync';
+let syncChannel = null;
+
+function getSyncChannel() {
+  if (syncChannel || typeof BroadcastChannel === 'undefined') return syncChannel;
+  try {
+    syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    if (typeof syncChannel.unref === 'function') {
+      syncChannel.unref();
+    }
+  } catch {
+    syncChannel = null;
+  }
+  return syncChannel;
+}
+
+function dispatchDataChanged(email, broadcast = true) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('organizerDataChanged', { detail: { email } }));
+  }
+  if (broadcast) {
+    const channel = getSyncChannel();
+    if (channel) {
+      try {
+        channel.postMessage({ type: 'data-changed', email });
+      } catch {
+        // ignore closed channel errors
+      }
+    }
+  }
+}
+
+export function invalidateUserCache(email) {
+  if (!email) return;
+  memoryCache.delete(getStorageKey(email));
+}
+
+export function subscribeCrossTabDataSync(onChange) {
+  const channel = getSyncChannel();
+  if (!channel) return () => {};
+  const handler = (event) => {
+    if (event?.data?.type === 'data-changed' && event.data.email) {
+      // Evict stale memory cache entry so the next read pulls fresh state
+      invalidateUserCache(event.data.email);
+      onChange(event.data.email);
+    }
+  };
+  channel.addEventListener('message', handler);
+  return () => channel.removeEventListener('message', handler);
+}
 
 export function getStorageKey(email) {
   const cleanEmail = (email || 'anonymous').toLowerCase().trim();
@@ -30,7 +84,13 @@ export function getDefaultUserData(email, name = 'User') {
     calendarFeeds: [],
     settings: {
       theme: 'dark',
-      defaultCalendarView: 'month'
+      defaultCalendarView: 'month',
+      reminderHours: {
+        morning: 6,
+        afternoon: 12,
+        evening: 18
+      },
+      browserNotifications: false
     }
   };
 }
@@ -126,19 +186,31 @@ function normalizeUserData(data) {
 }
 
 /**
- * Load all data for a specific user email
+ * Load all data for a specific user email (checks memory cache first, then localStorage).
  */
 export function getUserData(email) {
   if (!email) return null;
   const key = getStorageKey(email);
+
+  if (memoryCache.has(key)) {
+    return memoryCache.get(key);
+  }
+
+  if (typeof localStorage === 'undefined') return null;
   const raw = localStorage.getItem(key);
   if (!raw) return null;
 
   try {
     const parsed = JSON.parse(raw);
     const normalized = normalizeUserData(parsed);
+    memoryCache.set(key, normalized);
     if (normalized !== parsed) {
-      localStorage.setItem(key, JSON.stringify(normalized));
+      try {
+        localStorage.setItem(key, JSON.stringify(normalized));
+      } catch {
+        // Ignore quota errors on mirror write; IndexedDB holds full copy
+      }
+      idbSet(key, normalized);
     }
     return normalized;
   } catch (err) {
@@ -148,19 +220,95 @@ export function getUserData(email) {
 }
 
 /**
- * Save all data for a specific user email
+ * Hydrate user data from IndexedDB.
+ * - If IndexedDB has data, updates memory cache and notifies listeners when newer/missing locally.
+ * - If only localStorage has data, transparently migrates it into IndexedDB.
+ */
+export async function hydrateUserData(email) {
+  if (!email || !isIndexedDBAvailable()) {
+    return getUserData(email);
+  }
+
+  const key = getStorageKey(email);
+  const idbData = await idbGet(key);
+
+  if (idbData && typeof idbData === 'object') {
+    const normalized = normalizeUserData(idbData);
+    const localData = memoryCache.get(key) || null;
+    const localUpdated = Date.parse(localData?._meta?.updatedAt || localData?.user?.updatedAt || 0) || 0;
+    const idbUpdated = Date.parse(normalized?._meta?.updatedAt || normalized?.user?.updatedAt || 0) || 0;
+
+    if (!localData || idbUpdated >= localUpdated) {
+      memoryCache.set(key, normalized);
+      dispatchDataChanged(email, false);
+      return normalized;
+    }
+    // Local copy is newer; sync it back to IndexedDB
+    await idbSet(key, localData);
+    return localData;
+  }
+
+  // Migrate existing localStorage record into IndexedDB
+  const existing = getUserData(email);
+  if (existing) {
+    await idbSet(key, existing);
+  }
+  return existing;
+}
+
+/**
+ * Clear a user's stored data from memory cache, localStorage, and IndexedDB.
+ */
+export function deleteUserData(email) {
+  if (!email) return;
+  const key = getStorageKey(email);
+  memoryCache.delete(key);
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(key);
+  }
+  idbDelete(key);
+}
+
+/**
+ * Save all data for a specific user email.
+ * Always writes to the in-memory cache and IndexedDB (large quota), and mirrors to
+ * localStorage best-effort so reloads remain instant and compatible with legacy tools.
  */
 export function saveUserData(email, data) {
   if (!email) return;
   const key = getStorageKey(email);
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-    // Dispatch custom event so listeners update reactively
-    window.dispatchEvent(new CustomEvent('organizerDataChanged', { detail: { email } }));
-  } catch (err) {
-    console.error(`Error writing to localStorage for ${key}:`, err);
-    throw err;
+  const stamped = {
+    ...data,
+    _meta: {
+      ...(data?._meta || {}),
+      updatedAt: new Date().toISOString(),
+    },
+  };
+
+  memoryCache.set(key, stamped);
+
+  // Persist asynchronously to IndexedDB (primary large-capacity store)
+  const idbAvailable = isIndexedDBAvailable();
+  if (idbAvailable) {
+    idbSet(key, stamped);
   }
+
+  // Mirror to localStorage for fast synchronous boot
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(key, JSON.stringify(stamped));
+    } catch (err) {
+      if (idbAvailable && (err?.name === 'QuotaExceededError' || err?.code === 22)) {
+        // IndexedDB holds the full dataset, so don't fail the user's save
+        console.warn(`localStorage quota exceeded for ${key}; stored safely in IndexedDB.`);
+      } else {
+        console.error(`Error writing to localStorage for ${key}:`, err);
+        throw err;
+      }
+    }
+  }
+
+  dispatchDataChanged(email, true);
 }
 
 /**
@@ -348,7 +496,12 @@ export function importUserData(email, incomingData) {
     calendarFeeds: safeFeeds,
     settings: clean.settings && typeof clean.settings === 'object'
       ? clean.settings
-      : { theme: 'dark', defaultCalendarView: 'month' }
+      : {
+          theme: 'dark',
+          defaultCalendarView: 'month',
+          reminderHours: { morning: 6, afternoon: 12, evening: 18 },
+          browserNotifications: false
+        }
   };
 
   const normalized = normalizeUserData(sanitized);

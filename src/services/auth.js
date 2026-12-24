@@ -17,7 +17,7 @@
  * session cookies, server-side rate limiting, and verified email reset tokens.
  */
 
-import { ensureUserData, resetToDemo, getStorageKey } from './storage.js';
+import { ensureUserData, resetToDemo, deleteUserData } from './storage.js';
 
 const SESSION_KEY = 'organizer_active_user';
 const USERS_REGISTRY_KEY = 'organizer_users_registry';
@@ -503,7 +503,7 @@ export async function deleteUserAccount(email, currentPassword) {
   clearFailedAttempts(cleanEmail);
   users.splice(index, 1);
   localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(users));
-  localStorage.removeItem(getStorageKey(cleanEmail));
+  deleteUserData(cleanEmail);
   setCurrentUser(null);
   return true;
 }

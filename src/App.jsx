@@ -1,28 +1,55 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import Navbar from './components/layout/Navbar';
-import DashboardView from './components/dashboard/DashboardView';
+import MobileBottomNav from './components/layout/MobileBottomNav';
 import LoginModal from './components/auth/LoginModal';
-import CalendarView from './components/calendar/CalendarView';
-import MoodTracker from './components/mood/MoodTracker';
-import StatisticsView from './components/stats/StatisticsView';
-import GoalsView from './components/goals/GoalsView';
-import LifeSectionsView from './components/sections/LifeSectionsView';
-import NotesView from './components/notes/NotesView';
-import MediaGallery from './components/media/MediaGallery';
-import BackupModal from './components/settings/BackupModal';
-import AccountModal from './components/settings/AccountModal';
-import MoodCheckInModal from './components/mood/MoodCheckInModal';
-import CommandPalette from './components/common/CommandPalette';
-import EventModal from './components/calendar/EventModal';
-import GoalModal from './components/goals/GoalModal';
-import NoteModal from './components/notes/NoteModal';
 import { getCurrentUser } from './services/auth';
-import { getUserData, ensureUserData, getStorageKey } from './services/storage';
+import {
+  getUserData,
+  ensureUserData,
+  getStorageKey,
+  hydrateUserData,
+  invalidateUserCache,
+  subscribeCrossTabDataSync
+} from './services/storage';
 import { getDayCalendarInfo } from './data/calendarHolidays.js';
+import { sendBrowserNotificationIfDue } from './services/reminderUtils.js';
 import { format } from 'date-fns';
 import { Smile } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext.jsx';
 import { capitalizeFirst, getDefaultMoodSlot } from './utils/formatters.js';
+
+// Lazy-loaded primary views to shrink initial bundle size
+const DashboardView = lazy(() => import('./components/dashboard/DashboardView'));
+const CalendarView = lazy(() => import('./components/calendar/CalendarView'));
+const MoodTracker = lazy(() => import('./components/mood/MoodTracker'));
+const StatisticsView = lazy(() => import('./components/stats/StatisticsView'));
+const GoalsView = lazy(() => import('./components/goals/GoalsView'));
+const LifeSectionsView = lazy(() => import('./components/sections/LifeSectionsView'));
+const NotesView = lazy(() => import('./components/notes/NotesView'));
+const MediaGallery = lazy(() => import('./components/media/MediaGallery'));
+
+// Lazy-loaded secondary modals
+const BackupModal = lazy(() => import('./components/settings/BackupModal'));
+const AccountModal = lazy(() => import('./components/settings/AccountModal'));
+const MoodCheckInModal = lazy(() => import('./components/mood/MoodCheckInModal'));
+const CommandPalette = lazy(() => import('./components/common/CommandPalette'));
+const EventModal = lazy(() => import('./components/calendar/EventModal'));
+const GoalModal = lazy(() => import('./components/goals/GoalModal'));
+const NoteModal = lazy(() => import('./components/notes/NoteModal'));
+
+function ViewSkeleton() {
+  return (
+    <div className="space-y-4 animate-pulse py-2" aria-busy="true" aria-label="Loading view">
+      <div className="h-8 w-52 rounded-xl bg-slate-800/70" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="h-32 rounded-2xl bg-slate-800/50 border border-slate-800/80" />
+        <div className="h-32 rounded-2xl bg-slate-800/50 border border-slate-800/80" />
+        <div className="h-32 rounded-2xl bg-slate-800/50 border border-slate-800/80" />
+      </div>
+      <div className="h-72 rounded-2xl bg-slate-800/40 border border-slate-800/80" />
+    </div>
+  );
+}
 
 const VALID_TABS = new Set(['dashboard', 'calendar', 'mood', 'stats', 'goals', 'sections', 'notes', 'media']);
 
@@ -93,6 +120,13 @@ export default function App() {
   useEffect(() => {
     loadData();
 
+    // Hydrate / migrate user data from IndexedDB for large-capacity storage
+    if (currentUser?.email) {
+      hydrateUserData(currentUser.email).then((hydrated) => {
+        if (hydrated) setUserData(hydrated);
+      }).catch(() => {});
+    }
+
     // Listen for storage / auth changes
     const handleAuthChange = (e) => {
       const user = e.detail?.user || null;
@@ -105,14 +139,24 @@ export default function App() {
       }
     };
 
-    // Sync auth and user data across browser tabs
+    // Sync auth and user data across browser tabs (localStorage + BroadcastChannel)
     const handleStorageEvent = (e) => {
       if (e.key === 'organizer_active_user' || e.key === null) {
         setCurrentUser(getCurrentUser());
       } else if (currentUser?.email && e.key === getStorageKey(currentUser.email)) {
+        invalidateUserCache(currentUser.email);
         loadData();
       }
     };
+
+    const unsubscribeBroadcast = subscribeCrossTabDataSync((email) => {
+      if (currentUser?.email && email === currentUser.email) {
+        hydrateUserData(email).then((hydrated) => {
+          if (hydrated) setUserData(hydrated);
+          else loadData();
+        }).catch(() => loadData());
+      }
+    });
 
     const handleHashChange = () => {
       const hash = window.location.hash.replace(/^#/, '');
@@ -127,12 +171,22 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
 
     return () => {
+      unsubscribeBroadcast();
       window.removeEventListener('organizerAuthChanged', handleAuthChange);
       window.removeEventListener('organizerDataChanged', handleDataChange);
       window.removeEventListener('storage', handleStorageEvent);
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, [currentUser?.email]);
+
+  // Optional browser notification check every 15 minutes when opted in
+  useEffect(() => {
+    if (!currentUser?.email || !userData?.settings?.browserNotifications) return;
+    const check = () => sendBrowserNotificationIfDue(userData, t);
+    check();
+    const id = window.setInterval(check, 15 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [currentUser?.email, userData, t]);
 
   // Today info based on chosen language
   const todayInfo = getDayCalendarInfo(new Date(), lang);
@@ -208,7 +262,8 @@ export default function App() {
       )}
 
       {/* Main Content Body */}
-      <main key={activeTab} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 animate-fade-in">
+      <main key={activeTab} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-6 animate-view-enter">
+        <Suspense fallback={<ViewSkeleton />}>
         {activeTab === 'dashboard' && (
           <DashboardView
             userData={userData}
@@ -279,70 +334,91 @@ export default function App() {
             userEmail={currentUser.email}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800 bg-slate-950 py-4 text-center text-xs text-slate-500">
+      <footer className="border-t border-slate-800 bg-slate-950 py-4 pb-24 md:pb-4 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>{t('app.footerLeft')}</span>
           <span>{t('app.footerRight')}</span>
         </div>
       </footer>
 
-      {/* Quick Mood Check-in Modal */}
-      <MoodCheckInModal
-        isOpen={isQuickMoodOpen}
-        onClose={() => setIsQuickMoodOpen(false)}
-        defaultDate={quickMoodDate}
-        defaultSlot={quickMoodSlot}
-        moods={userData?.moods || []}
-        userEmail={currentUser.email}
-      />
-
-      {/* Backup & Export/Import Modal */}
-      <BackupModal
-        isOpen={isBackupOpen}
-        onClose={() => setIsBackupOpen(false)}
-        userEmail={currentUser.email}
-        userData={userData}
-      />
-
-      {/* Account & Security Modal */}
-      <AccountModal
-        isOpen={isAccountOpen}
-        onClose={() => setIsAccountOpen(false)}
-        currentUser={currentUser}
-      />
-
-      {/* Command Palette (Cmd/Ctrl + K) */}
-      <CommandPalette
-        isOpen={isCommandOpen}
-        onClose={() => setIsCommandOpen(false)}
-        userData={userData}
+      {/* Mobile Bottom Navigation Bar */}
+      <MobileBottomNav
+        activeTab={activeTab}
         setActiveTab={setActiveTab}
-        onOpenMoodCheckIn={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
-        onOpenQuickEvent={() => setIsQuickEventOpen(true)}
-        onOpenQuickGoal={() => setIsQuickGoalOpen(true)}
-        onOpenQuickNote={() => setIsQuickNoteOpen(true)}
+        onQuickMood={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
       />
 
-      {/* Quick Action Modals triggered from Command Palette */}
-      <EventModal
-        isOpen={isQuickEventOpen}
-        onClose={() => setIsQuickEventOpen(false)}
-        selectedDate={format(new Date(), 'yyyy-MM-dd')}
-        userEmail={currentUser.email}
-      />
-      <GoalModal
-        isOpen={isQuickGoalOpen}
-        onClose={() => setIsQuickGoalOpen(false)}
-        userEmail={currentUser.email}
-      />
-      <NoteModal
-        isOpen={isQuickNoteOpen}
-        onClose={() => setIsQuickNoteOpen(false)}
-        userEmail={currentUser.email}
-      />
+      {/* Lazy-mounted Modals */}
+      <Suspense fallback={null}>
+        {isQuickMoodOpen && (
+          <MoodCheckInModal
+            isOpen={isQuickMoodOpen}
+            onClose={() => setIsQuickMoodOpen(false)}
+            defaultDate={quickMoodDate}
+            defaultSlot={quickMoodSlot}
+            moods={userData?.moods || []}
+            userEmail={currentUser.email}
+          />
+        )}
+
+        {isBackupOpen && (
+          <BackupModal
+            isOpen={isBackupOpen}
+            onClose={() => setIsBackupOpen(false)}
+            userEmail={currentUser.email}
+            userData={userData}
+          />
+        )}
+
+        {isAccountOpen && (
+          <AccountModal
+            isOpen={isAccountOpen}
+            onClose={() => setIsAccountOpen(false)}
+            currentUser={currentUser}
+            userData={userData}
+          />
+        )}
+
+        {isCommandOpen && (
+          <CommandPalette
+            isOpen={isCommandOpen}
+            onClose={() => setIsCommandOpen(false)}
+            userData={userData}
+            setActiveTab={setActiveTab}
+            onOpenMoodCheckIn={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
+            onOpenQuickEvent={() => setIsQuickEventOpen(true)}
+            onOpenQuickGoal={() => setIsQuickGoalOpen(true)}
+            onOpenQuickNote={() => setIsQuickNoteOpen(true)}
+          />
+        )}
+
+        {isQuickEventOpen && (
+          <EventModal
+            isOpen={isQuickEventOpen}
+            onClose={() => setIsQuickEventOpen(false)}
+            selectedDate={format(new Date(), 'yyyy-MM-dd')}
+            userEmail={currentUser.email}
+          />
+        )}
+        {isQuickGoalOpen && (
+          <GoalModal
+            isOpen={isQuickGoalOpen}
+            onClose={() => setIsQuickGoalOpen(false)}
+            userEmail={currentUser.email}
+          />
+        )}
+        {isQuickNoteOpen && (
+          <NoteModal
+            isOpen={isQuickNoteOpen}
+            onClose={() => setIsQuickNoteOpen(false)}
+            userEmail={currentUser.email}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

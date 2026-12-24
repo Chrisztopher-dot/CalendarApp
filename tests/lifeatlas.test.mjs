@@ -1,0 +1,180 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { isBlockedHost, validateTargetUrl, fetchWithSafeRedirects } from '../server/icsProxy.mjs';
+import { buildICSContent, parseICS } from '../src/services/icsUtils.js';
+import { isSafeHttpUrl, isSafeImageDataUrl, importUserData, deleteUserData, getUserData } from '../src/services/storage.js';
+import { resolveReminderHours, getPendingReminders } from '../src/services/reminderUtils.js';
+import { expandEventsForRange } from '../src/utils/recurrence.js';
+import { capitalizeFirst, isSealedCapsule, getDefaultMoodSlot, stripMarkdown } from '../src/utils/formatters.js';
+
+const dummyT = (key) => key;
+
+// --- ICS Proxy SSRF protections ---
+test('isBlockedHost blocks loopback, private, link-local, CGNAT, and IPv6-mapped addresses', () => {
+  const blocked = [
+    'localhost',
+    'sub.localhost',
+    'foo.local',
+    'api.internal',
+    '127.0.0.1',
+    '127.5.5.5',
+    '0.0.0.0',
+    '10.0.0.1',
+    '192.168.1.25',
+    '172.16.0.1',
+    '172.31.255.255',
+    '169.254.169.254',
+    '100.64.0.1',
+    '::1',
+    '[::1]',
+    '::ffff:127.0.0.1',
+    'fe80::1',
+    'fc00::1',
+    'fd12::1',
+    '',
+  ];
+  for (const host of blocked) {
+    assert.equal(isBlockedHost(host), true, `Expected ${host} to be blocked`);
+  }
+  assert.equal(isBlockedHost('calendar.google.com'), false);
+  assert.equal(isBlockedHost('93.184.216.34'), false);
+});
+
+test('validateTargetUrl enforces http/https and rejects credentials and private hosts', () => {
+  assert.equal(validateTargetUrl('https://calendar.google.com/calendar/ical/test.ics')?.hostname, 'calendar.google.com');
+  assert.equal(validateTargetUrl('file:///etc/passwd'), null);
+  assert.equal(validateTargetUrl('javascript:alert(1)'), null);
+  assert.equal(validateTargetUrl('https://user:pass@calendar.google.com/a.ics'), null);
+  assert.equal(validateTargetUrl('http://127.0.0.1:8080/secret'), null);
+  assert.equal(validateTargetUrl('not-a-url'), null);
+});
+
+test('fetchWithSafeRedirects rejects redirects to internal hosts', async () => {
+  const mockFetch = async () => ({
+    status: 302,
+    headers: new Headers({ location: 'http://169.254.169.254/latest/meta-data/' }),
+  });
+  await assert.rejects(
+    () => fetchWithSafeRedirects('https://example.com/cal.ics', mockFetch, true),
+    /not allowed/i
+  );
+});
+
+// --- ICS build/parse round-trip ---
+test('buildICSContent and parseICS round-trip events safely', () => {
+  const events = [
+    {
+      id: 'ev-1',
+      title: 'Team Sync, Q4; Review',
+      date: '2026-12-24',
+      startTime: '09:30',
+      endTime: '10:30',
+      section: 'Work',
+      description: 'Line 1\nLine 2',
+    },
+  ];
+  const ics = buildICSContent(events);
+  assert.match(ics, /BEGIN:VCALENDAR/);
+  assert.match(ics, /SUMMARY:Team Sync\\, Q4\\; Review/);
+
+  const parsed = parseICS(ics);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].title, 'Team Sync, Q4; Review');
+  assert.equal(parsed[0].date, '2026-12-24');
+  assert.equal(parsed[0].startTime, '09:30');
+  assert.equal(parsed[0].endTime, '10:30');
+});
+
+// --- Storage safety ---
+test('URL and image data URL validators block XSS vectors', () => {
+  assert.equal(isSafeHttpUrl('https://example.com'), true);
+  assert.equal(isSafeHttpUrl('http://example.com/test'), true);
+  assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeHttpUrl('data:text/html,<script>alert(1)</script>'), false);
+
+  assert.equal(isSafeImageDataUrl('data:image/png;base64,iVBORw0KGgo='), true);
+  assert.equal(isSafeImageDataUrl('data:image/svg+xml;base64,PHN2Zz4='), false);
+  assert.equal(isSafeImageDataUrl('javascript:alert(1)'), false);
+});
+
+test('importUserData strips dangerous keys, SVG media, and unsafe feed URLs', () => {
+  const email = 'unit-test@example.com';
+  const payload = JSON.parse(`{
+    "user": { "name": "Test" },
+    "__proto__": { "polluted": true },
+    "events": [{ "id": "e1", "title": "Hi", "section": "Socialize" }],
+    "media": [
+      { "id": "m1", "dataUrl": "data:image/png;base64,AAAA" },
+      { "id": "m2", "dataUrl": "data:image/svg+xml;base64,PHN2Zz4=" }
+    ],
+    "calendarFeeds": [
+      { "id": "f1", "url": "https://example.com/feed.ics" },
+      { "id": "f2", "url": "javascript:alert(1)" }
+    ]
+  }`);
+
+  const imported = importUserData(email, payload);
+  assert.equal(({}).polluted, undefined);
+  assert.equal(imported.events[0].section, 'Activities');
+  assert.equal(imported.media.length, 1);
+  assert.equal(imported.media[0].id, 'm1');
+  assert.equal(imported.calendarFeeds.length, 1);
+  assert.equal(imported.calendarFeeds[0].id, 'f1');
+  assert.equal(getUserData(email).user.name, 'Test');
+
+  deleteUserData(email);
+  assert.equal(getUserData(email), null);
+});
+
+// --- Reminder utilities ---
+test('resolveReminderHours clamps invalid or out-of-order hours cleanly', () => {
+  assert.deepEqual(resolveReminderHours({}), { morning: 6, afternoon: 12, evening: 18 });
+  assert.deepEqual(
+    resolveReminderHours({ reminderHours: { morning: 9, afternoon: 7, evening: 25 } }),
+    { morning: 9, afternoon: 9, evening: 23 }
+  );
+});
+
+test('getPendingReminders respects customizable hours and overdue goals', () => {
+  const now = new Date(2026, 11, 24, 8, 30, 0); // 08:30 local
+  const userData = {
+    settings: { reminderHours: { morning: 10, afternoon: 14, evening: 20 } },
+    moods: [],
+    goals: [
+      { id: 'g1', title: 'Past goal', targetDate: '2026-12-20', completed: false },
+      { id: 'g2', title: 'Today goal', targetDate: '2026-12-24', completed: false },
+      { id: 'g3', title: 'Done goal', targetDate: '2026-12-20', completed: true },
+    ],
+  };
+
+  const result = getPendingReminders(userData, dummyT, now);
+  // Morning reminder is delayed until 10:00, so only g1 & g2 should appear
+  assert.equal(result.count, 2);
+  assert.equal(result.reminders[0].urgency, 'overdue');
+  assert.equal(result.reminders[1].urgency, 'due');
+});
+
+// --- Recurrence & formatters ---
+test('expandEventsForRange expands weekly events inside date range', () => {
+  const events = [
+    { id: 'rec-1', title: 'Workout', date: '2026-12-01', recurrence: 'weekly' },
+  ];
+  const expanded = expandEventsForRange(events, '2026-12-01', '2026-12-22');
+  assert.deepEqual(
+    expanded.map((e) => e.date),
+    ['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22']
+  );
+});
+
+test('formatter helpers handle capitalization, capsules, default mood slot, and markdown stripping', () => {
+  assert.equal(capitalizeFirst('måndag'), 'Måndag');
+  assert.equal(isSealedCapsule({ isCapsule: true, unlockDate: '2099-01-01' }, '2026-12-24'), true);
+  assert.equal(isSealedCapsule({ isCapsule: true, unlockDate: '2020-01-01' }, '2026-12-24'), false);
+  assert.equal(getDefaultMoodSlot([], '2026-12-24', new Date(2026, 11, 24, 9, 0)), 'morning');
+  assert.equal(
+    getDefaultMoodSlot([{ date: '2026-12-24', slot: 'morning' }], '2026-12-24', new Date(2026, 11, 24, 9, 0)),
+    'afternoon'
+  );
+  assert.equal(stripMarkdown('# **Hello** `world`'), 'Hello world');
+});

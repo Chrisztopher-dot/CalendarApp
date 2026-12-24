@@ -1,10 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { X, Shield, KeyRound, Trash2, CheckCircle2, AlertTriangle, Eye, EyeOff, LogOut } from 'lucide-react';
+import { X, Shield, KeyRound, Trash2, CheckCircle2, AlertTriangle, Eye, EyeOff, LogOut, Bell, HardDrive } from 'lucide-react';
 import { changeUserPassword, deleteUserAccount, logoutUser } from '../../services/auth.js';
+import { saveUserData } from '../../services/storage.js';
+import { getStorageEstimate } from '../../services/idbStorage.js';
+import { resolveReminderHours } from '../../services/reminderUtils.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 
-export default function AccountModal({ isOpen, onClose, currentUser }) {
+function formatBytes(bytes) {
+  if (!bytes || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+export default function AccountModal({ isOpen, onClose, currentUser, userData }) {
   const { lang } = useLanguage();
   const { confirm, toast } = useFeedback();
 
@@ -18,6 +28,13 @@ export default function AccountModal({ isOpen, onClose, currentUser }) {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const initialHours = resolveReminderHours(userData?.settings);
+  const [morningHour, setMorningHour] = useState(initialHours.morning);
+  const [afternoonHour, setAfternoonHour] = useState(initialHours.afternoon);
+  const [eveningHour, setEveningHour] = useState(initialHours.evening);
+  const [browserNotifs, setBrowserNotifs] = useState(Boolean(userData?.settings?.browserNotifications));
+  const [storageInfo, setStorageInfo] = useState(null);
+
   useEffect(() => {
     if (!isOpen) return;
     setCurrentPassword('');
@@ -28,12 +45,63 @@ export default function AccountModal({ isOpen, onClose, currentUser }) {
     setSuccess('');
     setShowPasswords(false);
 
+    const hours = resolveReminderHours(userData?.settings);
+    setMorningHour(hours.morning);
+    setAfternoonHour(hours.afternoon);
+    setEveningHour(hours.evening);
+    setBrowserNotifs(Boolean(userData?.settings?.browserNotifications));
+
+    getStorageEstimate().then(setStorageInfo).catch(() => {});
+
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, userData?.settings]);
+
+  const handleSaveReminderSettings = async () => {
+    if (!userData || !currentUser?.email) return;
+    const hours = resolveReminderHours({
+      reminderHours: {
+        morning: morningHour,
+        afternoon: afternoonHour,
+        evening: eveningHour,
+      },
+    });
+    let enabled = browserNotifs;
+    if (enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          enabled = false;
+          setBrowserNotifs(false);
+          toast(
+            lang === 'sv'
+              ? 'Webbläsarnotiser nekades — du ser fortfarande påminnelser i appen.'
+              : 'Browser notifications denied — reminders remain visible in the app.',
+            'info'
+          );
+        }
+      } catch {
+        enabled = false;
+        setBrowserNotifs(false);
+      }
+    }
+
+    saveUserData(currentUser.email, {
+      ...userData,
+      settings: {
+        ...(userData.settings || {}),
+        reminderHours: hours,
+        browserNotifications: enabled,
+      },
+    });
+    setMorningHour(hours.morning);
+    setAfternoonHour(hours.afternoon);
+    setEveningHour(hours.evening);
+    toast(lang === 'sv' ? 'Påminnelseinställningar sparade!' : 'Reminder settings saved!', 'success');
+  };
 
   if (!isOpen || !currentUser) return null;
 
@@ -157,6 +225,74 @@ export default function AccountModal({ isOpen, onClose, currentUser }) {
                   ? 'Ditt lösenord lagras lokalt med saltad PBKDF2-SHA256 (310 000 iterationer). All data stannar i denna webbläsare.'
                   : 'Your password is stored locally with salted PBKDF2-SHA256 (310,000 iterations). All data stays in this browser.')}
             </span>
+          </div>
+
+          {/* Reminders & Storage Preferences */}
+          <div className="space-y-3 pt-1 border-t border-slate-800/80">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 pt-2">
+              <Bell className="w-3.5 h-3.5 text-amber-400" />
+              <span>{lang === 'sv' ? 'Påminnelser & Notiser' : 'Reminders & Notifications'}</span>
+            </h4>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { key: 'morning', label: lang === 'sv' ? 'Morgon' : 'Morning', value: morningHour, setter: setMorningHour },
+                { key: 'afternoon', label: lang === 'sv' ? 'Eftermiddag' : 'Afternoon', value: afternoonHour, setter: setAfternoonHour },
+                { key: 'evening', label: lang === 'sv' ? 'Kväll' : 'Evening', value: eveningHour, setter: setEveningHour },
+              ].map((item) => (
+                <label key={item.key} className="space-y-1">
+                  <span className="text-[10px] text-slate-500 block">{item.label}</span>
+                  <select
+                    value={item.value}
+                    onChange={(e) => item.setter(Number(e.target.value))}
+                    className="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-cyan-500"
+                  >
+                    {Array.from({ length: 24 }, (_, h) => (
+                      <option key={h} value={h}>
+                        {String(h).padStart(2, '0')}:00
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 cursor-pointer">
+              <span className="text-[11px] text-slate-300">
+                {lang === 'sv' ? 'Visa webbläsarnotiser vid check-in' : 'Show browser notifications for check-ins'}
+              </span>
+              <input
+                type="checkbox"
+                checked={browserNotifs}
+                onChange={(e) => setBrowserNotifs(e.target.checked)}
+                className="w-4 h-4 rounded accent-cyan-500"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={handleSaveReminderSettings}
+              className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold transition"
+            >
+              {lang === 'sv' ? 'Spara påminnelsetider' : 'Save reminder preferences'}
+            </button>
+
+            {storageInfo?.supported && (
+              <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-400 inline-flex items-center gap-1.5">
+                    <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>{lang === 'sv' ? 'Lagring (IndexedDB)' : 'Storage (IndexedDB)'}</span>
+                  </span>
+                  <span className="text-slate-300 font-medium">
+                    {formatBytes(storageInfo.usageBytes)} / {formatBytes(storageInfo.quotaBytes)}
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all"
+                    style={{ width: `${Math.max(1, Math.min(100, storageInfo.percentUsed))}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {isDemo ? (

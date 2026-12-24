@@ -34,11 +34,11 @@ A privacy-first, local-only life organizer built with **React 18**, **Vite 6**, 
 
 | Area | Details |
 | :--- | :--- |
-| **Experience** | At-a-glance dashboard (*Översikt*), **Light / Dark theme**, Command Palette (`Cmd/Ctrl + K`), print-friendly calendar styles, and **1-click Demo Mode** |
+| **Experience** | At-a-glance dashboard (*Översikt*), **Light / Dark theme** with semantic CSS tokens, mobile bottom navigation bar, reduced-motion-safe transitions, Command Palette (`Cmd/Ctrl + K`), print-friendly calendar styles, and **1-click Demo Mode** |
 | **Localization** | Complete **Swedish & English** UI (`sv-SE` / `en-US`), including Nordic calendar extras for Sweden and US holidays in English mode |
-| **Well-Being & Focus** | **3×/day mood check-ins**, voice-to-text journaling, interactive **Mood Curve**, **Heatmap & Wrapped** insights, and a **Pomodoro Focus Timer** |
-| **Storage & Sync** | **Zero backend required** — partitioned `localStorage` per account, cross-tab sync, `.ics` import/export & feeds, and passphrase-encrypted **AES-GCM-256** backups |
-| **Offline & Install** | **PWA-ready** with `manifest.webmanifest` and offline service worker (`lifeatlas-v1`), installable on desktop and mobile |
+| **Well-Being & Focus** | **3×/day mood check-ins** (customizable reminder hours + optional browser notifications), voice-to-text journaling, interactive **Mood Curve**, **Heatmap & Wrapped** insights, and a **Pomodoro Focus Timer** |
+| **Storage & Sync** | **Zero backend required** — **IndexedDB**-backed storage (with automatic `localStorage` migration, in-memory cache & quota meter), cross-tab sync (`BroadcastChannel` + `storage`), `.ics` import/export & feeds, and passphrase-encrypted **AES-GCM-256** backups |
+| **Offline & Install** | **PWA-ready** with `manifest.webmanifest`, crisp PNG icons (`192×192`, `512×512`, maskable & `apple-touch-icon`), and offline service worker (`lifeatlas-v2`) |
 
 ---
 
@@ -48,12 +48,12 @@ A privacy-first, local-only life organizer built with **React 18**, **Vite 6**, 
 | :--- | :--- |
 | **🏠 Dashboard (*Översikt*)** | Today's calendar summary, upcoming events, active goals, interactive **Mood Curve**, **Daily Habits & Streaks**, and **On This Day & Time Capsules** (including locked **Future-Self Letters**). |
 | **📅 Bilingual & Nordic Calendar** | **Month, Week, and Day** views with drag-and-drop rescheduling (plus undo), recurring events, life-area filters, energy tags, and print styles. Includes **365-day Swedish Name Days**, *Röda dagar*, *Aftnar*, *Flaggdagar*, *Klämdagar*, ISO week numbers, **solar times** (Stockholm, Göteborg, Malmö, Umeå), and **US Holidays** in English locale. |
-| **🔗 ICS Sync & Feeds** | Import/export `.ics` files and subscribe to external calendar feeds (powered in development by the built-in `/api/ics-proxy` middleware). |
+| **🔗 ICS Sync & Feeds** | Import/export `.ics` files and subscribe to external calendar feeds (powered in both dev and Docker Compose production by the shared SSRF-hardened `server/icsProxy.mjs` proxy). |
 | **😊 3× Daily Mood & Voice Journal** | **Morning ☀️, Afternoon 🌤️, and Evening 🌙** check-ins with 5 mood levels, multi-tag activity tracking (*Workout, Friends, Food, Rest, Socialize, Work, Family, Outdoors, Reading, Gaming, Creative*), and **Web Speech API** voice-to-text (`sv-SE` / `en-US`). |
 | **📊 Analytics & Insights** | Smooth Bezier SVG **Mood Curve** — click any day to open the slide-over **Day Detail Drawer** with that day's moods, events, goals, notes, and photos. Plus **Mood Heatmap & Wrapped Insights** for long-term trends and energizing activities. |
 | **🎯 Goals, Life Areas & Focus** | **Yearly, Monthly, and Weekly** goals with milestones and calendar time-blocking, a customizable **Life Areas Hub** (*Work, Health, Activities, Hobbies, Production*), and a **Pomodoro Focus Timer** (25m / 5m) that logs completed sessions to your calendar. |
-| **📝 Notes & Media Gallery** | **Markdown Notes & Journal** with life-area tags, date linking, and live search. **Media Gallery** with automatic client-side canvas compression (preventing `localStorage` overflow), lightbox viewer, download, and delete. |
-| **⚡ Productivity & UX** | **Command Palette** (`Cmd/Ctrl + K`), **Notification Bell** for pending check-ins and overdue goals, quick mood shortcut (`M`), light/dark toggle, and cross-tab sync. |
+| **📝 Notes & Media Gallery** | **Markdown Notes & Journal** (headings, bold, italic, strikethrough, inline code, safe links, blockquotes, horizontal rules, bullet/numbered lists, and `- [ ]` task checklists) with life-area tags, date linking, and live search. **Media Gallery** with automatic client-side canvas compression, IndexedDB capacity, lightbox viewer, download, and delete. |
+| **⚡ Productivity & UX** | **Command Palette** (`Cmd/Ctrl + K`), **Notification Bell** with customizable check-in hours and optional **Web Notifications API** alerts, **Mobile Bottom Navigation Bar** with quick check-in button, quick mood shortcut (`M`), light/dark toggle, lazy-loaded views, and cross-tab sync. |
 
 ---
 
@@ -62,15 +62,15 @@ A privacy-first, local-only life organizer built with **React 18**, **Vite 6**, 
 ```mermaid
 flowchart LR
   subgraph Client["Browser / PWA (React 18 + Vite 6)"]
-    UI["Adaptive UI\n(SV / EN • Light / Dark)"]
+    UI["Adaptive UI\n(SV / EN • Light / Dark • Lazy Views)"]
     Auth["Web Crypto API\n(PBKDF2 + AES-GCM-256)"]
-    Store["Per-Account\nlocalStorage"]
-    SW["Service Worker\n(lifeatlas-v1)"]
-    WebAPI["Web Speech & Canvas\nAPIs"]
+    Store["IndexedDB + localStorage\nMirror & BroadcastChannel"]
+    SW["Service Worker\n(lifeatlas-v2)"]
+    WebAPI["Web Speech, Canvas &\nNotifications APIs"]
   end
 
-  subgraph DevProxy["Dev Middleware (Vite)"]
-    ICS["/api/ics-proxy\n(SSRF-Protected)"]
+  subgraph Proxy["Shared Proxy (server/icsProxy.mjs)"]
+    ICS["/api/ics-proxy\n(SSRF + DNS Guard)"]
   end
 
   subgraph Deploy["Production (Docker / EC2)"]
@@ -81,9 +81,10 @@ flowchart LR
   UI --> Store
   UI --> SW
   UI --> WebAPI
-  UI -- "External Feeds (Dev)" --> ICS
+  UI -- "External Feeds (Dev & Prod)" --> ICS
   ICS --> Feeds["External .ics\nCalendar Feeds"]
   Nginx --> Client
+  Nginx --> ICS
 ```
 
 ---
@@ -92,12 +93,12 @@ flowchart LR
 
 | Layer | Protection |
 | :--- | :--- |
-| **Local Storage** | All user data stays on your device, partitioned per account under `localStorage["organizerData_<email>"]`. |
+| **Local Storage** | All user data stays on your device, partitioned per account under `organizerData_<email>` in **IndexedDB** (with automatic `localStorage` migration and mirror fallback). |
 | **Authentication** | Passwords hashed client-side with **salted PBKDF2-SHA256** (310,000 iterations, random 16-byte salt, constant-time verification), transparent migration of legacy hashes, progressive login rate limiting, generic auth errors, and 30-day session expiry. |
-| **Account Controls** | Password visibility toggles, confirm-password checks, password-manager `autoComplete` hints, and an in-app **Account & Security Modal** to change your password or permanently delete your local account and data. |
+| **Account Controls** | Password visibility toggles, confirm-password checks, password-manager `autoComplete` hints, and an in-app **Account & Security Modal** with customizable reminder hours, browser notification opt-in, live IndexedDB storage meter, password change, and full account/data deletion. |
 | **Encrypted Backups** | Export/import full data (including habits and calendar feeds) as plain JSON or **AES-GCM-256 passphrase-encrypted** backups (310,000-iteration PBKDF2-SHA256, min 8-char passphrase). Imports are capped at **10 MB** and sanitized against prototype pollution and unsafe URL schemes. |
 | **Upload Hardening** | Image uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (**max 15 MB**) with SVG/script URLs rejected; `.ics` parsing enforces size and event-count caps. |
-| **ICS Proxy (Dev)** | `/api/ics-proxy` blocks private, link-local, and IPv6-mapped SSRF targets, validates redirects (max 3), and enforces timeouts (10 s) and size caps (5 MB). |
+| **ICS Proxy (Dev & Prod)** | `server/icsProxy.mjs` blocks private, link-local, CGNAT, and IPv6-mapped SSRF targets, verifies resolved DNS records against internal IPs, validates redirects (max 3), and enforces timeouts (10 s) and size caps (5 MB). |
 | **Deployment Headers** | Nginx serves immutable cached assets, `no-cache` on `sw.js`/`index.html`, Gzip, healthchecks, and hardened `CSP`, `COOP`, `CORP`, and `Permissions-Policy` headers. |
 
 > **Note:** Because authentication and storage live in browser `localStorage`, LifeAtlas is designed for personal single-device use or self-hosted personal/demo instances rather than a public multi-tenant service.
@@ -153,8 +154,9 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 | Command | Description |
 | :--- | :--- |
 | `npm run dev` | Start the Vite development server (includes `/api/ics-proxy` middleware) |
-| `npm run build` | Build the optimized static production bundle into `dist/` |
+| `npm run build` | Build the code-split static production bundle into `dist/` |
 | `npm run preview` | Preview the production build locally |
+| `npm test` | Run zero-dependency unit tests (`node --test tests/*.test.mjs`) |
 
 ---
 
@@ -164,9 +166,14 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 .
 ├── public/
 │   ├── data/swedish_namedays.json   # 365-day Swedish name day dataset
+│   ├── icons/                       # PWA PNG icons (192, 512, maskable, apple-touch-icon)
 │   ├── favicon.svg
 │   ├── manifest.webmanifest         # PWA manifest
-│   └── sw.js                        # Offline service worker (lifeatlas-v1)
+│   └── sw.js                        # Offline service worker (lifeatlas-v2)
+├── server/
+│   └── icsProxy.mjs                 # Shared SSRF/DNS-hardened /api/ics-proxy handler & sidecar
+├── tests/
+│   └── lifeatlas.test.mjs           # Unit tests (SSRF, ICS, storage safety, reminders, recurrence)
 ├── src/
 │   ├── components/
 │   │   ├── auth/                    # Login, registration & password reset
@@ -175,22 +182,22 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 │   │   ├── dashboard/               # Dashboard overview & On This Day / Time Capsules
 │   │   ├── goals/                   # Goals view & modal
 │   │   ├── habits/                  # Daily habits & streak tracking
-│   │   ├── layout/                  # Navbar & Notification Bell
+│   │   ├── layout/                  # Navbar, MobileBottomNav & Notification Bell
 │   │   ├── media/                   # Media gallery, upload & lightbox viewer
 │   │   ├── mood/                    # Mood tracker & 3×/day check-in modal
 │   │   ├── notes/                   # Markdown journal & notes
 │   │   ├── sections/                # Customizable Life Areas hub
-│   │   ├── settings/                # Account/security, encrypted/JSON Backup & ICS Sync modals
+│   │   ├── settings/                # Account/security/reminders, encrypted Backup & ICS Sync modals
 │   │   └── stats/                   # Mood Curve, Heatmap, Wrapped & Day Detail Drawer
 │   ├── data/                        # Swedish/Nordic & US holidays, mood constants, demo data
 │   ├── i18n/                        # Full Swedish & English localization
-│   ├── services/                    # Auth, localStorage, AES-GCM backups, ICS, media, reminders
+│   ├── services/                    # Auth, IndexedDB/localStorage sync, AES-GCM, ICS, media, reminders
 │   ├── theme/                       # Light / Dark theme context
 │   └── utils/                       # Formatters & event recurrence helpers
 └── deployment/
     ├── Dockerfile                   # Multi-stage Node → Nginx build
-    ├── docker-compose.yml
-    ├── nginx.conf                   # SPA routing, Gzip & security headers
+    ├── docker-compose.yml           # Nginx + optional SSRF-hardened ics-proxy sidecar
+    ├── nginx.conf                   # SPA routing, Gzip, dynamic /api/ics-proxy & security headers
     ├── ec2-user-data.sh
     └── AWS_DEPLOYMENT_GUIDE.md
 ```

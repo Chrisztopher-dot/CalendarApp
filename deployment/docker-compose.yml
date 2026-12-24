@@ -11,3 +11,24 @@ services:
       - "80:80"
     environment:
       - NODE_ENV=production
+    depends_on:
+      - ics-proxy
+
+  ics-proxy:
+    image: node:20-alpine
+    container_name: calendar-organizer-ics-proxy
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server/icsProxy.mjs"]
+    volumes:
+      - ../server/icsProxy.mjs:/app/server/icsProxy.mjs:ro
+    environment:
+      - PORT=8081
+      - NODE_ENV=production
+    expose:
+      - "8081"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

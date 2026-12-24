@@ -1,0 +1,127 @@
+/**
+ * Lightweight zero-dependency IndexedDB key-value store for LifeAtlas.
+ * Removes the ~5-10 MB localStorage ceiling for photos, history, and backups.
+ * Gracefully degrades to no-op when IndexedDB is unavailable (e.g., SSR, tests, private mode).
+ */
+
+const DB_NAME = 'lifeatlas_db';
+const DB_VERSION = 1;
+const STORE_NAME = 'user_data';
+
+let dbPromise = null;
+
+export function isIndexedDBAvailable() {
+  return typeof indexedDB !== 'undefined' && indexedDB !== null;
+}
+
+function openDB() {
+  if (!isIndexedDBAvailable()) return Promise.resolve(null);
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise((resolve) => {
+    try {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+      request.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+
+      request.onsuccess = (event) => {
+        const db = event.target.result;
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        resolve(db);
+      };
+
+      request.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+
+      request.onblocked = () => {
+        resolve(null);
+      };
+    } catch {
+      dbPromise = null;
+      resolve(null);
+    }
+  });
+
+  return dbPromise;
+}
+
+export async function idbGet(key) {
+  const db = await openDB();
+  if (!db) return null;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function idbSet(key, value) {
+  const db = await openDB();
+  if (!db) return false;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.put(value, key);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+export async function idbDelete(key) {
+  const db = await openDB();
+  if (!db) return false;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.delete(key);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+/**
+ * Estimates browser storage quota & usage via StorageManager API.
+ */
+export async function getStorageEstimate() {
+  if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.estimate === 'function') {
+    try {
+      const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+      return {
+        supported: true,
+        usageBytes: usage,
+        quotaBytes: quota,
+        percentUsed: quota > 0 ? Math.min(100, Number(((usage / quota) * 100).toFixed(2))) : 0,
+      };
+    } catch {
+      // fall through
+    }
+  }
+  return { supported: false, usageBytes: 0, quotaBytes: 0, percentUsed: 0 };
+}
