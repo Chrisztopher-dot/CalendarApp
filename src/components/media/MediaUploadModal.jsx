@@ -81,7 +81,7 @@ export default function MediaUploadModal({ isOpen, onClose, defaultSection, user
         type: 'image'
       });
       onClose();
-    } catch (err) {
+    } catch {
       setError(t('media.quotaError'));
     }
   };

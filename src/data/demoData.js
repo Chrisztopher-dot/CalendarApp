@@ -17,9 +17,8 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
   const today = new Date();
   const todayStr = offsetDate(today, 0);
 
-  // Generate 21 days of mood tracking history (3 check-ins per day)
+  // Generate 15 days of mood tracking history (3 check-ins per day)
   const moods = [];
-  const activityPool = ['workout', 'friends', 'food', 'rest', 'socialize', 'work', 'family', 'outdoors', 'reading', 'gaming', 'nature'];
 
   for (let i = -14; i <= 0; i++) {
     const dStr = offsetDate(today, i);

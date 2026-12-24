@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import Navbar from './components/layout/Navbar';
 import MobileBottomNav from './components/layout/MobileBottomNav';
 import LoginModal from './components/auth/LoginModal';
@@ -108,14 +108,14 @@ export default function App() {
   const [quickMoodSlot, setQuickMoodSlot] = useState('morning');
 
   // Load / Reload user data
-  const loadData = () => {
+  const loadData = useCallback(() => {
     if (currentUser?.email) {
       const data = getUserData(currentUser.email) || ensureUserData(currentUser.email, currentUser.isDemo, currentUser.name);
       setUserData(data);
     } else {
       setUserData(null);
     }
-  };
+  }, [currentUser?.email, currentUser?.isDemo, currentUser?.name]);
 
   useEffect(() => {
     loadData();
@@ -177,7 +177,7 @@ export default function App() {
       window.removeEventListener('storage', handleStorageEvent);
       window.removeEventListener('hashchange', handleHashChange);
     };
-  }, [currentUser?.email]);
+  }, [currentUser?.email, loadData]);
 
   // Optional browser notification check every 15 minutes when opted in
   useEffect(() => {

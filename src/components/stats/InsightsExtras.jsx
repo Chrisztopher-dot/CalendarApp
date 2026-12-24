@@ -13,7 +13,7 @@ import {
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { getDaylightInfo } from '../../data/swedishCalendarExtras.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { translateOrFallback } from '../../utils/formatters.js';
+import { capitalizeFirst, translateOrFallback } from '../../utils/formatters.js';
 
 function moodCellColor(avg) {
   if (avg === null) return 'bg-slate-800/70';
@@ -26,14 +26,13 @@ function moodCellColor(avg) {
 
 export default function InsightsExtras({
   moods = [],
-  events = [],
   goals = [],
   notes = [],
   media = [],
   onSelectDay,
 }) {
   const { t, lang, dateLocale } = useLanguage();
-  const now = new Date();
+  const now = useMemo(() => new Date(), []);
   const currentYear = now.getFullYear();
   const currentMonthKey = format(now, 'yyyy-MM');
 
@@ -164,7 +163,7 @@ export default function InsightsExtras({
     });
 
     return {
-      monthLabel: format(now, 'MMMM yyyy', { locale: dateLocale }),
+      monthLabel: capitalizeFirst(format(now, 'MMMM yyyy', { locale: dateLocale })),
       moodCount: mMoods.length,
       noteCount: mNotes.length,
       completedGoals,
@@ -175,7 +174,7 @@ export default function InsightsExtras({
         : '—',
       photos: mMedia,
     };
-  }, [moods, notes, media, goals, currentMonthKey, dailyMoodMap, t, dateLocale]);
+  }, [moods, notes, media, goals, currentMonthKey, dailyMoodMap, t, dateLocale, now]);
 
   const daylightToday = getDaylightInfo(now, 'stockholm');
   const firstDayOffset = (getDay(yearDays[0]) + 6) % 7;

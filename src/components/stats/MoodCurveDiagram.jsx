@@ -53,24 +53,25 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
   const graphHeight = svgHeight - paddingTop - paddingBottom;
   const minY = paddingTop;
   const maxY = paddingTop + graphHeight;
-  const clampY = (y) => Math.max(minY, Math.min(maxY, y));
 
-  // Scale functions (Score 1-5 -> Y coord)
-  const getX = (index) => paddingX + (index / Math.max(1, curveData.length - 1)) * graphWidth;
+  // Scale helper (Score 1-5 -> Y coord)
   const getY = (score) => {
     const s = score !== null ? score : 3.0; // baseline position for unlogged markers
     return paddingTop + graphHeight - ((s - 1) / 4) * graphHeight;
   };
 
-  const allPoints = useMemo(
-    () =>
-      curveData.map((pt, idx) => ({
-        ...pt,
-        x: getX(idx),
-        y: getY(pt.score)
-      })),
-    [curveData]
-  );
+  const allPoints = useMemo(() => {
+    const xFor = (index) => paddingX + (index / Math.max(1, curveData.length - 1)) * graphWidth;
+    const yFor = (score) => {
+      const s = score !== null ? score : 3.0;
+      return paddingTop + graphHeight - ((s - 1) / 4) * graphHeight;
+    };
+    return curveData.map((pt, idx) => ({
+      ...pt,
+      x: xFor(idx),
+      y: yFor(pt.score),
+    }));
+  }, [curveData, graphWidth, graphHeight]);
 
   // Build smooth cubic bezier curve strictly across days with recorded mood logs
   const recordedPoints = useMemo(
@@ -80,6 +81,7 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
 
   const pathD = useMemo(() => {
     if (recordedPoints.length < 2) return '';
+    const clamp = (y) => Math.max(minY, Math.min(maxY, y));
     let d = `M ${recordedPoints[0].x} ${recordedPoints[0].y}`;
 
     for (let i = 0; i < recordedPoints.length - 1; i++) {
@@ -89,14 +91,14 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
       const p3 = recordedPoints[i + 2] || p2;
 
       const cp1x = p1.x + (p2.x - p0.x) / 6;
-      const cp1y = clampY(p1.y + (p2.y - p0.y) / 6);
+      const cp1y = clamp(p1.y + (p2.y - p0.y) / 6);
       const cp2x = p2.x - (p3.x - p1.x) / 6;
-      const cp2y = clampY(p2.y - (p3.y - p1.y) / 6);
+      const cp2y = clamp(p2.y - (p3.y - p1.y) / 6);
 
       d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
     }
     return d;
-  }, [recordedPoints]);
+  }, [recordedPoints, minY, maxY]);
 
   const areaD = useMemo(() => {
     if (!pathD || recordedPoints.length < 2) return '';

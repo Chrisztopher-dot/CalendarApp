@@ -19,7 +19,7 @@ export interface CalendarEvent {
   endTime?: string;
   section?: LifeSectionId;
   description?: string;
-  energy?: 'low' | 'medium' | 'high';
+  energy?: 'draining' | 'neutral' | 'energizing';
   recurrence?: RecurrenceRule;
   external?: boolean;
   feedId?: string;

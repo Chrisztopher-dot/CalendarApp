@@ -14,6 +14,7 @@ import {
 import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { capitalizeFirst, getPeriodLabel, getSectionLabel, isSealedCapsule } from '../../utils/formatters.js';
+import { expandEventsForRange } from '../../utils/recurrence.js';
 import MarkdownContent from '../common/MarkdownContent.jsx';
 
 const SECTION_BADGES = {
@@ -55,8 +56,7 @@ export default function DayDetailDrawer({
   const dayMoods = moods
     .filter(m => m.date === dateStr)
     .sort((a, b) => (SLOT_ORDER[a.slot] || 9) - (SLOT_ORDER[b.slot] || 9));
-  const dayEvents = events
-    .filter(e => e.date === dateStr)
+  const dayEvents = expandEventsForRange(events, dateStr, dateStr)
     .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
   const dayGoals = goals.filter(g => g.targetDate === dateStr);
   const dayNotes = notes.filter(n => n.date === dateStr && !isSealedCapsule(n));

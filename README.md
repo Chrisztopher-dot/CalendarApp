@@ -99,7 +99,8 @@ flowchart LR
 | **Encrypted Backups** | Export/import full data (including habits and calendar feeds) as plain JSON, **gzip-compressed `.json.gz`** (native `CompressionStream`, 50 MB decompressed safety cap), or **AES-GCM-256 passphrase-encrypted** backups (310,000-iteration PBKDF2-SHA256, min 8-char passphrase). Imports are sanitized against prototype pollution and unsafe URL schemes. |
 | **Upload Hardening** | Image uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (**max 15 MB**) with SVG/script URLs rejected; `.ics` parsing enforces size and event-count caps. |
 | **ICS Proxy (Dev & Prod)** | `server/icsProxy.mjs` blocks private, link-local, CGNAT, and IPv6-mapped SSRF targets, verifies resolved DNS records against internal IPs, validates redirects (max 3), and enforces timeouts (10 s) and size caps (5 MB). |
-| **Deployment Headers** | Nginx serves immutable cached assets, `no-cache` on `sw.js`/`index.html`, Gzip, healthchecks, and hardened `CSP`, `COOP`, `CORP`, and `Permissions-Policy` headers. |
+| **Deployment Headers** | Nginx serves immutable cached assets, `no-cache` on `sw.js`/`index.html`, Gzip, rate limiting on `/api/ics-proxy`, healthchecks, and reusable hardened `CSP` (`font-src 'self'`, `connect-src 'self'`), `COOP`, `CORP`, and `Permissions-Policy` headers across all location blocks (`deployment/security-headers.conf`). |
+| **Offline Fonts & Audit** | `Plus Jakarta Sans` is self-hosted locally via `@fontsource/plus-jakarta-sans` (zero third-party font/CDN requests), Vite dev binds strictly to `127.0.0.1`, and `npm audit` reports **0 vulnerabilities**. |
 
 > **Note:** Because authentication and storage live in browser `localStorage`, LifeAtlas is designed for personal single-device use or self-hosted personal/demo instances rather than a public multi-tenant service.
 
@@ -210,6 +211,7 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
     ├── Dockerfile                   # Multi-stage Node → Nginx build
     ├── docker-compose.yml           # Nginx + optional SSRF-hardened ics-proxy sidecar
     ├── nginx.conf                   # SPA routing, Gzip, rate-limited /api/ics-proxy & CSP
+    ├── security-headers.conf        # Reusable security headers snippet included in all locations
     ├── ec2-user-data.sh
     └── AWS_DEPLOYMENT_GUIDE.md
 ```
