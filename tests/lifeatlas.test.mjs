@@ -5,6 +5,14 @@ import { isBlockedHost, validateTargetUrl, fetchWithSafeRedirects } from '../ser
 import { buildICSContent, parseICS } from '../src/services/icsUtils.js';
 import { isSafeHttpUrl, isSafeImageDataUrl, importUserData, deleteUserData, getUserData } from '../src/services/storage.js';
 import { resolveReminderHours, getPendingReminders } from '../src/services/reminderUtils.js';
+import {
+  encryptBackupObject,
+  decryptBackupObject,
+  compressJsonToGzipBlob,
+  decompressGzipBlobToJson,
+  isGzipCompressionSupported,
+} from '../src/services/cryptoBackup.js';
+import { createEncryptedSyncAdapter } from '../src/services/syncAdapter.js';
 import { expandEventsForRange } from '../src/utils/recurrence.js';
 import { capitalizeFirst, isSealedCapsule, getDefaultMoodSlot, stripMarkdown } from '../src/utils/formatters.js';
 
@@ -177,4 +185,57 @@ test('formatter helpers handle capitalization, capsules, default mood slot, and 
     'afternoon'
   );
   assert.equal(stripMarkdown('# **Hello** `world`'), 'Hello world');
+});
+
+// --- Encrypted backup & gzip compression ---
+test('encryptBackupObject and decryptBackupObject round-trip and reject wrong passphrase', async () => {
+  const sample = { events: [{ id: '1', title: 'Secret meeting' }], notes: [] };
+  const encrypted = await encryptBackupObject(sample, 'super-secret-pass');
+  assert.equal(encrypted.encrypted, true);
+  assert.equal(encrypted.alg, 'AES-GCM-PBKDF2-SHA256');
+
+  const decrypted = await decryptBackupObject(encrypted, 'super-secret-pass');
+  assert.deepEqual(decrypted, sample);
+
+  await assert.rejects(() => decryptBackupObject(encrypted, 'wrong-passphrase'));
+});
+
+test('gzip backup compression round-trips and enforces decompressed cap', async () => {
+  if (!isGzipCompressionSupported()) return;
+  const sample = { notes: Array.from({ length: 50 }, (_, i) => ({ id: i, text: 'hello world '.repeat(20) })) };
+  const blob = await compressJsonToGzipBlob(sample);
+  const rawLen = JSON.stringify(sample).length;
+  assert.ok(blob.size < rawLen, 'Expected gzip output to be smaller than raw JSON');
+
+  const restored = await decompressGzipBlobToJson(blob);
+  assert.deepEqual(restored, sample);
+
+  await assert.rejects(
+    () => decompressGzipBlobToJson(blob, 64),
+    /maximum allowed size/i
+  );
+});
+
+// --- E2E-encrypted multi-device sync adapter ---
+test('createEncryptedSyncAdapter uploads only ciphertext and pulls decrypted data', async () => {
+  const remote = new Map();
+  const adapter = createEncryptedSyncAdapter({
+    upload: async (id, envelope) => {
+      remote.set(id, envelope);
+    },
+    download: async (id) => remote.get(id) || null,
+  });
+
+  const payload = { user: { name: 'Atlas' }, moods: [{ score: 5 }] };
+  await adapter.pushSnapshot('acct-1', payload, 'strong-sync-pass');
+
+  const stored = remote.get('acct-1');
+  assert.equal(stored.payload.encrypted, true);
+  assert.equal(JSON.stringify(stored).includes('Atlas'), false);
+
+  const pulled = await adapter.pullSnapshot('acct-1', 'strong-sync-pass');
+  assert.deepEqual(pulled.data, payload);
+
+  const missing = await adapter.pullSnapshot('does-not-exist', 'strong-sync-pass');
+  assert.equal(missing, null);
 });

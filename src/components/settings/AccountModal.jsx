@@ -15,7 +15,7 @@ function formatBytes(bytes) {
 }
 
 export default function AccountModal({ isOpen, onClose, currentUser, userData }) {
-  const { lang } = useLanguage();
+  const { t } = useLanguage();
   const { confirm, toast } = useFeedback();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -76,12 +76,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
         if (permission !== 'granted') {
           enabled = false;
           setBrowserNotifs(false);
-          toast(
-            lang === 'sv'
-              ? 'Webbläsarnotiser nekades — du ser fortfarande påminnelser i appen.'
-              : 'Browser notifications denied — reminders remain visible in the app.',
-            'info'
-          );
+          toast(t('account.browserNotifsDenied'), 'info');
         }
       } catch {
         enabled = false;
@@ -100,7 +95,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
     setMorningHour(hours.morning);
     setAfternoonHour(hours.afternoon);
     setEveningHour(hours.evening);
-    toast(lang === 'sv' ? 'Påminnelseinställningar sparade!' : 'Reminder settings saved!', 'success');
+    toast(t('account.remindersSaved'), 'success');
   };
 
   if (!isOpen || !currentUser) return null;
@@ -113,11 +108,11 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
     setSuccess('');
 
     if (newPassword.length < 8) {
-      setError(lang === 'sv' ? 'Nytt lösenord måste vara minst 8 tecken.' : 'New password must be at least 8 characters.');
+      setError(t('account.passwordTooShort'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError(lang === 'sv' ? 'Lösenorden matchar inte.' : 'Passwords do not match.');
+      setError(t('account.passwordMismatch'));
       return;
     }
 
@@ -127,10 +122,10 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setSuccess(lang === 'sv' ? 'Lösenordet har uppdaterats.' : 'Password updated successfully.');
-      toast(lang === 'sv' ? 'Lösenord uppdaterat!' : 'Password updated!', 'success');
+      setSuccess(t('account.passwordUpdated'));
+      toast(t('account.passwordUpdatedToast'), 'success');
     } catch (err) {
-      setError(err?.message || (lang === 'sv' ? 'Kunde inte uppdatera lösenordet.' : 'Could not update password.'));
+      setError(err?.message || t('account.passwordUpdateError'));
     } finally {
       setLoading(false);
     }
@@ -142,16 +137,14 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
     setSuccess('');
 
     if (!deletePassword) {
-      setError(lang === 'sv' ? 'Ange ditt lösenord för att bekräfta.' : 'Enter your password to confirm.');
+      setError(t('account.deletePasswordRequired'));
       return;
     }
 
     const confirmed = await confirm({
-      title: lang === 'sv' ? 'Ta bort konto?' : 'Delete account?',
-      message: lang === 'sv'
-        ? 'Detta tar permanent bort ditt lokala konto och all sparad data i denna webbläsare.'
-        : 'This will permanently delete your local account and all saved data in this browser.',
-      confirmLabel: lang === 'sv' ? 'Ta bort konto' : 'Delete account',
+      title: t('account.deleteConfirmTitle'),
+      message: t('account.deleteConfirmMessage'),
+      confirmLabel: t('account.deleteConfirmBtn'),
       variant: 'danger'
     });
     if (!confirmed) return;
@@ -159,10 +152,10 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
     setLoading(true);
     try {
       await deleteUserAccount(currentUser.email, deletePassword);
-      toast(lang === 'sv' ? 'Kontot har tagits bort.' : 'Account deleted.', 'info');
+      toast(t('account.accountDeleted'), 'info');
       onClose();
     } catch (err) {
-      setError(err?.message || (lang === 'sv' ? 'Kunde inte ta bort kontot.' : 'Could not delete account.'));
+      setError(err?.message || t('account.accountDeleteError'));
     } finally {
       setLoading(false);
     }
@@ -217,13 +210,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
           <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start space-x-2 text-[11px] text-slate-400">
             <Shield className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
             <span>
-              {isDemo
-                ? (lang === 'sv'
-                  ? 'Du använder demoläget. Skapa ett eget lokalt konto för att spara dina egna uppgifter privat i webbläsaren.'
-                  : 'You are in Demo Mode. Create a local account to keep your own private data in this browser.')
-                : (lang === 'sv'
-                  ? 'Ditt lösenord lagras lokalt med saltad PBKDF2-SHA256 (310 000 iterationer). All data stannar i denna webbläsare.'
-                  : 'Your password is stored locally with salted PBKDF2-SHA256 (310,000 iterations). All data stays in this browser.')}
+              {isDemo ? t('account.demoSecurityHint') : t('account.localSecurityHint')}
             </span>
           </div>
 
@@ -231,13 +218,13 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
           <div className="space-y-3 pt-1 border-t border-slate-800/80">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 pt-2">
               <Bell className="w-3.5 h-3.5 text-amber-400" />
-              <span>{lang === 'sv' ? 'Påminnelser & Notiser' : 'Reminders & Notifications'}</span>
+              <span>{t('account.remindersTitle')}</span>
             </h4>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { key: 'morning', label: lang === 'sv' ? 'Morgon' : 'Morning', value: morningHour, setter: setMorningHour },
-                { key: 'afternoon', label: lang === 'sv' ? 'Eftermiddag' : 'Afternoon', value: afternoonHour, setter: setAfternoonHour },
-                { key: 'evening', label: lang === 'sv' ? 'Kväll' : 'Evening', value: eveningHour, setter: setEveningHour },
+                { key: 'morning', label: t('account.morning'), value: morningHour, setter: setMorningHour },
+                { key: 'afternoon', label: t('account.afternoon'), value: afternoonHour, setter: setAfternoonHour },
+                { key: 'evening', label: t('account.evening'), value: eveningHour, setter: setEveningHour },
               ].map((item) => (
                 <label key={item.key} className="space-y-1">
                   <span className="text-[10px] text-slate-500 block">{item.label}</span>
@@ -257,7 +244,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
             </div>
             <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 cursor-pointer">
               <span className="text-[11px] text-slate-300">
-                {lang === 'sv' ? 'Visa webbläsarnotiser vid check-in' : 'Show browser notifications for check-ins'}
+                {t('account.browserNotifsLabel')}
               </span>
               <input
                 type="checkbox"
@@ -271,7 +258,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
               onClick={handleSaveReminderSettings}
               className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold transition"
             >
-              {lang === 'sv' ? 'Spara påminnelsetider' : 'Save reminder preferences'}
+              {t('account.saveRemindersBtn')}
             </button>
 
             {storageInfo?.supported && (
@@ -279,7 +266,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-400 inline-flex items-center gap-1.5">
                     <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>{lang === 'sv' ? 'Lagring (IndexedDB)' : 'Storage (IndexedDB)'}</span>
+                    <span>{t('account.storageLabel')}</span>
                   </span>
                   <span className="text-slate-300 font-medium">
                     {formatBytes(storageInfo.usageBytes)} / {formatBytes(storageInfo.quotaBytes)}
@@ -305,7 +292,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
               className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold flex items-center justify-center space-x-2 transition"
             >
               <LogOut className="w-4 h-4" />
-              <span>{lang === 'sv' ? 'Avsluta demoläge / Logga in' : 'Exit Demo Mode / Sign in'}</span>
+              <span>{t('account.exitDemoBtn')}</span>
             </button>
           ) : (
             <>
@@ -314,7 +301,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <KeyRound className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>{lang === 'sv' ? 'Byt lösenord' : 'Change Password'}</span>
+                    <span>{t('account.changePasswordTitle')}</span>
                   </h4>
                   <button
                     type="button"
@@ -322,7 +309,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                     className="text-[11px] text-slate-400 hover:text-white inline-flex items-center gap-1"
                   >
                     {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showPasswords ? (lang === 'sv' ? 'Dölj' : 'Hide') : (lang === 'sv' ? 'Visa' : 'Show')}</span>
+                    <span>{showPasswords ? t('account.hide') : t('account.show')}</span>
                   </button>
                 </div>
 
@@ -332,7 +319,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                   autoComplete="current-password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder={lang === 'sv' ? 'Nuvarande lösenord' : 'Current password'}
+                  placeholder={t('account.currentPasswordPlaceholder')}
                   className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <input
@@ -342,7 +329,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={lang === 'sv' ? 'Nytt lösenord (minst 8 tecken)' : 'New password (min 8 characters)'}
+                  placeholder={t('account.newPasswordPlaceholder')}
                   className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <input
@@ -352,7 +339,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder={lang === 'sv' ? 'Bekräfta nytt lösenord' : 'Confirm new password'}
+                  placeholder={t('account.confirmPasswordPlaceholder')}
                   className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <button
@@ -360,7 +347,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                   disabled={loading}
                   className="w-full py-2 px-4 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-semibold transition"
                 >
-                  {lang === 'sv' ? 'Uppdatera lösenord' : 'Update password'}
+                  {t('account.updatePasswordBtn')}
                 </button>
               </form>
 
@@ -368,12 +355,10 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
               <form onSubmit={handleDeleteAccount} className="space-y-2.5 pt-4 border-t border-slate-800">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>{lang === 'sv' ? 'Ta bort konto' : 'Delete Account'}</span>
+                  <span>{t('account.deleteTitle')}</span>
                 </h4>
                 <p className="text-[11px] text-slate-500">
-                  {lang === 'sv'
-                    ? 'Tips: Exportera en backup först om du vill spara din data.'
-                    : 'Tip: Export a backup first if you want to keep your data.'}
+                  {t('account.deleteTip')}
                 </p>
                 <div className="flex gap-2">
                   <input
@@ -382,7 +367,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                     autoComplete="current-password"
                     value={deletePassword}
                     onChange={(e) => setDeletePassword(e.target.value)}
-                    placeholder={lang === 'sv' ? 'Bekräfta med lösenord' : 'Confirm with password'}
+                    placeholder={t('account.deletePasswordPlaceholder')}
                     className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-rose-900/50 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
                   />
                   <button
@@ -390,7 +375,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                     disabled={loading}
                     className="px-3.5 py-2 rounded-lg bg-rose-600/90 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-semibold transition flex-shrink-0"
                   >
-                    {lang === 'sv' ? 'Radera' : 'Delete'}
+                    {t('account.deleteBtn')}
                   </button>
                 </div>
               </form>

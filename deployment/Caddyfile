@@ -1,0 +1,14 @@
+# Optional automatic HTTPS reverse proxy for LifeAtlas (Let's Encrypt via Caddy).
+# Replace `calendar.example.com` with your domain pointing at this host, then run:
+#   caddy run --config deployment/Caddyfile
+
+calendar.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:80 {
+        header_up X-Real-IP {remote_host}
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    }
+}

@@ -38,7 +38,7 @@ A privacy-first, local-only life organizer built with **React 18**, **Vite 6**, 
 | **Localization** | Complete **Swedish & English** UI (`sv-SE` / `en-US`), including Nordic calendar extras for Sweden and US holidays in English mode |
 | **Well-Being & Focus** | **3×/day mood check-ins** (customizable reminder hours + optional browser notifications), voice-to-text journaling, interactive **Mood Curve**, **Heatmap & Wrapped** insights, and a **Pomodoro Focus Timer** |
 | **Storage & Sync** | **Zero backend required** — **IndexedDB**-backed storage (with automatic `localStorage` migration, in-memory cache & quota meter), cross-tab sync (`BroadcastChannel` + `storage`), `.ics` import/export & feeds, and passphrase-encrypted **AES-GCM-256** backups |
-| **Offline & Install** | **PWA-ready** with `manifest.webmanifest`, crisp PNG icons (`192×192`, `512×512`, maskable & `apple-touch-icon`), and offline service worker (`lifeatlas-v2`) |
+| **Offline & Install** | **PWA-ready** with `manifest.webmanifest`, crisp PNG icons (`192×192`, `512×512`, maskable & `apple-touch-icon`), and offline service worker (`lifeatlas-v3`, Web Push-ready) |
 
 ---
 
@@ -52,7 +52,7 @@ A privacy-first, local-only life organizer built with **React 18**, **Vite 6**, 
 | **😊 3× Daily Mood & Voice Journal** | **Morning ☀️, Afternoon 🌤️, and Evening 🌙** check-ins with 5 mood levels, multi-tag activity tracking (*Workout, Friends, Food, Rest, Socialize, Work, Family, Outdoors, Reading, Gaming, Creative*), and **Web Speech API** voice-to-text (`sv-SE` / `en-US`). |
 | **📊 Analytics & Insights** | Smooth Bezier SVG **Mood Curve** — click any day to open the slide-over **Day Detail Drawer** with that day's moods, events, goals, notes, and photos. Plus **Mood Heatmap & Wrapped Insights** for long-term trends and energizing activities. |
 | **🎯 Goals, Life Areas & Focus** | **Yearly, Monthly, and Weekly** goals with milestones and calendar time-blocking, a customizable **Life Areas Hub** (*Work, Health, Activities, Hobbies, Production*), and a **Pomodoro Focus Timer** (25m / 5m) that logs completed sessions to your calendar. |
-| **📝 Notes & Media Gallery** | **Markdown Notes & Journal** (headings, bold, italic, strikethrough, inline code, safe links, blockquotes, horizontal rules, bullet/numbered lists, and `- [ ]` task checklists) with life-area tags, date linking, and live search. **Media Gallery** with automatic client-side canvas compression, IndexedDB capacity, lightbox viewer, download, and delete. |
+| **📝 Notes & Media Gallery** | **Markdown Notes & Journal** with **Write / Preview tabs**, formatting toolbar, and `Cmd/Ctrl + Enter` save (headings, bold, italic, strikethrough, inline code, safe links, blockquotes, horizontal rules, bullet/numbered lists, and `- [ ]` task checklists). **Media Gallery** with automatic client-side canvas compression, IndexedDB capacity, lightbox viewer, download, and delete. |
 | **⚡ Productivity & UX** | **Command Palette** (`Cmd/Ctrl + K`), **Notification Bell** with customizable check-in hours and optional **Web Notifications API** alerts, **Mobile Bottom Navigation Bar** with quick check-in button, quick mood shortcut (`M`), light/dark toggle, lazy-loaded views, and cross-tab sync. |
 
 ---
@@ -96,7 +96,7 @@ flowchart LR
 | **Local Storage** | All user data stays on your device, partitioned per account under `organizerData_<email>` in **IndexedDB** (with automatic `localStorage` migration and mirror fallback). |
 | **Authentication** | Passwords hashed client-side with **salted PBKDF2-SHA256** (310,000 iterations, random 16-byte salt, constant-time verification), transparent migration of legacy hashes, progressive login rate limiting, generic auth errors, and 30-day session expiry. |
 | **Account Controls** | Password visibility toggles, confirm-password checks, password-manager `autoComplete` hints, and an in-app **Account & Security Modal** with customizable reminder hours, browser notification opt-in, live IndexedDB storage meter, password change, and full account/data deletion. |
-| **Encrypted Backups** | Export/import full data (including habits and calendar feeds) as plain JSON or **AES-GCM-256 passphrase-encrypted** backups (310,000-iteration PBKDF2-SHA256, min 8-char passphrase). Imports are capped at **10 MB** and sanitized against prototype pollution and unsafe URL schemes. |
+| **Encrypted Backups** | Export/import full data (including habits and calendar feeds) as plain JSON, **gzip-compressed `.json.gz`** (native `CompressionStream`, 50 MB decompressed safety cap), or **AES-GCM-256 passphrase-encrypted** backups (310,000-iteration PBKDF2-SHA256, min 8-char passphrase). Imports are sanitized against prototype pollution and unsafe URL schemes. |
 | **Upload Hardening** | Image uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (**max 15 MB**) with SVG/script URLs rejected; `.ics` parsing enforces size and event-count caps. |
 | **ICS Proxy (Dev & Prod)** | `server/icsProxy.mjs` blocks private, link-local, CGNAT, and IPv6-mapped SSRF targets, verifies resolved DNS records against internal IPs, validates redirects (max 3), and enforces timeouts (10 s) and size caps (5 MB). |
 | **Deployment Headers** | Nginx serves immutable cached assets, `no-cache` on `sw.js`/`index.html`, Gzip, healthchecks, and hardened `CSP`, `COOP`, `CORP`, and `Permissions-Policy` headers. |
@@ -156,6 +156,7 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 | `npm run dev` | Start the Vite development server (includes `/api/ics-proxy` middleware) |
 | `npm run build` | Build the code-split static production bundle into `dist/` |
 | `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run static security checks, `.mjs` syntax checks, and `sv`/`en` i18n key parity |
 | `npm test` | Run zero-dependency unit tests (`node --test tests/*.test.mjs`) |
 
 ---
@@ -164,40 +165,47 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 
 ```text
 .
+├── .github/workflows/ci.yml         # CI: lint, unit tests & production build
 ├── public/
 │   ├── data/swedish_namedays.json   # 365-day Swedish name day dataset
 │   ├── icons/                       # PWA PNG icons (192, 512, maskable, apple-touch-icon)
 │   ├── favicon.svg
 │   ├── manifest.webmanifest         # PWA manifest
-│   └── sw.js                        # Offline service worker (lifeatlas-v2)
+│   └── sw.js                        # Offline service worker (lifeatlas-v3, Web Push hooks)
+├── scripts/
+│   └── lint.mjs                     # Zero-dependency security & i18n parity linter
 ├── server/
 │   └── icsProxy.mjs                 # Shared SSRF/DNS-hardened /api/ics-proxy handler & sidecar
 ├── tests/
-│   └── lifeatlas.test.mjs           # Unit tests (SSRF, ICS, storage safety, reminders, recurrence)
+│   ├── e2e/smoke.spec.mjs           # Ready-to-run Playwright smoke test spec
+│   └── lifeatlas.test.mjs           # Unit tests (SSRF, ICS, storage, crypto, gzip, sync)
 ├── src/
 │   ├── components/
 │   │   ├── auth/                    # Login, registration & password reset
 │   │   ├── calendar/                # Month, Week, Day views & Event modal
 │   │   ├── common/                  # Command Palette, Focus Timer, Markdown, ErrorBoundary, Toasts
-│   │   ├── dashboard/               # Dashboard overview & On This Day / Time Capsules
+│   │   ├── dashboard/               # DashboardView, DashboardHero, DashboardMetricTiles & OnThisDay
 │   │   ├── goals/                   # Goals view & modal
 │   │   ├── habits/                  # Daily habits & streak tracking
 │   │   ├── layout/                  # Navbar, MobileBottomNav & Notification Bell
 │   │   ├── media/                   # Media gallery, upload & lightbox viewer
 │   │   ├── mood/                    # Mood tracker & 3×/day check-in modal
-│   │   ├── notes/                   # Markdown journal & notes
+│   │   ├── notes/                   # Markdown journal & Write/Preview toolbar editor
 │   │   ├── sections/                # Customizable Life Areas hub
-│   │   ├── settings/                # Account/security/reminders, encrypted Backup & ICS Sync modals
+│   │   ├── settings/                # Account/security/reminders, gzip/encrypted Backup & ICS Sync
 │   │   └── stats/                   # Mood Curve, Heatmap, Wrapped & Day Detail Drawer
 │   ├── data/                        # Swedish/Nordic & US holidays, mood constants, demo data
-│   ├── i18n/                        # Full Swedish & English localization
-│   ├── services/                    # Auth, IndexedDB/localStorage sync, AES-GCM, ICS, media, reminders
+│   ├── i18n/                        # Full Swedish & English localization (372 parity keys)
+│   ├── services/                    # Auth, IndexedDB, AES-GCM/gzip, E2E sync adapter, ICS, reminders
 │   ├── theme/                       # Light / Dark theme context
 │   └── utils/                       # Formatters & event recurrence helpers
 └── deployment/
+    ├── 00-ratelimit.conf            # Nginx rate-limit zone for /api/ics-proxy
+    ├── Caddyfile                    # Optional Let's Encrypt HTTPS reverse-proxy template
+    ├── CLOUD_SYNC.md                # Multi-device E2E sync & self-hosted fonts guide
     ├── Dockerfile                   # Multi-stage Node → Nginx build
     ├── docker-compose.yml           # Nginx + optional SSRF-hardened ics-proxy sidecar
-    ├── nginx.conf                   # SPA routing, Gzip, dynamic /api/ics-proxy & security headers
+    ├── nginx.conf                   # SPA routing, Gzip, rate-limited /api/ics-proxy & CSP
     ├── ec2-user-data.sh
     └── AWS_DEPLOYMENT_GUIDE.md
 ```

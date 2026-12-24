@@ -92,3 +92,56 @@ export async function decryptBackupObject(payload, passphrase) {
   const plainBuffer = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
   return JSON.parse(new TextDecoder().decode(plainBuffer));
 }
+
+export const MAX_DECOMPRESSED_BACKUP_BYTES = 50 * 1024 * 1024; // 50 MB safety cap
+
+export function isGzipCompressionSupported() {
+  return typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+}
+
+/**
+ * Compress a JSON-serializable backup object into a gzip Blob using native CompressionStream.
+ */
+export async function compressJsonToGzipBlob(dataObj) {
+  if (!isGzipCompressionSupported()) {
+    throw new Error('Gzip compression is not supported in this browser.');
+  }
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(dataObj));
+  const stream = new Blob([jsonBytes]).stream().pipeThrough(new CompressionStream('gzip'));
+  const buffer = await new Response(stream).arrayBuffer();
+  return new Blob([buffer], { type: 'application/gzip' });
+}
+
+/**
+ * Decompress a gzip Blob/ArrayBuffer back to a parsed JSON object with a strict size limit.
+ */
+export async function decompressGzipBlobToJson(blobOrBuffer, maxBytes = MAX_DECOMPRESSED_BACKUP_BYTES) {
+  if (!isGzipCompressionSupported()) {
+    throw new Error('Gzip decompression is not supported in this browser.');
+  }
+  const inputBlob = blobOrBuffer instanceof Blob ? blobOrBuffer : new Blob([blobOrBuffer]);
+  const stream = inputBlob.stream().pipeThrough(new DecompressionStream('gzip'));
+  const reader = stream.getReader();
+  const chunks = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error('Decompressed backup exceeds maximum allowed size.');
+    }
+    chunks.push(value);
+  }
+
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return JSON.parse(new TextDecoder().decode(combined));
+}

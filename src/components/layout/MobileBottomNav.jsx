@@ -13,7 +13,7 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
  * Keeps the 4 primary daily destinations + a center quick mood check-in button within thumb reach.
  */
 export default function MobileBottomNav({ activeTab, setActiveTab, onQuickMood }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
 
   const leftItems = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
@@ -56,7 +56,7 @@ export default function MobileBottomNav({ activeTab, setActiveTab, onQuickMood }
 
   return (
     <nav
-      aria-label={lang === 'sv' ? 'Snabbnavigering' : 'Quick navigation'}
+      aria-label={t('mobileNav.label')}
       className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 bg-slate-900/92 backdrop-blur-xl px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="flex items-end justify-around max-w-md mx-auto">
@@ -67,7 +67,7 @@ export default function MobileBottomNav({ activeTab, setActiveTab, onQuickMood }
           <button
             type="button"
             onClick={onQuickMood}
-            aria-label={lang === 'sv' ? 'Snabb check-in' : 'Quick check-in'}
+            aria-label={t('mobileNav.quickCheckIn')}
             title={t('app.quickMoodBtn')}
             className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/30 ring-4 ring-slate-950/90 flex items-center justify-center active:scale-95 transition-transform"
           >

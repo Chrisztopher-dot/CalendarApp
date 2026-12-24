@@ -2,9 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { X, Download, Upload, Shield, Database, HardDrive, Check, AlertTriangle, Calendar } from 'lucide-react';
 import { exportUserData, importUserData, getStorageKey, createItem } from '../../services/storage';
 import { exportEventsToICS, parseICS } from '../../services/icsUtils.js';
-import { encryptBackupObject, decryptBackupObject, MIN_BACKUP_PASSPHRASE_LENGTH } from '../../services/cryptoBackup.js';
+import {
+  encryptBackupObject,
+  decryptBackupObject,
+  compressJsonToGzipBlob,
+  decompressGzipBlobToJson,
+  isGzipCompressionSupported,
+  MIN_BACKUP_PASSPHRASE_LENGTH
+} from '../../services/cryptoBackup.js';
+import { getStorageEstimate } from '../../services/idbStorage.js';
 
 const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_GZIP_IMPORT_BYTES = 25 * 1024 * 1024; // 25 MB compressed (~50 MB decompressed cap)
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { getLocalTodayStr } from '../../utils/formatters.js';
@@ -15,11 +24,14 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
   const [importStatus, setImportStatus] = useState(null);
   const [error, setError] = useState('');
   const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [compressBackup, setCompressBackup] = useState(isGzipCompressionSupported());
+  const [idbEstimate, setIdbEstimate] = useState(null);
 
   useEffect(() => {
     if (isOpen) {
       setImportStatus(null);
       setError('');
+      getStorageEstimate().then(setIdbEstimate).catch(() => {});
     }
   }, [isOpen]);
 
@@ -38,28 +50,43 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     setError('');
     setImportStatus(null);
     const trimmedPass = backupPassphrase.trim();
-    if (!trimmedPass) {
+    if (!trimmedPass && !compressBackup) {
       exportUserData(userEmail);
       return;
     }
-    if (trimmedPass.length < MIN_BACKUP_PASSPHRASE_LENGTH) {
+    if (trimmedPass && trimmedPass.length < MIN_BACKUP_PASSPHRASE_LENGTH) {
       setError(`Encryption passphrase must be at least ${MIN_BACKUP_PASSPHRASE_LENGTH} characters long.`);
       return;
     }
     try {
-      const encrypted = await encryptBackupObject(userData || {}, trimmedPass);
-      const blob = new Blob([JSON.stringify(encrypted, null, 2)], { type: 'application/json' });
+      const payload = trimmedPass
+        ? await encryptBackupObject(userData || {}, trimmedPass)
+        : (userData || {});
+
+      const shouldGzip = compressBackup && isGzipCompressionSupported();
+      const blob = shouldGzip
+        ? await compressJsonToGzipBlob(payload)
+        : new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+
+      const ext = shouldGzip ? '.json.gz' : '.json';
+      const prefix = trimmedPass ? 'lifeatlas_encrypted_' : 'lifeatlas_backup_';
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `lifeatlas_encrypted_${getLocalTodayStr()}.json`;
+      a.download = `${prefix}${getLocalTodayStr()}${ext}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      setImportStatus('Exported AES-GCM encrypted backup!');
+
+      const label = trimmedPass && shouldGzip
+        ? 'Exported encrypted & gzip-compressed backup!'
+        : trimmedPass
+        ? 'Exported AES-GCM encrypted backup!'
+        : 'Exported gzip-compressed backup!';
+      setImportStatus(label);
     } catch (err) {
-      setError(err?.message || 'Failed to encrypt backup.');
+      setError(err?.message || 'Failed to export backup.');
     }
   };
 
@@ -99,57 +126,62 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     e.target.value = '';
   };
 
-  const handleImportFile = (e) => {
+  const handleImportFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setError('');
     setImportStatus(null);
 
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
-      setError('Backup file is too large (max 10 MB).');
+    const isGzip = /\.gz$/i.test(file.name) || file.type === 'application/gzip';
+    const maxAllowed = isGzip ? MAX_GZIP_IMPORT_BYTES : MAX_IMPORT_FILE_BYTES;
+    if (file.size > maxAllowed) {
+      setError(`Backup file is too large (max ${isGzip ? 25 : 10} MB).`);
       e.target.value = '';
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        let parsed = JSON.parse(event.target.result);
-        if (parsed && parsed.encrypted) {
-          const pass = backupPassphrase.trim();
-          if (!pass) {
-            setError('Enter the decryption passphrase in the field above, then select the encrypted backup file again.');
-            return;
-          }
-          parsed = await decryptBackupObject(parsed, pass);
+    try {
+      let parsed = isGzip
+        ? await decompressGzipBlobToJson(file)
+        : JSON.parse(await file.text());
+
+      if (parsed && parsed.encrypted) {
+        const pass = backupPassphrase.trim();
+        if (!pass) {
+          setError('Enter the decryption passphrase in the field above, then select the encrypted backup file again.');
+          e.target.value = '';
+          return;
         }
-        const hasExistingData =
-          (userData?.events?.length || 0) > 0 ||
-          (userData?.moods?.length || 0) > 0 ||
-          (userData?.goals?.length || 0) > 0 ||
-          (userData?.notes?.length || 0) > 0 ||
-          (userData?.media?.length || 0) > 0;
-        if (hasExistingData) {
-          const confirmed = await confirm({
-            message: t('backup.importConfirm'),
-            confirmLabel: t('backup.importBtn'),
-            variant: 'primary'
-          });
-          if (!confirmed) return;
-        }
-        importUserData(userEmail, parsed);
-        setImportStatus(t('backup.importSuccess'));
-      } catch (err) {
-        setError(t('backup.importInvalidError'));
+        parsed = await decryptBackupObject(parsed, pass);
       }
-    };
-    reader.onerror = () => setError(t('backup.importReadError'));
-    reader.readAsText(file);
-    e.target.value = '';
+      const hasExistingData =
+        (userData?.events?.length || 0) > 0 ||
+        (userData?.moods?.length || 0) > 0 ||
+        (userData?.goals?.length || 0) > 0 ||
+        (userData?.notes?.length || 0) > 0 ||
+        (userData?.media?.length || 0) > 0;
+      if (hasExistingData) {
+        const confirmed = await confirm({
+          message: t('backup.importConfirm'),
+          confirmLabel: t('backup.importBtn'),
+          variant: 'primary'
+        });
+        if (!confirmed) {
+          e.target.value = '';
+          return;
+        }
+      }
+      importUserData(userEmail, parsed);
+      setImportStatus(t('backup.importSuccess'));
+    } catch (err) {
+      setError(t('backup.importInvalidError'));
+    } finally {
+      e.target.value = '';
+    }
   };
 
-  // Calculate approximate storage usage across the entire origin against typical ~5 MB localStorage quota
+  // Prefer IndexedDB StorageManager estimate when available; fall back to localStorage usage
   const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024;
   const storageKey = getStorageKey(userEmail);
   let totalOriginBytes = 0;
@@ -160,9 +192,13 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
       totalOriginBytes += new Blob([key, value]).size;
     }
   }
-  const bytesUsed = totalOriginBytes;
+  const bytesUsed = idbEstimate?.supported && idbEstimate.usageBytes > 0
+    ? idbEstimate.usageBytes
+    : totalOriginBytes;
   const kbUsed = (bytesUsed / 1024).toFixed(1);
-  const usagePercent = Math.min(100, Math.round((bytesUsed / STORAGE_QUOTA_BYTES) * 100));
+  const usagePercent = idbEstimate?.supported && idbEstimate.quotaBytes > 0
+    ? Math.min(100, Math.round(idbEstimate.percentUsed))
+    : Math.min(100, Math.round((bytesUsed / STORAGE_QUOTA_BYTES) * 100));
   const isStorageHigh = usagePercent >= 80;
 
   return (
@@ -271,8 +307,8 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
             </div>
           </div>
 
-          {/* Optional encryption passphrase */}
-          <div className="mb-4">
+          {/* Optional encryption passphrase & gzip compression */}
+          <div className="mb-4 space-y-2">
             <input
               type="password"
               autoComplete="new-password"
@@ -281,6 +317,19 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
               placeholder="Optional passphrase (min 8 chars) for encrypted JSON export/import"
               className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
             />
+            {isGzipCompressionSupported() && (
+              <label className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer">
+                <span className="text-[11px] text-slate-300">
+                  Compress backup with gzip (`.json.gz`) for smaller files
+                </span>
+                <input
+                  type="checkbox"
+                  checked={compressBackup}
+                  onChange={(e) => setCompressBackup(e.target.checked)}
+                  className="w-4 h-4 rounded accent-cyan-500"
+                />
+              </label>
+            )}
           </div>
 
           {/* Actions Grid */}
@@ -302,7 +351,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
             <label className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-cyan-500/50 hover:bg-slate-800/40 text-left transition group cursor-pointer block">
               <input
                 type="file"
-                accept=".json"
+                accept=".json,.gz,application/json,application/gzip"
                 onChange={handleImportFile}
                 className="hidden"
               />

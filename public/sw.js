@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifeatlas-v2';
+const CACHE_NAME = 'lifeatlas-v3';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -50,6 +50,52 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       });
+    })
+  );
+});
+
+// Web Push readiness: handle incoming push payloads when paired with a VAPID backend
+self.addEventListener('push', (event) => {
+  let payload = { title: 'LifeAtlas', body: 'You have a reminder waiting.', url: '/#dashboard' };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = {
+        title: typeof parsed.title === 'string' ? parsed.title : payload.title,
+        body: typeof parsed.body === 'string' ? parsed.body : payload.body,
+        url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : payload.url,
+        tag: typeof parsed.tag === 'string' ? parsed.tag : 'lifeatlas-reminder',
+      };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: payload.tag || 'lifeatlas-reminder',
+      data: { url: payload.url },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.includes(self.location.origin) && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
     })
   );
 });
