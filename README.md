@@ -119,7 +119,7 @@ flowchart LR
 ## 🚀 Quick Start
 
 ### Prerequisites
-- **Node.js** `>= 18` (Node 20 recommended) and **npm**
+- **Node.js** `>= 22` (Node 22 LTS recommended) and **npm**
 
 ### Local Development
 
@@ -139,7 +139,7 @@ Open `http://localhost:3000` in your browser and click **Demo Mode** (`demo@orga
 
 ### Deployment (Docker & AWS EC2)
 
-LifeAtlas ships with a multi-stage Docker build (`node:20-alpine` → `nginx:alpine`) ready for an **AWS EC2 Free Tier** instance (`t3.micro` / `t4g.nano`) or any Docker host:
+LifeAtlas ships with a multi-stage Docker build (`node:22-alpine` → `nginx:alpine`) ready for an **AWS EC2 Free Tier** instance (`t3.micro` / `t4g.nano`) or any Docker host:
 
 ```bash
 cd deployment
