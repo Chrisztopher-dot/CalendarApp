@@ -97,7 +97,7 @@ Choose **Option A** (Docker - recommended) or **Option B** (Native Nginx).
    ```
    *(Or upload the folder directly from your local machine via SCP)*:
    ```bash
-   scp -i organizer-key.pem -r /Users/ChrisZwork/CalendarApp2 ec2-user@<YOUR-EC2-PUBLIC-IP>:~/app
+   scp -i organizer-key.pem -r <path-to-repo>/CalendarApp ec2-user@<YOUR-EC2-PUBLIC-IP>:~/app
    ```
 
 3. **Start the App with Docker Compose**:

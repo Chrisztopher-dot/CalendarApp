@@ -87,7 +87,7 @@ flowchart LR
   end
 
   subgraph Deploy["Production (Docker / EC2)"]
-    Nginx["nginx:1.27-alpine\n(Non-root :8080 • Gzip • Rate Limit • CSP)"]
+    Nginx["nginx:1.31-alpine\n(Non-root :8080 • Gzip • Rate Limit • CSP)"]
   end
 
   Nav --> UX
@@ -117,7 +117,7 @@ flowchart LR
 | **Authentication & Backups** | Client-side **PBKDF2-SHA256** (310,000 iterations, random 16-byte salt, constant-time compare), rate-limited login, 30-day session expiry, and optional **AES-GCM-256** passphrase-encrypted backups (`schemaVersion: 2`, fresh random 16-byte salt & 12-byte IV per export, ≥ 100,000 PBKDF2 iterations enforced, non-leaking decryption errors) plus gzip (50 MB decompressed safety cap). |
 | **Upload & `.ics` Hardening** | Image uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (max 15 MB; SVG rejected). `.ics` imports strip ASCII control chars, enforce 5 MB / 5,000-event limits, and validate `URL:` properties (`http`/`https` only). |
 | **ICS Proxy SSRF Guard** | `server/icsProxy.mjs` allows only `GET`, validates IPv4/IPv6 addresses via `node:net` (blocking loopback, RFC1918, CGNAT, IMDS `169.254.169.254`, IPv4-mapped hex IPv6, `fe80::/10`, `fc00::/7`, NAT64) before and after DNS lookup, re-validates manual redirects (max 3), validates upstream `Content-Type` (`text/calendar` / `text/plain`), enforces streaming 5 MB limit + 10 s timeout, and applies in-memory rate limiting (20 req/min/IP) plus Nginx `limit_req`. |
-| **Container & Supply Chain** | Multi-stage `node:26-alpine` → `nginx:1.27-alpine` running non-root (`USER nginx` on `:8080`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `/tmp` tmpfs), non-root `node` ICS sidecar (`read_only: true`, `cap_drop: [ALL]`), hardened `.dockerignore` and `.gitignore`, Dependabot weekly grouped updates, blocking Trivy `CRITICAL`/`HIGH` image scans in CI, and `0` known `npm audit` vulnerabilities. |
+| **Container & Supply Chain** | Multi-stage `node:26-alpine` → `nginx:1.31-alpine` running non-root (`USER nginx` on `:8080`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `/tmp` tmpfs), non-root `node` ICS sidecar (`read_only: true`, `cap_drop: [ALL]`), hardened `.dockerignore` and `.gitignore`, Dependabot weekly grouped updates, Gitleaks secret scanning + blocking Trivy `CRITICAL`/`HIGH` image scans in CI, and `0` known `npm audit` vulnerabilities. |
 
 > **Scope note:** Because authentication and storage are client-side, Loom is designed for personal single-device use, demos, and self-hosted personal deployments rather than a public multi-tenant service. Always terminate HTTPS (e.g., via `deployment/Caddyfile` or Certbot) when hosting publicly.
 
@@ -168,7 +168,7 @@ Open `http://127.0.0.1:3000` and click **Open Demo Mode Directly** (`demo@organi
 docker compose up -d --build
 ```
 
-Multi-stage `node:26-alpine` → non-root `nginx:1.27-alpine` (`:8080`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `/health` check) + SSRF-hardened `ics-proxy` sidecar (non-root `node` user, `read_only: true`, `cap_drop: [ALL]`, `/healthz` check, `.dockerignore`). See [deployment/](deployment/) (including [deployment/AWS_DEPLOYMENT_GUIDE.md](deployment/AWS_DEPLOYMENT_GUIDE.md) and [deployment/Caddyfile](deployment/Caddyfile)) for TLS/HSTS termination and EC2 deployment.
+Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `/health` check) + SSRF-hardened `ics-proxy` sidecar (non-root `node` user, `read_only: true`, `cap_drop: [ALL]`, `/healthz` check, `.dockerignore`). See [deployment/](deployment/) (including [deployment/AWS_DEPLOYMENT_GUIDE.md](deployment/AWS_DEPLOYMENT_GUIDE.md) and [deployment/Caddyfile](deployment/Caddyfile)) for TLS/HSTS termination and EC2 deployment.
 
 ---
 
@@ -193,10 +193,10 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.27-alpine` (`:8080`, `read_on
 ├── .dockerignore                    # Excludes .git, .env*, keys, node_modules & tests
 ├── .github/
 │   ├── dependabot.yml               # Weekly grouped updates (npm, docker, github-actions)
-│   └── workflows/ci.yml             # CI: lint, strict typecheck, tests, build, E2E, Docker + Trivy
+│   └── workflows/ci.yml             # CI: lint, strict typecheck, tests, build, E2E, Docker + Trivy + Gitleaks
 ├── .gitignore                       # Ignores env variants, *.pem/*.key/*.p12 & reports
 ├── .node-version                    # Node.js 26 version pin
-├── Dockerfile                       # Multi-stage node:26-alpine → non-root nginx:1.27-alpine (:8080)
+├── Dockerfile                       # Multi-stage node:26-alpine → non-root nginx:1.31-alpine (:8080)
 ├── docker-compose.yml               # Hardened Loom SPA (:8080) + SSRF-guarded ics-proxy sidecar
 ├── nginx.conf                       # Hardened Nginx config (CSP, gzip, /health, /api/ics-proxy, SPA fallback)
 ├── playwright.config.js             # Playwright E2E config (vite preview on :4173)
