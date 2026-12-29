@@ -4,6 +4,7 @@ import { createItem, deleteItem } from '../../services/storage.js';
 import { getLocalTodayStr } from '../../utils/formatters.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from './FeedbackContext.jsx';
+import { useWorkspace } from '../../contexts/WorkspaceContext.jsx';
 
 const WORK_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
@@ -11,6 +12,7 @@ const BREAK_SECONDS = 5 * 60;
 export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', section = 'Work', userEmail }) {
   const { t } = useLanguage();
   const { toast } = useFeedback();
+  const { setActiveFocus } = useWorkspace();
   const [mode, setMode] = useState('focus'); // 'focus' | 'break'
   const [secondsLeft, setSecondsLeft] = useState(WORK_SECONDS);
   const [running, setRunning] = useState(false);
@@ -46,17 +48,38 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
     const nextMode = mode === 'focus' ? 'break' : 'focus';
     setMode(nextMode);
     setSecondsLeft(nextMode === 'focus' ? WORK_SECONDS : BREAK_SECONDS);
-  }, [mode, goalTitle, section, userEmail, t, toast]);
+    setActiveFocus(null);
+  }, [mode, goalTitle, section, userEmail, t, toast, setActiveFocus]);
 
+  // Publish live progress to the global 2px top hairline bar
   useEffect(() => {
-    if (!isOpen) return;
-    setRunning(false);
-    setZenMode(false);
-    setQuickNote('');
-    endTimestampRef.current = null;
-    setMode('focus');
-    setSecondsLeft(WORK_SECONDS);
-  }, [isOpen, goalTitle]);
+    const totalSeconds = mode === 'focus' ? WORK_SECONDS : BREAK_SECONDS;
+    if (running) {
+      setActiveFocus({
+        title: goalTitle,
+        section,
+        mode,
+        secondsLeft,
+        totalSeconds,
+        running: true,
+      });
+    } else if (!isOpen) {
+      setActiveFocus(null);
+    }
+  }, [running, isOpen, secondsLeft, mode, goalTitle, section, setActiveFocus]);
+
+  useEffect(() => () => setActiveFocus(null), [setActiveFocus]);
+
+  // Sync timer to global top hairline progress bar & keep ticking even if modal is minimized
+  useEffect(() => {
+    if (!isOpen && !running) {
+      setZenMode(false);
+      setQuickNote('');
+      endTimestampRef.current = null;
+      setMode('focus');
+      setSecondsLeft(WORK_SECONDS);
+    }
+  }, [isOpen, running]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -69,7 +92,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
 
   // Wall-clock driven countdown prevents drift when browser tabs throttle timers
   useEffect(() => {
-    if (!running || !isOpen) {
+    if (!running) {
       endTimestampRef.current = null;
       return undefined;
     }
@@ -82,13 +105,13 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
     };
     const id = window.setInterval(tick, 500);
     return () => window.clearInterval(id);
-  }, [running, isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (running && isOpen && secondsLeft === 0) {
+    if (running && secondsLeft === 0) {
       handleSessionComplete();
     }
-  }, [running, isOpen, secondsLeft, handleSessionComplete]);
+  }, [running, secondsLeft, handleSessionComplete]);
 
   if (!isOpen) return null;
 

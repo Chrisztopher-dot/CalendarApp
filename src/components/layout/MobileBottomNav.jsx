@@ -26,7 +26,7 @@ export default function MobileBottomNav({ activeTab, setActiveTab }) {
   return (
     <nav
       aria-label={t('mobileNav.label')}
-      className="mobile-bottom-nav loom-glass md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="mobile-bottom-nav loom-glass lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="flex items-center justify-around max-w-md mx-auto">
         {items.map((item) => {

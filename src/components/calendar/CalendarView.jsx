@@ -30,6 +30,7 @@ import EnergyBudgetBar from '../dashboard/EnergyBudgetBar';
 import { runWithViewTransition } from '../common/ViewTransition.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
+import { useWorkspace } from '../../contexts/WorkspaceContext.jsx';
 import { updateItem } from '../../services/storage.js';
 import { calculateDailyEnergyBudget, calculateWeeklyEnergyBudget, resolveEnergyCapacity } from '../../services/energyBudget.js';
 import { capitalizeFirst, getSectionLabel } from '../../utils/formatters.js';
@@ -47,6 +48,7 @@ export default function CalendarView({
 }) {
   const { t, dateLocale } = useLanguage();
   const { toast } = useFeedback();
+  const { openEventInspector } = useWorkspace();
   const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day'
   const [currentDate, setCurrentDate] = useState(new Date());
   const [searchQuery, setSearchQuery] = useState('');
@@ -148,11 +150,7 @@ export default function CalendarView({
   };
 
   const handleSelectEvent = (event) => {
-    const master = event?.originalEvent || event;
-    setSelectedEvent(master);
-    setSelectedOccurrenceDate(event?.date || master?.date || null);
-    setModalDate(event?.date || master?.date);
-    setIsModalOpen(true);
+    openEventInspector(event);
   };
 
   const handleMoveEvent = (eventId, targetDate) => {

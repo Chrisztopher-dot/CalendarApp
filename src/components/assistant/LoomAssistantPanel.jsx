@@ -50,6 +50,7 @@ export default function LoomAssistantPanel({
   onOpenRitual,
   onOpenWeeklyReview,
   onOpenSettings,
+  embedded = false,
 }) {
   const { t, lang } = useLanguage();
   const { toast } = useFeedback();
@@ -69,13 +70,13 @@ export default function LoomAssistantPanel({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || embedded) return;
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onClose?.();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, embedded, onClose]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -328,60 +329,54 @@ export default function LoomAssistantPanel({
     return null;
   };
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-[85] overflow-hidden bg-slate-950/65 backdrop-blur-sm flex justify-end"
-      onClick={onClose}
-    >
+  const innerContent = (
       <div
         onClick={(e) => e.stopPropagation()}
-        className="loom-glass w-full max-w-md h-full border-l border-slate-800 flex flex-col animate-fade-in"
+        className={
+          embedded
+            ? 'flex flex-col h-full min-h-0'
+            : 'loom-glass w-full max-w-md h-full border-l border-slate-800 flex flex-col animate-fade-in'
+        }
       >
         {/* Header */}
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 flex-shrink-0">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-bold text-white truncate">{t('assistant.title')}</h2>
-                <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${
-                    isByokActive
-                      ? 'bg-sky-950/60 text-sky-300 border-sky-500/30'
-                      : 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
-                  }`}
-                >
-                  {isByokActive ? t('assistant.byokBadge') : t('assistant.localBadge')}
-                </span>
-              </div>
-            </div>
+        <div className="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" strokeWidth={1.6} />
+            <span className="text-xs font-medium text-white truncate">{t('assistant.title')}</span>
+            <span
+              className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md border whitespace-nowrap ${
+                isByokActive
+                  ? 'bg-sky-950/60 text-sky-300 border-sky-500/30'
+                  : 'bg-emerald-950/60 text-emerald-300 border-emerald-500/25'
+              }`}
+            >
+              {isByokActive ? t('assistant.byokBadge') : t('assistant.localBadge')}
+            </span>
           </div>
 
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex items-center gap-0.5 flex-shrink-0">
             <button
               type="button"
               onClick={() => {
-                onClose();
+                if (!embedded) onClose?.();
                 onOpenSettings?.();
               }}
               aria-label={t('assistant.settingsTitle')}
               title={t('assistant.settingsTitle')}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition"
+              className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t('backup.close')}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!embedded && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t('backup.close')}
+                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+            )}
           </div>
         </div>
 
@@ -558,25 +553,37 @@ export default function LoomAssistantPanel({
             e.preventDefault();
             handleSend();
           }}
-          className="p-3.5 border-t border-slate-800 flex items-center gap-2 bg-slate-950/40"
+          className="p-3 border-t border-slate-800 flex items-center gap-2 bg-slate-950/30 flex-shrink-0"
         >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t('assistant.placeholder')}
-            className="flex-1 px-3.5 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+            className="flex-1 px-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
           />
           <button
             type="submit"
             disabled={!input.trim() || loading}
             aria-label={t('assistant.send')}
-            className="p-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white transition"
+            className="p-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white transition"
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
         </form>
       </div>
+  );
+
+  if (embedded) return innerContent;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[85] overflow-hidden bg-slate-950/65 backdrop-blur-sm flex justify-end"
+      onClick={onClose}
+    >
+      {innerContent}
     </div>
   );
 }

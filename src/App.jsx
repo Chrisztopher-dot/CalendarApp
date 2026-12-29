@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
-import Navbar from './components/layout/Navbar';
+import LeftRail from './components/layout/LeftRail';
+import RightInspector from './components/layout/RightInspector';
+import WorkspaceShell from './components/layout/WorkspaceShell';
 import MobileBottomNav from './components/layout/MobileBottomNav';
 import LoginModal from './components/auth/LoginModal';
 import { getCurrentUser } from './services/auth';
@@ -15,10 +17,10 @@ import { getDayCalendarInfo } from './data/calendarHolidays.js';
 import { sendBrowserNotificationIfDue } from './services/reminderUtils.js';
 import { createChordHandler } from './services/shortcuts.js';
 import { format } from 'date-fns';
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext.jsx';
+import { useWorkspace } from './contexts/WorkspaceContext.jsx';
 import { capitalizeFirst, getDefaultMoodSlot } from './utils/formatters.js';
-import SolarAmbientLayer from './components/dashboard/SolarAmbientLayer.jsx';
 import { runWithViewTransition } from './components/common/ViewTransition.js';
 
 // Lazy-loaded 5 top-level modules
@@ -28,7 +30,7 @@ const JournalHubView = lazy(() => import('./components/journal/JournalHubView'))
 const InsightsHubView = lazy(() => import('./components/insights/InsightsHubView'));
 const GoalsHubView = lazy(() => import('./components/goals/GoalsHubView'));
 
-// Lazy-loaded global modals & drawers
+// Lazy-loaded global modals
 const BackupModal = lazy(() => import('./components/settings/BackupModal'));
 const AccountModal = lazy(() => import('./components/settings/AccountModal'));
 const MoodCheckInModal = lazy(() => import('./components/mood/MoodCheckInModal'));
@@ -40,18 +42,17 @@ const NoteModal = lazy(() => import('./components/notes/NoteModal'));
 const FocusTimerModal = lazy(() => import('./components/common/FocusTimerModal'));
 const RitualModeModal = lazy(() => import('./components/rituals/RitualModeModal'));
 const WeeklyReviewModal = lazy(() => import('./components/rituals/WeeklyReviewModal'));
-const LoomAssistantPanel = lazy(() => import('./components/assistant/LoomAssistantPanel'));
 
 function ViewSkeleton() {
   return (
-    <div className="space-y-4 animate-pulse py-2" aria-busy="true" aria-label="Loading view">
-      <div className="h-8 w-52 rounded-xl bg-slate-800/70" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="h-32 rounded-xl bg-slate-800/50 border border-slate-800/80" />
-        <div className="h-32 rounded-xl bg-slate-800/50 border border-slate-800/80" />
-        <div className="h-32 rounded-xl bg-slate-800/50 border border-slate-800/80" />
+    <div className="px-5 sm:px-8 py-6 space-y-4 animate-pulse" aria-busy="true" aria-label="Loading view">
+      <div className="h-7 w-48 rounded-lg bg-slate-800/70" />
+      <div className="h-px bg-slate-800" />
+      <div className="space-y-2">
+        <div className="h-12 rounded-lg bg-slate-800/40" />
+        <div className="h-12 rounded-lg bg-slate-800/40" />
+        <div className="h-12 rounded-lg bg-slate-800/40" />
       </div>
-      <div className="h-72 rounded-xl bg-slate-800/40 border border-slate-800/80" />
     </div>
   );
 }
@@ -61,7 +62,7 @@ const VALID_TABS = new Set(['today', 'calendar', 'journal', 'insights', 'goals']
 function resolveRoute(rawHash) {
   const hash = String(rawHash || '').replace(/^#/, '');
   if (VALID_TABS.has(hash)) return { tab: hash, subTab: null };
-  // Preserve backward compatibility for legacy bookmarks / links
+  // Backward compatibility for legacy bookmarks / links
   if (hash === 'dashboard') return { tab: 'today', subTab: null };
   if (hash === 'notes') return { tab: 'journal', subTab: 'notes' };
   if (hash === 'media') return { tab: 'journal', subTab: 'media' };
@@ -73,6 +74,8 @@ function resolveRoute(rawHash) {
 
 export default function App() {
   const { t, lang, dateLocale } = useLanguage();
+  const { openAssistantInspector } = useWorkspace();
+
   const [currentUser, setCurrentUser] = useState(getCurrentUser());
   const [userData, setUserData] = useState(null);
   const initialRoute = resolveRoute(window.location.hash);
@@ -92,13 +95,14 @@ export default function App() {
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isQuickCaptureOpen, setIsQuickCaptureOpen] = useState(false);
   const [isQuickEventOpen, setIsQuickEventOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
   const [isQuickGoalOpen, setIsQuickGoalOpen] = useState(false);
   const [isQuickNoteOpen, setIsQuickNoteOpen] = useState(false);
   const [isQuickFocusOpen, setIsQuickFocusOpen] = useState(false);
+  const [focusMounted, setFocusMounted] = useState(false);
   const [focusContext, setFocusContext] = useState({ title: '', section: 'Work' });
   const [ritualModalState, setRitualModalState] = useState({ open: false, mode: 'morning' });
   const [isWeeklyReviewOpen, setIsWeeklyReviewOpen] = useState(false);
-  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
 
   // Global Quick Mood Check-in Modal
   const [isQuickMoodOpen, setIsQuickMoodOpen] = useState(false);
@@ -116,7 +120,6 @@ export default function App() {
     isQuickFocusOpen ||
     ritualModalState.open ||
     isWeeklyReviewOpen ||
-    isAssistantOpen ||
     isQuickMoodOpen;
 
   const setActiveTab = useCallback((rawTab) => {
@@ -137,17 +140,23 @@ export default function App() {
     setIsQuickMoodOpen(true);
   }, [userData?.moods]);
 
+  const startPomodoro = useCallback((ctx) => {
+    setFocusContext({ title: ctx?.title || '', section: ctx?.section || 'Work' });
+    setFocusMounted(true);
+    setIsQuickFocusOpen(true);
+  }, []);
+
   // Global shortcuts: Cmd/Ctrl + K (Command Palette), Cmd/Ctrl + J (Quick Capture),
-  // G + T/C/J/I/G (5-module navigation), G + A (Loom Assistant), M (Quick Mood)
+  // G + T/C/J/I/G (5-module navigation), G + A (Assistant in Right Inspector), M (Quick Mood)
   const chordRef = useRef(null);
   useEffect(() => {
     chordRef.current = createChordHandler({
       onNavigate: setActiveTab,
-      onOpenAssistant: () => setIsAssistantOpen(true),
+      onOpenAssistant: openAssistantInspector,
       onQuickMood: openQuickMoodNow,
     });
     return () => chordRef.current?.reset();
-  }, [setActiveTab, openQuickMoodNow]);
+  }, [setActiveTab, openAssistantInspector, openQuickMoodNow]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (e) => {
@@ -267,168 +276,165 @@ export default function App() {
     return <LoginModal onLoginSuccess={(user) => setCurrentUser(user)} />;
   }
 
+  const viewTitles = {
+    today: t('ia.navToday'),
+    calendar: t('ia.navCalendar'),
+    journal: t('ia.navJournal'),
+    insights: t('ia.navInsights'),
+    goals: t('ia.navGoals'),
+  };
+
+  const dateBreadcrumb = (
+    <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
+      <span className="font-mono tabular-nums truncate">
+        {capitalizeFirst(format(new Date(), 'EEEE d MMMM', { locale: dateLocale }))}
+      </span>
+      {todayInfo.nameDay && (
+        <span className="text-slate-500 truncate hidden 2xl:inline">
+          · {todayInfo.nameDay}
+        </span>
+      )}
+      {todayInfo.holiday && (
+        <span className="text-red-400 font-medium truncate">
+          · {todayInfo.holiday}
+        </span>
+      )}
+    </div>
+  );
+
+  const primaryAction =
+    activeTab === 'today' || activeTab === 'calendar' ? (
+      <button
+        type="button"
+        onClick={() => {
+          setEditingEvent(null);
+          setIsQuickEventOpen(true);
+        }}
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition whitespace-nowrap"
+      >
+        <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+        <span className="hidden sm:inline">{t('calendar.newEvent')}</span>
+      </button>
+    ) : null;
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row selection:bg-sky-500 selection:text-white relative">
-      <SolarAmbientLayer />
-
-      {/* Desktop Left Sidebar & Mobile Top Bar */}
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        currentUser={currentUser}
-        userData={userData}
-        onOpenMoodCheckIn={handleOpenMoodCheckIn}
-        onOpenBackup={() => setIsBackupOpen(true)}
-        onOpenAccount={() => setIsAccountOpen(true)}
-        onOpenCommandPalette={() => setIsCommandOpen(true)}
-        onOpenAssistant={() => setIsAssistantOpen(true)}
+    <>
+      <WorkspaceShell
+        viewTitle={viewTitles[activeTab] || t('app.title')}
+        headerCenter={dateBreadcrumb}
+        primaryAction={primaryAction}
         onOpenQuickCapture={() => setIsQuickCaptureOpen(true)}
-      />
-
-      {/* Right Content Shell */}
-      <div className="relative flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Subheader: Compact Context Bar on non-Today views */}
-        {activeTab !== 'today' && (
-          <div className="bg-slate-900/50 border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2">
-            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-300">
-                <span className="font-semibold text-white">
-                  {capitalizeFirst(format(new Date(), 'EEEE d MMMM yyyy', { locale: dateLocale }))}
-                </span>
-                {todayInfo.nameDay && (
-                  <>
-                    <span className="text-slate-600">•</span>
-                    <span className="text-slate-400">
-                      {t('app.namedayLabel')} <strong className="text-cyan-400 font-medium">{todayInfo.nameDay}</strong>
-                    </span>
-                  </>
-                )}
-                {todayInfo.holiday && (
-                  <>
-                    <span className="text-slate-600">•</span>
-                    <span className="text-red-400 font-semibold bg-red-950/60 px-2 py-0.5 rounded-full border border-red-900/50">
-                      {todayInfo.flag} {todayInfo.holiday}
-                    </span>
-                  </>
-                )}
-              </div>
-              <span className="text-[11px] text-slate-500 hidden sm:inline">
-                {t('app.dataBadge')}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Main Content Body */}
-        <main
-          key={activeTab}
-          className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-36 md:pb-8 animate-view-enter"
-        >
+        onReopenFocus={() => setIsQuickFocusOpen(true)}
+        leftRail={
+          <LeftRail
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            currentUser={currentUser}
+            userData={userData}
+            onOpenMoodCheckIn={handleOpenMoodCheckIn}
+            onOpenBackup={() => setIsBackupOpen(true)}
+            onOpenAccount={() => setIsAccountOpen(true)}
+            onOpenCommandPalette={() => setIsCommandOpen(true)}
+            onOpenQuickCapture={() => setIsQuickCaptureOpen(true)}
+          />
+        }
+        rightInspector={
+          <RightInspector
+            userData={userData}
+            userEmail={currentUser.email}
+            onStartPomodoro={startPomodoro}
+            onOpenMoodCheckIn={handleOpenMoodCheckIn}
+            onOpenEditEvent={(ev) => {
+              setEditingEvent(ev?.originalEvent || ev);
+              setIsQuickEventOpen(true);
+            }}
+            onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
+            onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
+            onOpenSettings={() => setIsAccountOpen(true)}
+          />
+        }
+      >
+        <div key={activeTab} className="animate-view-enter">
           <Suspense fallback={<ViewSkeleton />}>
             {activeTab === 'today' && (
               <TodayView
                 userData={userData}
                 currentUser={currentUser}
                 userEmail={currentUser.email}
-                onOpenMoodCheckIn={handleOpenMoodCheckIn}
                 onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
-                onStartPomodoro={(ctx) => {
-                  setFocusContext({ title: ctx?.title || '', section: ctx?.section || 'Work' });
-                  setIsQuickFocusOpen(true);
+                onStartPomodoro={startPomodoro}
+                onOpenQuickEvent={() => {
+                  setEditingEvent(null);
+                  setIsQuickEventOpen(true);
                 }}
-                onOpenQuickCapture={() => setIsQuickCaptureOpen(true)}
-                onOpenQuickEvent={() => setIsQuickEventOpen(true)}
                 setActiveTab={setActiveTab}
               />
             )}
 
             {activeTab === 'calendar' && (
-              <CalendarView
-                events={userData?.events || []}
-                moods={userData?.moods || []}
-                goals={userData?.goals || []}
-                notes={userData?.notes || []}
-                calendarFeeds={userData?.calendarFeeds || []}
-                settings={userData?.settings || {}}
-                userEmail={currentUser.email}
-                onOpenMoodCheckIn={handleOpenMoodCheckIn}
-              />
+              <div className="px-4 sm:px-6 py-5">
+                <CalendarView
+                  events={userData?.events || []}
+                  moods={userData?.moods || []}
+                  goals={userData?.goals || []}
+                  notes={userData?.notes || []}
+                  calendarFeeds={userData?.calendarFeeds || []}
+                  settings={userData?.settings || {}}
+                  userEmail={currentUser.email}
+                  onOpenMoodCheckIn={handleOpenMoodCheckIn}
+                />
+              </div>
             )}
 
             {activeTab === 'journal' && (
-              <JournalHubView
-                notes={userData?.notes || []}
-                moods={userData?.moods || []}
-                media={userData?.media || []}
-                userEmail={currentUser.email}
-                initialSubTab={journalSubTab}
-              />
+              <div className="px-5 sm:px-8 py-5">
+                <JournalHubView
+                  notes={userData?.notes || []}
+                  moods={userData?.moods || []}
+                  media={userData?.media || []}
+                  userEmail={currentUser.email}
+                  initialSubTab={journalSubTab}
+                />
+              </div>
             )}
 
             {activeTab === 'insights' && (
-              <InsightsHubView
-                moods={userData?.moods || []}
-                events={userData?.events || []}
-                goals={userData?.goals || []}
-                notes={userData?.notes || []}
-                media={userData?.media || []}
-                habits={userData?.habits || []}
-                settings={userData?.settings || {}}
-                userEmail={currentUser.email}
-                onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
-                initialSubTab={insightsSubTab}
-              />
+              <div className="px-5 sm:px-8 py-5">
+                <InsightsHubView
+                  moods={userData?.moods || []}
+                  events={userData?.events || []}
+                  goals={userData?.goals || []}
+                  notes={userData?.notes || []}
+                  media={userData?.media || []}
+                  habits={userData?.habits || []}
+                  settings={userData?.settings || {}}
+                  userEmail={currentUser.email}
+                  onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
+                  initialSubTab={insightsSubTab}
+                />
+              </div>
             )}
 
             {activeTab === 'goals' && (
-              <GoalsHubView
-                goals={userData?.goals || []}
-                events={userData?.events || []}
-                notes={userData?.notes || []}
-                media={userData?.media || []}
-                userEmail={currentUser.email}
-                initialSubTab={goalsSubTab}
-              />
+              <div className="px-5 sm:px-8 py-5">
+                <GoalsHubView
+                  goals={userData?.goals || []}
+                  events={userData?.events || []}
+                  notes={userData?.notes || []}
+                  media={userData?.media || []}
+                  userEmail={currentUser.email}
+                  initialSubTab={goalsSubTab}
+                />
+              </div>
             )}
           </Suspense>
-        </main>
+        </div>
+      </WorkspaceShell>
 
-        {/* Footer */}
-        <footer className="border-t border-slate-800/80 bg-slate-950/60 py-3.5 pb-24 md:pb-3.5 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>{t('app.footerLeft')}</span>
-            <span>{t('app.footerRight')}</span>
-          </div>
-        </footer>
-      </div>
-
-      {/* Mobile 5-Module Bottom Navigation Bar */}
+      {/* Mobile / Tablet 5-Module Bottom Navigation Bar (< lg) */}
       <MobileBottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      {/* Floating Quick Capture (+) & Loom Assistant Corner Controls */}
-      <div className="fixed bottom-[4.75rem] md:bottom-5 right-3.5 md:right-5 z-30 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setIsQuickCaptureOpen(true)}
-          aria-label={t('ia.quickCaptureTitle')}
-          title={`${t('ia.quickCaptureTitle')} (Cmd/Ctrl + J)`}
-          className="w-10 h-10 rounded-lg bg-sky-600 hover:bg-sky-500 text-white border border-white/10 flex items-center justify-center transition"
-        >
-          <Plus className="w-4 h-4" strokeWidth={1.85} />
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsAssistantOpen(true)}
-          aria-label={t('assistant.trigger')}
-          title={`${t('assistant.title')} (G → A / Cmd+K)`}
-          className="loom-glass hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.6} />
-          <span>{t('assistant.trigger')}</span>
-        </button>
-      </div>
-
-      {/* Lazy-mounted Modals */}
+      {/* Lazy-mounted Global Modals */}
       <Suspense fallback={null}>
         {isQuickCaptureOpen && (
           <QuickCaptureModal
@@ -475,21 +481,22 @@ export default function App() {
             userData={userData}
             setActiveTab={setActiveTab}
             onOpenMoodCheckIn={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
-            onOpenQuickEvent={() => setIsQuickEventOpen(true)}
+            onOpenQuickEvent={() => {
+              setEditingEvent(null);
+              setIsQuickEventOpen(true);
+            }}
             onOpenQuickGoal={() => setIsQuickGoalOpen(true)}
             onOpenQuickNote={() => setIsQuickNoteOpen(true)}
             onOpenQuickCapture={() => setIsQuickCaptureOpen(true)}
-            onOpenFocusTimer={() => {
-              setFocusContext({ title: '', section: 'Work' });
-              setIsQuickFocusOpen(true);
-            }}
+            onOpenFocusTimer={() => startPomodoro({ title: '', section: 'Work' })}
             onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
             onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
-            onOpenAssistant={() => setIsAssistantOpen(true)}
+            onOpenAssistant={openAssistantInspector}
           />
         )}
 
-        {isQuickFocusOpen && (
+        {/* Keep FocusTimerModal mounted once started so the 2px top progress bar ticks across views */}
+        {focusMounted && (
           <FocusTimerModal
             isOpen={isQuickFocusOpen}
             onClose={() => setIsQuickFocusOpen(false)}
@@ -518,27 +525,15 @@ export default function App() {
           />
         )}
 
-        {isAssistantOpen && (
-          <LoomAssistantPanel
-            isOpen={isAssistantOpen}
-            onClose={() => setIsAssistantOpen(false)}
-            userData={userData}
-            userEmail={currentUser.email}
-            onStartPomodoro={(ctx) => {
-              setFocusContext({ title: ctx?.title || '', section: ctx?.section || 'Work' });
-              setIsQuickFocusOpen(true);
-            }}
-            onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
-            onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
-            onOpenSettings={() => setIsAccountOpen(true)}
-          />
-        )}
-
         {isQuickEventOpen && (
           <EventModal
             isOpen={isQuickEventOpen}
-            onClose={() => setIsQuickEventOpen(false)}
-            selectedDate={format(new Date(), 'yyyy-MM-dd')}
+            onClose={() => {
+              setIsQuickEventOpen(false);
+              setEditingEvent(null);
+            }}
+            selectedDate={editingEvent?.date || format(new Date(), 'yyyy-MM-dd')}
+            existingEvent={editingEvent}
             userEmail={currentUser.email}
           />
         )}
@@ -557,6 +552,6 @@ export default function App() {
           />
         )}
       </Suspense>
-    </div>
+    </>
   );
 }

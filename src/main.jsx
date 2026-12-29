@@ -4,6 +4,7 @@ import App from './App.jsx';
 import { LanguageProvider } from './i18n/LanguageContext.jsx';
 import { ThemeProvider } from './theme/ThemeContext.jsx';
 import { FeedbackProvider } from './components/common/FeedbackContext.jsx';
+import { WorkspaceProvider } from './contexts/WorkspaceContext.jsx';
 import ErrorBoundary from './components/common/ErrorBoundary.jsx';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -19,7 +20,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <ThemeProvider>
         <LanguageProvider>
           <FeedbackProvider>
-            <App />
+            <WorkspaceProvider>
+              <App />
+            </WorkspaceProvider>
           </FeedbackProvider>
         </LanguageProvider>
       </ThemeProvider>

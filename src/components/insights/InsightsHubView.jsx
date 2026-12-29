@@ -3,6 +3,7 @@ import { TrendingUp, Smile } from 'lucide-react';
 import StatisticsView from '../stats/StatisticsView.jsx';
 import MoodTracker from '../mood/MoodTracker.jsx';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useWorkspace } from '../../contexts/WorkspaceContext.jsx';
 
 export default function InsightsHubView({
   moods = [],
@@ -17,6 +18,7 @@ export default function InsightsHubView({
   initialSubTab = 'analytics',
 }) {
   const { t } = useLanguage();
+  const { openDayInspector } = useWorkspace();
   const [subTab, setSubTab] = useState(initialSubTab);
 
   useEffect(() => {
@@ -62,6 +64,7 @@ export default function InsightsHubView({
           habits={habits}
           settings={settings}
           onOpenWeeklyReview={onOpenWeeklyReview}
+          onInspectDay={openDayInspector}
         />
       )}
       {subTab === 'moodLog' && <MoodTracker moods={moods} userEmail={userEmail} />}

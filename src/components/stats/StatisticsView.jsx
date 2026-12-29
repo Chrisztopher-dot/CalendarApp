@@ -42,7 +42,8 @@ export default function StatisticsView({
   media = [],
   habits = [],
   settings = {},
-  onOpenWeeklyReview
+  onOpenWeeklyReview,
+  onInspectDay = null
 }) {
   const { t } = useLanguage();
   const [inspectedDate, setInspectedDate] = useState(null);
@@ -215,12 +216,15 @@ export default function StatisticsView({
           </div>
         </div>
 
-        {/* Main Interactive Mood Curve Diagram (with Event & Habit Tick Marks) */}
+        {/* Main Interactive Mood Curve Diagram (populates Right Inspector Pane on click) */}
         <MoodCurveDiagram
           moods={moods}
           events={events}
           habits={habits}
-          onSelectDay={(dateStr) => runWithViewTransition(() => setInspectedDate(dateStr))}
+          onSelectDay={(dateStr) => {
+            if (onInspectDay) onInspectDay(dateStr);
+            else runWithViewTransition(() => setInspectedDate(dateStr));
+          }}
         />
 
         {/* Deterministic On-Device Correlation Engine */}
@@ -408,7 +412,10 @@ export default function StatisticsView({
           goals={goals}
           notes={notes}
           media={media}
-          onSelectDay={(dateStr) => setInspectedDate(dateStr)}
+          onSelectDay={(dateStr) => {
+            if (onInspectDay) onInspectDay(dateStr);
+            else setInspectedDate(dateStr);
+          }}
         />
       </div>
 
