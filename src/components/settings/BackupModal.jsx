@@ -320,7 +320,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
               value={backupPassphrase}
               onChange={(e) => setBackupPassphrase(e.target.value)}
               placeholder="Optional passphrase (min 8 chars) for encrypted JSON export/import"
-              className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+              className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
             />
             {isGzipCompressionSupported() && (
               <label className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer">

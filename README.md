@@ -4,12 +4,12 @@
 
 ### Personal Calendar, Mood Tracker, Habits & Journal
 
-A privacy-first, local-only life organizer built with **React 18**, **Vite 6**, and **Tailwind CSS 3** — combining scheduling, emotional well-being, daily habits, long-term goals, and reflection in one fast web app.
+A privacy-first, local-only life organizer built with **React 19**, **Vite 8**, and **Tailwind CSS 4** — combining scheduling, emotional well-being, daily habits, long-term goals, and reflection in one fast web app.
 
 <p>
-  <img alt="React 18" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=0f172a" />
-  <img alt="Vite 6" src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white" />
-  <img alt="Tailwind CSS 3" src="https://img.shields.io/badge/Tailwind-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=0f172a" />
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" />
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" />
   <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-Ready-5A0FC8?style=flat-square&logo=pwa&logoColor=white" />
   <img alt="Local-First" src="https://img.shields.io/badge/Storage-Local--First-10b981?style=flat-square" />
   <img alt="Bilingual SV/EN" src="https://img.shields.io/badge/i18n-SV_%7C_EN-f59e0b?style=flat-square" />
@@ -61,11 +61,11 @@ A privacy-first, local-only life organizer built with **React 18**, **Vite 6**, 
 
 ```mermaid
 flowchart LR
-  subgraph Client["Browser / PWA (React 18 + Vite 6)"]
+  subgraph Client["Browser / PWA (React 19 + Vite 8)"]
     UI["Adaptive UI\n(SV / EN • Light / Dark • Lazy Views)"]
     Auth["Web Crypto API\n(PBKDF2 + AES-GCM-256)"]
     Store["IndexedDB + localStorage\nMirror & BroadcastChannel"]
-    SW["Service Worker\n(lifeatlas-v2)"]
+    SW["Service Worker\n(lifeatlas-v3)"]
     WebAPI["Web Speech, Canvas &\nNotifications APIs"]
   end
 
@@ -119,7 +119,7 @@ flowchart LR
 ## 🚀 Quick Start
 
 ### Prerequisites
-- **Node.js** `>= 22` (Node 22 LTS recommended) and **npm**
+- **Node.js** `>= 26` (Node 26 LTS recommended) and **npm**
 
 ### Local Development
 
@@ -139,7 +139,7 @@ Open `http://localhost:3000` in your browser and click **Demo Mode** (`demo@orga
 
 ### Deployment (Docker & AWS EC2)
 
-LifeAtlas ships with a multi-stage Docker build (`node:22-alpine` → `nginx:alpine`) ready for an **AWS EC2 Free Tier** instance (`t3.micro` / `t4g.nano`) or any Docker host:
+LifeAtlas ships with a multi-stage Docker build (`node:26-alpine` → `nginx:alpine`) ready for an **AWS EC2 Free Tier** instance (`t3.micro` / `t4g.nano`) or any Docker host:
 
 ```bash
 cd deployment
@@ -168,7 +168,8 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 ```text
 .
 ├── .github/workflows/ci.yml         # CI: lint, typecheck, unit tests & production build
-├── eslint.config.js                 # ESLint 9 flat config (browser, SW & Node)
+├── .node-version                    # Node.js 26 version pin
+├── eslint.config.js                 # ESLint 10 flat config (browser, SW & Node)
 ├── tsconfig.json                    # Gradual TypeScript checking (tsc --noEmit)
 ├── public/
 │   ├── data/swedish_namedays.json   # 365-day Swedish name day dataset

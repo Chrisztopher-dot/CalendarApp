@@ -126,7 +126,7 @@ export default function HabitsCard({ habits = [], userEmail }) {
           value={newHabitTitle}
           onChange={(e) => setNewHabitTitle(e.target.value)}
           placeholder={lang === 'sv' ? 'Ny vana (t.ex. 20 min promenad)...' : 'New habit (e.g. 20 min walk)...'}
-          className="flex-1 px-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+          className="flex-1 px-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
         />
         <button
           type="submit"

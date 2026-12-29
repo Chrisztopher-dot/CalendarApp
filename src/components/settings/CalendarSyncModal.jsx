@@ -269,7 +269,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={lang === 'sv' ? 'Namn (t.ex. Google Jobb)' : 'Name (e.g. Google Work)'}
-                  className="px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <select
                   value={section}
@@ -290,7 +290,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="https://calendar.google.com/calendar/ical/..."
-                  className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <button
                   type="submit"

@@ -320,7 +320,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder={t('account.currentPasswordPlaceholder')}
-                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <input
                   type={showPasswords ? 'text' : 'password'}
@@ -330,7 +330,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder={t('account.newPasswordPlaceholder')}
-                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <input
                   type={showPasswords ? 'text' : 'password'}
@@ -340,7 +340,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder={t('account.confirmPasswordPlaceholder')}
-                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <button
                   type="submit"
@@ -368,7 +368,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                     value={deletePassword}
                     onChange={(e) => setDeletePassword(e.target.value)}
                     placeholder={t('account.deletePasswordPlaceholder')}
-                    className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-rose-900/50 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
+                    className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-rose-900/50 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500"
                   />
                   <button
                     type="submit"

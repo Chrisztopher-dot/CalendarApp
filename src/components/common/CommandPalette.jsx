@@ -191,7 +191,7 @@ export default function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={lang === 'sv' ? 'Sök eller kör en åtgärd...' : 'Search or run a command...'}
-            className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none border-none"
+            className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none border-none"
           />
           <button
             type="button"

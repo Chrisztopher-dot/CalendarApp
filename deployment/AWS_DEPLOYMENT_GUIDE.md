@@ -84,7 +84,7 @@ Choose **Option A** (Docker - recommended) or **Option B** (Native Nginx).
 
    # Install compose plugin
    mkdir -p ~/.docker/cli-plugins/
-   curl -SL https://github.com/docker/compose/releases/download/v2.24.5/docker-compose-linux-$(uname -m) -o ~/.docker/cli-plugins/docker-compose
+   curl -SL https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-$(uname -m) -o ~/.docker/cli-plugins/docker-compose
    chmod +x ~/.docker/cli-plugins/docker-compose
    ```
 

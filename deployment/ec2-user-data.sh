@@ -28,7 +28,7 @@ if [ "$OS" = "amzn" ]; then
 
     # Install Docker Compose Plugin
     mkdir -p /usr/local/lib/docker/cli-plugins
-    curl -SL https://github.com/docker/compose/releases/download/v2.24.5/docker-compose-linux-$(uname -m) -o /usr/local/lib/docker/cli-plugins/docker-compose
+    curl -SL https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-$(uname -m) -o /usr/local/lib/docker/cli-plugins/docker-compose
     chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 
 elif [ "$OS" = "ubuntu" ]; then

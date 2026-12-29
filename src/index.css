@@ -1,6 +1,19 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-50: #f0f7ff;
+  --color-brand-100: #e0effe;
+  --color-brand-500: #0284c7;
+  --color-brand-600: #0369a1;
+  --color-brand-700: #075985;
+  --color-section-work: #3b82f6;
+  --color-section-health: #10b981;
+  --color-section-activities: #f59e0b;
+  --color-section-hobbies: #8b5cf6;
+  --color-section-production: #ec4899;
+}
 
 /* ============================================================================
    Semantic Design Tokens (Dark default + Warm Paper Light mode)
@@ -40,6 +53,11 @@ html.light {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     transition: background-color 0.25s ease, color 0.25s ease;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 
   button,
@@ -221,7 +239,10 @@ html.light .border-slate-800\/80,
 html.light .border-slate-800\/70,
 html.light .border-slate-800\/60,
 html.light .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
-html.light .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]) {
+html.light .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
+html.light .divide-slate-800 > :not(:last-child),
+html.light .divide-slate-800\/80 > :not(:last-child),
+html.light .divide-slate-800\/60 > :not(:last-child) {
   border-color: #e2dfd7;
 }
 

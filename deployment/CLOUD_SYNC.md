@@ -24,4 +24,4 @@ LifeAtlas stays **local-first** by default with zero required backend. When you 
 
 ## Self-Hosting Fonts Offline
 
-To make the app 100% offline on first load (no Google Fonts request), install `@fontsource/plus-jakarta-sans` when online and import the weights in `src/main.jsx`, then remove the `<link>` tags from `index.html` and drop `fonts.googleapis.com` / `fonts.gstatic.com` from the CSP in `deployment/nginx.conf`.
+LifeAtlas ships 100% offline on first load (zero Google Fonts requests): `Plus Jakarta Sans` is bundled locally via `@fontsource/plus-jakarta-sans` in `src/main.jsx`, with strict `font-src 'self'` CSP enforced in `deployment/security-headers.conf`.

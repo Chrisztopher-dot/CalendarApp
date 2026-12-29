@@ -88,7 +88,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={lang === 'sv' ? 'Skriv något till ditt framtida jag...' : 'Write a note to your future self...'}
-            className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+            className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-purple-500"
           />
           <div className="flex justify-end gap-2">
             <button

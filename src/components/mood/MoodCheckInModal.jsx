@@ -296,7 +296,7 @@ export default function MoodCheckInModal({
                   placeholder={t('mood.reflectionPlaceholder')}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500"
+                  className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-500"
                 />
                 {SpeechRecognitionAPI && (
                   <button

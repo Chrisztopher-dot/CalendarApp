@@ -10,7 +10,7 @@ export default [
   {
     files: ['src/**/*.{js,jsx}'],
     languageOptions: {
-      ecmaVersion: 2024,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       parserOptions: {
         ecmaFeatures: { jsx: true },
@@ -32,7 +32,7 @@ export default [
   {
     files: ['public/sw.js'],
     languageOptions: {
-      ecmaVersion: 2024,
+      ecmaVersion: 'latest',
       sourceType: 'script',
       globals: {
         ...globals.serviceworker,
@@ -42,7 +42,7 @@ export default [
   {
     files: ['server/**/*.mjs', 'scripts/**/*.mjs', 'tests/**/*.mjs', 'vite.config.js'],
     languageOptions: {
-      ecmaVersion: 2024,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       globals: {
         ...globals.node,

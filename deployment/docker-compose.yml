@@ -13,7 +13,7 @@ services:
       - ics-proxy
 
   ics-proxy:
-    image: node:22-alpine
+    image: node:26-alpine
     container_name: calendar-organizer-ics-proxy
     user: "node"
     security_opt:

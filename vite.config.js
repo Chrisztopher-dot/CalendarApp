@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { handleIcsProxyRequest } from './server/icsProxy.mjs';
 
 function icsProxyPlugin() {
@@ -12,7 +13,11 @@ function icsProxyPlugin() {
 }
 
 export default defineConfig({
-  plugins: [react(), icsProxyPlugin()],
+  plugins: [tailwindcss(), react(), icsProxyPlugin()],
+  build: {
+    // Keep self-hosted font files external so strict CSP `font-src 'self'` never blocks inlined data: URIs
+    assetsInlineLimit: 0,
+  },
   server: {
     port: 3000,
     host: '127.0.0.1',
