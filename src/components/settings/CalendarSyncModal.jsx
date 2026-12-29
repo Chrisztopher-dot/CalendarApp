@@ -170,6 +170,8 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -321,7 +323,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                           <CheckCircle2 className="w-3 h-3" />
                           <span>
                             {feed.lastEventCount || 0} {lang === 'sv' ? 'händelser' : 'events'} ·{' '}
-                            {new Date(feed.lastSyncedAt).toLocaleString()}
+                            {new Date(feed.lastSyncedAt).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-US')}
                           </span>
                         </div>
                       )}

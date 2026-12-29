@@ -1,5 +1,33 @@
-import { addDays, format, getDay, getISOWeek, startOfYear, endOfYear, eachDayOfInterval } from 'date-fns';
+import { addDays, format, getDay, getISOWeek, startOfYear, endOfYear, eachDayOfInterval, parseISO } from 'date-fns';
 import { getDayCalendarInfo } from './calendarHolidays.js';
+
+function toLocalDate(date) {
+  if (date instanceof Date) return date;
+  if (typeof date === 'string') {
+    const parsed = parseISO(date);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return new Date(date);
+}
+
+function getStockholmOffsetHours(date) {
+  try {
+    const noonUtc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0));
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Stockholm',
+      timeZoneName: 'shortOffset',
+    }).formatToParts(noonUtc);
+    const tzPart = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+    const m = tzPart.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/);
+    if (m) {
+      const sign = m[1] === '-' ? -1 : 1;
+      return sign * (Number(m[2]) + Number(m[3] || 0) / 60);
+    }
+  } catch {
+    // Fallback to CET/CEST approximation if Intl timeZone is unavailable
+  }
+  return -date.getTimezoneOffset() / 60;
+}
 
 export const NORDIC_CITIES = {
   stockholm: { name: 'Stockholm', lat: 59.3293, lon: 18.0686 },
@@ -14,7 +42,7 @@ export const NORDIC_CITIES = {
  */
 export function getDaylightInfo(date, cityKey = 'stockholm') {
   const city = NORDIC_CITIES[cityKey] || NORDIC_CITIES.stockholm;
-  const d = date instanceof Date ? date : new Date(date);
+  const d = toLocalDate(date);
   const start = new Date(Date.UTC(d.getFullYear(), 0, 0));
   const diff = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - start.getTime();
   const dayOfYear = Math.floor(diff / 86400000);
@@ -43,8 +71,8 @@ export function getDaylightInfo(date, cityKey = 'stockholm') {
   const B = ((2 * Math.PI) / 365) * (dayOfYear - 81);
   const eotMin = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
 
-  // Use CET (UTC+1) / CEST (UTC+2) local offset from Date object
-  const tzOffsetHours = -d.getTimezoneOffset() / 60;
+  // Use actual Europe/Stockholm UTC offset (CET UTC+1 / CEST UTC+2) regardless of user browser timezone
+  const tzOffsetHours = getStockholmOffsetHours(d);
   const solarNoon = 12 + tzOffsetHours - city.lon / 15 - eotMin / 60;
 
   const fmtTime = (h) => {
@@ -97,7 +125,7 @@ const FIXED_CULTURAL_DAYS = {
 };
 
 export function getSwedishExtraMarkers(date) {
-  const d = date instanceof Date ? date : new Date(date);
+  const d = toLocalDate(date);
   const key = format(d, 'MM-dd');
   return {
     flagDay: FIXED_FLAG_DAYS[key] || null,

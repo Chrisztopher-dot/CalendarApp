@@ -238,7 +238,7 @@ export async function hydrateUserData(email) {
     const localUpdated = Date.parse(localData?._meta?.updatedAt || localData?.user?.updatedAt || 0) || 0;
     const idbUpdated = Date.parse(normalized?._meta?.updatedAt || normalized?.user?.updatedAt || 0) || 0;
 
-    if (!localData || idbUpdated >= localUpdated) {
+    if (!localData || idbUpdated > localUpdated) {
       memoryCache.set(key, normalized);
       dispatchDataChanged(email, false);
       return normalized;
@@ -328,9 +328,7 @@ export function ensureUserData(email, isDemo = false, name = '') {
  */
 export function createItem(email, collection, item) {
   const data = getUserData(email) || getDefaultUserData(email);
-  if (!data[collection]) {
-    data[collection] = [];
-  }
+  const existing = Array.isArray(data[collection]) ? data[collection] : [];
 
   const newItem = {
     ...item,
@@ -339,8 +337,11 @@ export function createItem(email, collection, item) {
     updatedAt: new Date().toISOString()
   };
 
-  data[collection].push(newItem);
-  saveUserData(email, data);
+  const nextData = {
+    ...data,
+    [collection]: [...existing, newItem],
+  };
+  saveUserData(email, nextData);
   return newItem;
 }
 
@@ -349,7 +350,7 @@ export function createItem(email, collection, item) {
  */
 export function updateItem(email, collection, id, updates) {
   const data = getUserData(email);
-  if (!data || !data[collection]) return null;
+  if (!data || !Array.isArray(data[collection])) return null;
 
   const index = data[collection].findIndex(i => i.id === id);
   if (index === -1) return null;
@@ -360,8 +361,9 @@ export function updateItem(email, collection, id, updates) {
     updatedAt: new Date().toISOString()
   };
 
-  data[collection][index] = updatedItem;
-  saveUserData(email, data);
+  const nextCollection = data[collection].slice();
+  nextCollection[index] = updatedItem;
+  saveUserData(email, { ...data, [collection]: nextCollection });
   return updatedItem;
 }
 
@@ -371,42 +373,42 @@ export function updateItem(email, collection, id, updates) {
  */
 export function upsertMoodEntry(email, payload, existingId = null) {
   const data = getUserData(email) || getDefaultUserData(email);
-  if (!Array.isArray(data.moods)) {
-    data.moods = [];
-  }
+  const currentMoods = Array.isArray(data.moods) ? data.moods : [];
 
   const nowIso = new Date().toISOString();
-  const conflictIndex = data.moods.findIndex(
+  const conflictIndex = currentMoods.findIndex(
     (m) => m.date === payload.date && m.slot === payload.slot && m.id !== existingId
   );
 
   if (existingId) {
-    const existingIndex = data.moods.findIndex((m) => m.id === existingId);
+    const existingIndex = currentMoods.findIndex((m) => m.id === existingId);
     if (existingIndex !== -1) {
       const updated = {
-        ...data.moods[existingIndex],
+        ...currentMoods[existingIndex],
         ...payload,
         updatedAt: nowIso
       };
-      data.moods[existingIndex] = updated;
+      let nextMoods = currentMoods.slice();
+      nextMoods[existingIndex] = updated;
       if (conflictIndex !== -1) {
-        data.moods = data.moods.filter(
+        nextMoods = nextMoods.filter(
           (m) => !(m.date === payload.date && m.slot === payload.slot && m.id !== existingId)
         );
       }
-      saveUserData(email, data);
+      saveUserData(email, { ...data, moods: nextMoods });
       return updated;
     }
   }
 
   if (conflictIndex !== -1) {
     const updated = {
-      ...data.moods[conflictIndex],
+      ...currentMoods[conflictIndex],
       ...payload,
       updatedAt: nowIso
     };
-    data.moods[conflictIndex] = updated;
-    saveUserData(email, data);
+    const nextMoods = currentMoods.slice();
+    nextMoods[conflictIndex] = updated;
+    saveUserData(email, { ...data, moods: nextMoods });
     return updated;
   }
 
@@ -416,8 +418,7 @@ export function upsertMoodEntry(email, payload, existingId = null) {
     createdAt: nowIso,
     updatedAt: nowIso
   };
-  data.moods.push(newItem);
-  saveUserData(email, data);
+  saveUserData(email, { ...data, moods: [...currentMoods, newItem] });
   return newItem;
 }
 
@@ -426,12 +427,11 @@ export function upsertMoodEntry(email, payload, existingId = null) {
  */
 export function deleteItem(email, collection, id) {
   const data = getUserData(email);
-  if (!data || !data[collection]) return false;
+  if (!data || !Array.isArray(data[collection])) return false;
 
-  const beforeCount = data[collection].length;
-  data[collection] = data[collection].filter(i => i.id !== id);
-  if (data[collection].length !== beforeCount) {
-    saveUserData(email, data);
+  const nextCollection = data[collection].filter(i => i.id !== id);
+  if (nextCollection.length !== data[collection].length) {
+    saveUserData(email, { ...data, [collection]: nextCollection });
     return true;
   }
   return false;

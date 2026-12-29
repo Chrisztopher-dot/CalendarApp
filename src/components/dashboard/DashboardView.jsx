@@ -86,8 +86,8 @@ export default function DashboardView({
   const activeGoals = goals.filter(g => !g.completed).slice(0, 4);
 
   // Recent Note (exclude sealed Future-Self Letters)
-  const latestNote = [...notes]
-    .filter((n) => !isSealedCapsule(n, todayStr))
+  const visibleNotes = notes.filter((n) => !isSealedCapsule(n, todayStr));
+  const latestNote = [...visibleNotes]
     .sort((a, b) =>
       String(b.date || b.updatedAt || b.createdAt || '').localeCompare(
         String(a.date || a.updatedAt || a.createdAt || '')
@@ -203,7 +203,7 @@ export default function DashboardView({
           totalGoalsCount={totalGoalsCount}
           goalsPercent={goalsPercent}
           todayEventsCount={todayEvents.length}
-          memoriesCount={notes.length + media.length}
+          memoriesCount={visibleNotes.length + media.length}
           t={t}
         />
 
@@ -460,7 +460,14 @@ export default function DashboardView({
                         </span>
                       </div>
                       <div className="text-[10px] text-slate-400 whitespace-nowrap flex-shrink-0">
-                        {domainGoals.length} {t('backup.goals').toLowerCase()} • {domainEvents.length} {t('backup.events').toLowerCase()}
+                        {domainGoals.length}{' '}
+                        {lang === 'sv'
+                          ? t('backup.goals').toLowerCase()
+                          : domainGoals.length === 1 ? 'goal' : 'goals'}{' '}
+                        • {domainEvents.length}{' '}
+                        {lang === 'sv'
+                          ? (domainEvents.length === 1 ? 'händelse' : 'händelser')
+                          : domainEvents.length === 1 ? 'event' : 'events'}
                       </div>
                     </div>
                   );
@@ -489,15 +496,15 @@ export default function DashboardView({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Recent Note Card */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white flex items-center space-x-2">
-                <BookOpen className="w-4 h-4 text-blue-400" />
-                <span>{t('dashboard.recentNotesTitle')}</span>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-white flex items-center space-x-2 min-w-0">
+                <BookOpen className="w-4 h-4 text-blue-400 flex-shrink-0" />
+                <span className="truncate">{t('dashboard.recentNotesTitle')}</span>
               </h2>
               <button
                 type="button"
                 onClick={() => setActiveTab('notes')}
-                className="text-xs text-cyan-400 hover:text-cyan-300 font-medium"
+                className="text-xs text-cyan-400 hover:text-cyan-300 font-medium whitespace-nowrap flex-shrink-0"
               >
                 {t('dashboard.viewAllNotes')}
               </button>
@@ -530,15 +537,15 @@ export default function DashboardView({
 
           {/* Photo Memories Gallery */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white flex items-center space-x-2">
-                <ImageIcon className="w-4 h-4 text-pink-400" />
-                <span>{t('dashboard.recentMemoriesTitle')}</span>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-white flex items-center space-x-2 min-w-0">
+                <ImageIcon className="w-4 h-4 text-pink-400 flex-shrink-0" />
+                <span className="truncate">{t('dashboard.recentMemoriesTitle')}</span>
               </h2>
               <button
                 type="button"
                 onClick={() => setActiveTab('media')}
-                className="text-xs text-cyan-400 hover:text-cyan-300 font-medium"
+                className="text-xs text-cyan-400 hover:text-cyan-300 font-medium whitespace-nowrap flex-shrink-0"
               >
                 {t('dashboard.viewGallery')}
               </button>

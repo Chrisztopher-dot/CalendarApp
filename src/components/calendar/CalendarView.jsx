@@ -140,6 +140,7 @@ export default function CalendarView({
     const baseId = String(eventId).split('__')[0];
     const master = events.find((e) => e.id === baseId);
     if (!master || master.date === targetDate) return;
+    if (master.recurrence && master.recurrence !== 'none') return;
     const prevDate = master.date;
     updateItem(userEmail, 'events', baseId, { date: targetDate });
     toast(

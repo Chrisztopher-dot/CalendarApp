@@ -13,7 +13,7 @@ import {
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { getDaylightInfo } from '../../data/swedishCalendarExtras.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { capitalizeFirst, translateOrFallback } from '../../utils/formatters.js';
+import { capitalizeFirst, isSealedCapsule, translateOrFallback } from '../../utils/formatters.js';
 
 function moodCellColor(avg) {
   if (avg === null) return 'bg-slate-800/70';
@@ -140,9 +140,13 @@ export default function InsightsExtras({
   // 4. Monthly "Wrapped" Summary for current month
   const wrapped = useMemo(() => {
     const mMoods = moods.filter((m) => (m.date || '').startsWith(currentMonthKey));
-    const mNotes = notes.filter((n) => (n.date || '').startsWith(currentMonthKey));
+    const mNotes = notes.filter((n) => !isSealedCapsule(n) && (n.date || '').startsWith(currentMonthKey));
     const mMedia = media.filter((m) => (m.date || '').startsWith(currentMonthKey)).slice(0, 4);
-    const completedGoals = goals.filter((g) => g.completed).length;
+    const completedGoals = goals.filter((g) => {
+      if (!g.completed) return false;
+      const dateRef = g.updatedAt || g.targetDate || g.createdAt || '';
+      return String(dateRef).startsWith(currentMonthKey);
+    }).length;
 
     const actCounts = {};
     mMoods.forEach((m) => {
@@ -316,14 +320,22 @@ export default function InsightsExtras({
               <Target className="w-4 h-4 text-emerald-400 flex-shrink-0" />
               <div>
                 <div className="font-bold text-white">{wrapped.completedGoals}</div>
-                <div className="text-[10px] text-slate-500">{lang === 'sv' ? 'avklarade mål' : 'goals completed'}</div>
+                <div className="text-[10px] text-slate-500">
+                  {lang === 'sv'
+                    ? (wrapped.completedGoals === 1 ? 'avklarat mål' : 'avklarade mål')
+                    : (wrapped.completedGoals === 1 ? 'goal completed' : 'goals completed')}
+                </div>
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-blue-400 flex-shrink-0" />
               <div>
                 <div className="font-bold text-white">{wrapped.noteCount}</div>
-                <div className="text-[10px] text-slate-500">{lang === 'sv' ? 'dagboksanteckningar' : 'journal entries'}</div>
+                <div className="text-[10px] text-slate-500">
+                  {lang === 'sv'
+                    ? (wrapped.noteCount === 1 ? 'dagboksanteckning' : 'dagboksanteckningar')
+                    : (wrapped.noteCount === 1 ? 'journal entry' : 'journal entries')}
+                </div>
               </div>
             </div>
           </div>

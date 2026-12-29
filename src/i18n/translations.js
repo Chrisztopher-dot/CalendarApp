@@ -312,7 +312,7 @@ export const translations = {
       passwordResetSuccess: 'Ditt lösenord har återställts! Du kan nu logga in med ditt nya lösenord.',
       passwordsDoNotMatch: 'Lösenorden matchar inte. Försök igen.',
       userNotFound: 'Ingen användare hittades med denna e-postadress. Kontrollera stavningen eller registrera ett nytt konto.',
-      passwordTooShort: 'Lösenordet måste vara minst 4 tecken långt.',
+      passwordTooShort: 'Lösenordet måste vara minst 8 tecken långt.',
       privacyNote: 'Integritet först: Alla dina data lagras säkert och lokalt i din egen webbläsare via'
     },
     backup: {
@@ -720,7 +720,7 @@ export const translations = {
       passwordResetSuccess: 'Your password has been updated! You can now log in with your new password.',
       passwordsDoNotMatch: 'Passwords do not match. Please try again.',
       userNotFound: 'No user found with this email address. Please check spelling or create an account.',
-      passwordTooShort: 'Password must be at least 4 characters long.',
+      passwordTooShort: 'Password must be at least 8 characters long.',
       privacyNote: 'Privacy First: All data is saved strictly and locally in your browser via'
     },
     backup: {

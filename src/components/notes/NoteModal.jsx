@@ -167,6 +167,8 @@ export default function NoteModal({ isOpen, onClose, existingNote, defaultSectio
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm"
       onClick={onClose}
     >

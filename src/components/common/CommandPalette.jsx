@@ -14,6 +14,7 @@ import {
   Moon,
   ArrowRight,
   X,
+  Timer,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
@@ -28,6 +29,7 @@ export default function CommandPalette({
   onOpenQuickEvent,
   onOpenQuickGoal,
   onOpenQuickNote,
+  onOpenFocusTimer,
 }) {
   const { t, lang } = useLanguage();
   const { isLight, toggleTheme } = useTheme();
@@ -76,6 +78,17 @@ export default function CommandPalette({
         icon: BookOpen,
         run: () => onOpenQuickNote(),
       },
+      ...(onOpenFocusTimer
+        ? [
+            {
+              id: 'act-focus',
+              group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
+              label: lang === 'sv' ? 'Starta Fokustimer (Pomodoro 25m)' : 'Start Focus Timer (Pomodoro 25m)',
+              icon: Timer,
+              run: () => onOpenFocusTimer(),
+            },
+          ]
+        : []),
       {
         id: 'act-theme',
         group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
@@ -144,7 +157,7 @@ export default function CommandPalette({
     const filterFn = (item) => !q || item.label.toLowerCase().includes(q) || (item.group || '').toLowerCase().includes(q);
     list.push(...actions.filter(filterFn), ...nav.filter(filterFn), ...searchData.slice(0, 8));
     return list;
-  }, [query, userData, t, lang, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote]);
+  }, [query, userData, t, lang, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote, onOpenFocusTimer]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -176,6 +189,8 @@ export default function CommandPalette({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-[95] flex items-start justify-center pt-[12vh] px-4 bg-slate-950/75 backdrop-blur-sm"
       onClick={onClose}
     >

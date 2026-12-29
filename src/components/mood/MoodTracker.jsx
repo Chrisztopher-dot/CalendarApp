@@ -138,7 +138,7 @@ export default function MoodTracker({ moods = [], userEmail }) {
                                 key={actId}
                                 className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"
                               >
-                                {tag?.emoji} {t(`mood.activities.${actId}`) || tag?.label || actId}
+                                {tag?.emoji} {translateOrFallback(t, `mood.activities.${actId}`, tag?.label || actId)}
                               </span>
                             );
                           })}
@@ -209,7 +209,12 @@ export default function MoodTracker({ moods = [], userEmail }) {
                 .slice(0, 15)
                 .map((item) => {
                   const moodInfo = MOOD_LEVELS.find(l => l.score === item.score);
-                  const translatedLabel = t(`mood.scoreLevels.${item.score}.label`) || moodInfo?.label;
+                  const translatedLabel = translateOrFallback(t, `mood.scoreLevels.${item.score}.label`, moodInfo?.label || '');
+                  const parsedDate = item.date ? parseISO(item.date) : null;
+                  const formattedDate =
+                    parsedDate && !Number.isNaN(parsedDate.getTime())
+                      ? format(parsedDate, 'd MMMM yyyy', { locale: dateLocale })
+                      : item.date || '—';
 
                   return (
                     <div
@@ -222,7 +227,7 @@ export default function MoodTracker({ moods = [], userEmail }) {
                         <div>
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="text-xs font-bold text-white">
-                              {format(parseISO(item.date), 'd MMMM yyyy', { locale: dateLocale })}
+                              {formattedDate}
                             </span>
                             <span className="text-[10px] uppercase font-semibold text-slate-500 px-1.5 py-0.5 rounded bg-slate-950">
                               {t(`mood.${item.slot}`)}
@@ -248,7 +253,7 @@ export default function MoodTracker({ moods = [], userEmail }) {
                                 key={actId}
                                 className="text-[10px] px-2 py-0.5 rounded-full bg-slate-950 text-slate-400 border border-slate-800"
                               >
-                                {tag?.emoji} {t(`mood.activities.${actId}`) || tag?.label || actId}
+                                {tag?.emoji} {translateOrFallback(t, `mood.activities.${actId}`, tag?.label || actId)}
                               </span>
                             );
                           })}

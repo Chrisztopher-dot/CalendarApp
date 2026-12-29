@@ -115,7 +115,7 @@ export default function MonthView({
                     </span>
                     {isMonday && (
                       <span className="text-[9px] font-semibold text-slate-500 bg-slate-800/60 px-1 rounded">
-                        v.{extras.isoWeek}
+                        {lang === 'sv' ? `v.${extras.isoWeek}` : `W${extras.isoWeek}`}
                       </span>
                     )}
 
@@ -136,12 +136,14 @@ export default function MonthView({
 
                   {/* Add event on hover button */}
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       onAddEvent(dateStr);
                     }}
                     title={t('calendar.addEvent')}
-                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition"
+                    aria-label={t('calendar.addEvent')}
+                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -188,11 +190,14 @@ export default function MonthView({
               <div className="mt-1.5 space-y-1 overflow-hidden">
                 {dayEvents.slice(0, 3).map((event) => {
                   const style = SECTION_STYLES[event.section] || 'bg-slate-800 text-slate-300 border-slate-700';
+                  const isRecurring = Boolean(event.isRecurringInstance || (event.recurrence && event.recurrence !== 'none'));
+                  const isDraggable = Boolean(onMoveEvent) && !isRecurring;
                   return (
                     <div
                       key={event.id}
-                      draggable={Boolean(onMoveEvent)}
+                      draggable={isDraggable}
                       onDragStart={(e) => {
+                        if (!isDraggable) return;
                         e.stopPropagation();
                         e.dataTransfer.setData('text/plain', event.originalEvent?.id || event.id);
                       }}
@@ -201,7 +206,9 @@ export default function MonthView({
                         onSelectEvent(event);
                       }}
                       title={`${event.startTime || ''} ${event.title}`}
-                      className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded truncate border transition hover:brightness-125 flex items-center gap-1 cursor-grab active:cursor-grabbing ${style}`}
+                      className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded truncate border transition hover:brightness-125 flex items-center gap-1 ${
+                        isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                      } ${style}`}
                     >
                       <span className="font-medium opacity-75 flex-shrink-0">{event.startTime}</span>
                       {event.recurrence && event.recurrence !== 'none' && (

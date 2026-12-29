@@ -53,6 +53,8 @@ export default function MediaUploadModal({ isOpen, onClose, defaultSection, user
       setThumbnailUrl(thumbUrl);
       setTitle((prev) => prev || file.name.replace(/\.[^/.]+$/, ''));
     } catch (err) {
+      setPreviewUrl(null);
+      setThumbnailUrl(null);
       setError(err?.message || t('media.readError'));
     } finally {
       setIsCompressing(false);
@@ -62,6 +64,7 @@ export default function MediaUploadModal({ isOpen, onClose, defaultSection, user
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     await processFile(file);
+    e.target.value = '';
   };
 
   const handleSubmit = (e) => {
@@ -88,6 +91,8 @@ export default function MediaUploadModal({ isOpen, onClose, defaultSection, user
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm"
       onClick={onClose}
     >

@@ -36,7 +36,8 @@ export default function DayView({
   const dateStr = format(currentDate, 'yyyy-MM-dd');
   const dayInfo = getDayCalendarInfo(currentDate, lang);
   const daylight = getDaylightInfo(currentDate, 'stockholm');
-  const extras = getSwedishExtraMarkers(currentDate);
+  const rawExtras = getSwedishExtraMarkers(currentDate);
+  const extras = lang === 'sv' ? rawExtras : { isoWeek: rawExtras.isoWeek, flagDay: null, culturalDay: null };
 
   const dayEvents = events
     .filter(e => e.date === dateStr)

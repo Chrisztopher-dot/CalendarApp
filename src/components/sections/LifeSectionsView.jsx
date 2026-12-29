@@ -207,7 +207,7 @@ export default function LifeSectionsView({
                     <button
                       type="button"
                       onClick={(e) => handleToggleGoal(g, e)}
-                      aria-label={g.completed ? t('goals.completed') : t('goals.markDone')}
+                      aria-label={g.completed ? t('goals.completedBadge') : t('goals.markComplete')}
                       className="mt-0.5 flex-shrink-0 text-slate-500 hover:text-emerald-400 transition"
                     >
                       {g.completed ? (
@@ -337,8 +337,8 @@ export default function LifeSectionsView({
             <button
               type="button"
               onClick={() => setUploadModalOpen(true)}
-              aria-label={t('media.uploadPhoto')}
-              title={t('media.uploadPhoto')}
+              aria-label={t('media.uploadBtn')}
+              title={t('media.uploadBtn')}
               className="p-1.5 rounded-lg text-slate-400 hover:text-pink-400 hover:bg-slate-800 transition"
             >
               <Plus className="w-4 h-4" />

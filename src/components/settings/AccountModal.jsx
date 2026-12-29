@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Shield, KeyRound, Trash2, CheckCircle2, AlertTriangle, Eye, EyeOff, LogOut, Bell, HardDrive } from 'lucide-react';
 import { changeUserPassword, deleteUserAccount, logoutUser } from '../../services/auth.js';
 import { saveUserData } from '../../services/storage.js';
@@ -34,7 +34,10 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
   const [eveningHour, setEveningHour] = useState(initialHours.evening);
   const [browserNotifs, setBrowserNotifs] = useState(Boolean(userData?.settings?.browserNotifications));
   const [storageInfo, setStorageInfo] = useState(null);
+  const settingsRef = useRef(userData?.settings);
+  settingsRef.current = userData?.settings;
 
+  // Reset form state only when the modal transitions from closed -> open
   useEffect(() => {
     if (!isOpen) return;
     setCurrentPassword('');
@@ -45,20 +48,24 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
     setSuccess('');
     setShowPasswords(false);
 
-    const hours = resolveReminderHours(userData?.settings);
+    const hours = resolveReminderHours(settingsRef.current);
     setMorningHour(hours.morning);
     setAfternoonHour(hours.afternoon);
     setEveningHour(hours.evening);
-    setBrowserNotifs(Boolean(userData?.settings?.browserNotifications));
+    setBrowserNotifs(Boolean(settingsRef.current?.browserNotifications));
 
     getStorageEstimate().then(setStorageInfo).catch(() => {});
+  }, [isOpen]);
 
+  // Separate Escape key listener so parent re-renders never wipe typed fields
+  useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, userData?.settings]);
+  }, [isOpen, onClose]);
 
   const handleSaveReminderSettings = async () => {
     if (!userData || !currentUser?.email) return;
@@ -163,6 +170,8 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm"
       onClick={onClose}
     >

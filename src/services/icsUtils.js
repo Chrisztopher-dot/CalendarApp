@@ -42,7 +42,9 @@ function toICSDateTime(dateStr, timeStr = '09:00') {
 
 function parseICSDate(raw) {
   if (!raw) return { date: '', time: '' };
-  const value = raw.trim().replace(/Z$/i, '');
+  const trimmed = raw.trim();
+  const isUtc = /Z$/i.test(trimmed);
+  const value = trimmed.replace(/Z$/i, '');
   // Date-only: YYYYMMDD
   if (/^\d{8}$/.test(value)) {
     return {
@@ -51,8 +53,26 @@ function parseICSDate(raw) {
     };
   }
   // Date-time: YYYYMMDDTHHMMSS
-  const match = value.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);
+  const match = value.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(?:(\d{2}))?/);
   if (match) {
+    if (isUtc) {
+      const dt = new Date(
+        Date.UTC(
+          Number(match[1]),
+          Number(match[2]) - 1,
+          Number(match[3]),
+          Number(match[4]),
+          Number(match[5]),
+          Number(match[6] || 0)
+        )
+      );
+      if (!Number.isNaN(dt.getTime())) {
+        return {
+          date: `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`,
+          time: `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`,
+        };
+      }
+    }
     return {
       date: `${match[1]}-${match[2]}-${match[3]}`,
       time: `${match[4]}:${match[5]}`,

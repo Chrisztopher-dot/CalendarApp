@@ -1,9 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { isBlockedHost, validateTargetUrl, fetchWithSafeRedirects } from '../server/icsProxy.mjs';
+import {
+  isBlockedHost,
+  validateTargetUrl,
+  fetchWithSafeRedirects,
+  readResponseTextWithLimit,
+} from '../server/icsProxy.mjs';
 import { buildICSContent, parseICS } from '../src/services/icsUtils.js';
-import { isSafeHttpUrl, isSafeImageDataUrl, importUserData, deleteUserData, getUserData } from '../src/services/storage.js';
+import {
+  isSafeHttpUrl,
+  isSafeImageDataUrl,
+  importUserData,
+  deleteUserData,
+  getUserData,
+  createItem,
+  updateItem,
+  upsertMoodEntry,
+} from '../src/services/storage.js';
+import { generateDemoData } from '../src/data/demoData.js';
+import { getDaylightInfo } from '../src/data/swedishCalendarExtras.js';
 import { resolveReminderHours, getPendingReminders } from '../src/services/reminderUtils.js';
 import {
   encryptBackupObject,
@@ -37,16 +53,46 @@ test('isBlockedHost blocks loopback, private, link-local, CGNAT, and IPv6-mapped
     '::1',
     '[::1]',
     '::ffff:127.0.0.1',
+    '::ffff:7f00:1',
+    '[::ffff:a9fe:a9fe]',
     'fe80::1',
+    'fe90::1',
+    'febf::1',
     'fc00::1',
     'fd12::1',
+    'ff02::1',
+    '64:ff9b::127.0.0.1',
+    '64:ff9b::a9fe:a9fe',
+    'localhost.',
     '',
   ];
   for (const host of blocked) {
     assert.equal(isBlockedHost(host), true, `Expected ${host} to be blocked`);
   }
   assert.equal(isBlockedHost('calendar.google.com'), false);
+  assert.equal(isBlockedHost('fcalendar.example.com'), false);
+  assert.equal(isBlockedHost('fd.example.com'), false);
   assert.equal(isBlockedHost('93.184.216.34'), false);
+  assert.equal(validateTargetUrl('http://[::ffff:169.254.169.254]/latest/meta-data/'), null);
+});
+
+test('readResponseTextWithLimit enforces streaming byte cap on chunked bodies', async () => {
+  const encoder = new TextEncoder();
+  const makeStream = (chunks) =>
+    new ReadableStream({
+      start(controller) {
+        chunks.forEach((c) => controller.enqueue(encoder.encode(c)));
+        controller.close();
+      },
+    });
+
+  const okText = await readResponseTextWithLimit({ body: makeStream(['BEGIN:VCALENDAR\n', 'END:VCALENDAR']) }, 100);
+  assert.match(okText, /BEGIN:VCALENDAR/);
+
+  await assert.rejects(
+    () => readResponseTextWithLimit({ body: makeStream(['a'.repeat(40), 'b'.repeat(40)]) }, 50),
+    (err) => err?.statusCode === 413
+  );
 });
 
 test('validateTargetUrl enforces http/https and rejects credentials and private hosts', () => {
@@ -92,6 +138,73 @@ test('buildICSContent and parseICS round-trip events safely', () => {
   assert.equal(parsed[0].date, '2026-12-24');
   assert.equal(parsed[0].startTime, '09:30');
   assert.equal(parsed[0].endTime, '10:30');
+});
+
+test('parseICS converts UTC Z timestamps to local date and time', () => {
+  const utcIcs = [
+    'BEGIN:VCALENDAR',
+    'BEGIN:VEVENT',
+    'SUMMARY:UTC Sync',
+    'DTSTART:20260715T100000Z',
+    'DTEND:20260715T110000Z',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  const parsed = parseICS(utcIcs);
+  const expectedStart = new Date(Date.UTC(2026, 6, 15, 10, 0, 0));
+  const pad2 = (n) => String(n).padStart(2, '0');
+  assert.equal(parsed.length, 1);
+  assert.equal(
+    parsed[0].date,
+    `${expectedStart.getFullYear()}-${pad2(expectedStart.getMonth() + 1)}-${pad2(expectedStart.getDate())}`
+  );
+  assert.equal(
+    parsed[0].startTime,
+    `${pad2(expectedStart.getHours())}:${pad2(expectedStart.getMinutes())}`
+  );
+});
+
+test('storage CRUD returns new array references immutably for React memoization', () => {
+  const email = 'immutable-test@example.com';
+  deleteUserData(email);
+
+  createItem(email, 'events', { id: 'e1', title: 'First', date: '2026-12-29' });
+  const snap1 = getUserData(email);
+  updateItem(email, 'events', 'e1', { title: 'Updated' });
+  const snap2 = getUserData(email);
+  assert.notEqual(snap1.events, snap2.events);
+  assert.equal(snap1.events[0].title, 'First');
+  assert.equal(snap2.events[0].title, 'Updated');
+
+  upsertMoodEntry(email, { date: '2026-12-29', slot: 'morning', score: 4 });
+  const snap3 = getUserData(email);
+  upsertMoodEntry(email, { date: '2026-12-29', slot: 'evening', score: 5 });
+  const snap4 = getUserData(email);
+  assert.notEqual(snap3.moods, snap4.moods);
+  assert.equal(snap3.moods.length, 1);
+  assert.equal(snap4.moods.length, 2);
+
+  deleteUserData(email);
+});
+
+test('demo media placeholders pass isSafeImageDataUrl and survive backup import', () => {
+  const demo = generateDemoData('demo-media-test@example.com');
+  assert.ok(demo.media.length >= 2);
+  for (const item of demo.media) {
+    assert.equal(isSafeImageDataUrl(item.dataUrl), true);
+    assert.equal(isSafeImageDataUrl(item.thumbnailUrl), true);
+  }
+  const imported = importUserData('demo-media-test@example.com', demo);
+  assert.equal(imported.media.length, demo.media.length);
+  deleteUserData('demo-media-test@example.com');
+});
+
+test('getDaylightInfo computes realistic Stockholm summer solar times for ISO date strings', () => {
+  const info = getDaylightInfo('2026-06-21', 'stockholm');
+  assert.equal(info.city, 'Stockholm');
+  assert.match(info.sunrise, /^03:/);
+  assert.match(info.sunset, /^22:/);
+  assert.ok(info.daylightHours > 18 && info.daylightHours < 19.5);
 });
 
 // --- Storage safety ---

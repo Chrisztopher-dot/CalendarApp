@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Smile, Check, Sun, Sunset, Moon, Mic, MicOff } from 'lucide-react';
 import { upsertMoodEntry, deleteItem } from '../../services/storage';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { MOOD_LEVELS, ACTIVITY_TAGS } from '../../data/moodConstants.js';
-import { getLocalTodayStr } from '../../utils/formatters.js';
+import { getLocalTodayStr, translateOrFallback } from '../../utils/formatters.js';
 
 export default function MoodCheckInModal({ 
   isOpen, 
@@ -24,18 +24,48 @@ export default function MoodCheckInModal({
   const [note, setNote] = useState('');
   const [matchedMood, setMatchedMood] = useState(null);
   const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef(null);
 
   const SpeechRecognitionAPI =
     typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 
+  useEffect(() => {
+    if (!isOpen && recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {
+        // ignore abort errors
+      }
+      recognitionRef.current = null;
+      setIsListening(false);
+    }
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // ignore abort errors
+        }
+        recognitionRef.current = null;
+      }
+    };
+  }, [isOpen]);
+
   const handleVoiceNote = () => {
     if (!SpeechRecognitionAPI) return;
     if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore stop errors
+      }
+      recognitionRef.current = null;
       setIsListening(false);
       return;
     }
     try {
       const rec = new SpeechRecognitionAPI();
+      recognitionRef.current = rec;
       rec.lang = lang === 'sv' ? 'sv-SE' : 'en-US';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
@@ -46,10 +76,17 @@ export default function MoodCheckInModal({
           setNote((prev) => (prev ? `${prev} ${transcript}` : transcript));
         }
       };
-      rec.onerror = () => setIsListening(false);
-      rec.onend = () => setIsListening(false);
+      rec.onerror = () => {
+        recognitionRef.current = null;
+        setIsListening(false);
+      };
+      rec.onend = () => {
+        recognitionRef.current = null;
+        setIsListening(false);
+      };
       rec.start();
     } catch {
+      recognitionRef.current = null;
       setIsListening(false);
     }
   };
@@ -122,13 +159,15 @@ export default function MoodCheckInModal({
       note: note.trim()
     };
 
-    const targetId = existingMood?.id || matchedMood?.id || null;
+    const targetId =
+      matchedMood?.id ||
+      (existingMood && existingMood.date === date && existingMood.slot === slot ? existingMood.id : null);
     upsertMoodEntry(userEmail, payload, targetId);
     onClose();
   };
 
   const handleDelete = async () => {
-    const targetId = matchedMood?.id || existingMood?.id;
+    const targetId = matchedMood?.id || null;
     if (!targetId) return;
     const confirmed = await confirm({
       message: t('mood.deleteMoodConfirm'),
@@ -140,10 +179,12 @@ export default function MoodCheckInModal({
     }
   };
 
-  const activeMoodRecord = matchedMood || existingMood;
+  const activeMoodRecord = matchedMood;
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -189,16 +230,16 @@ export default function MoodCheckInModal({
                       key={s.id}
                       type="button"
                       onClick={() => setSlot(s.id)}
-                      className={`flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl border text-xs font-medium transition ${
+                      className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 sm:py-2.5 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-medium transition relative ${
                         isSelected
                           ? 'bg-slate-800 border-cyan-500 text-white ring-1 ring-cyan-500 shadow-md'
                           : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 flex-shrink-0 ${s.color}`} />
-                      <span className="truncate">{s.label}</span>
+                      <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 ${s.color}`} />
+                      <span className="leading-tight text-center">{s.label}</span>
                       {isSlotLogged && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0 sm:static absolute top-1.5 right-1.5" />
                       )}
                     </button>
                   );
@@ -225,24 +266,24 @@ export default function MoodCheckInModal({
               <label className="block text-xs font-semibold text-slate-300 mb-2 uppercase tracking-wider">
                 {t('mood.chooseScore')}
               </label>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                 {MOOD_LEVELS.map((m) => {
                   const isSelected = score === m.score;
-                  const label = t(`mood.scoreLevels.${m.score}.label`) || m.label;
+                  const label = translateOrFallback(t, `mood.scoreLevels.${m.score}.label`, m.label);
                   return (
                     <button
                       key={m.score}
                       type="button"
                       onClick={() => setScore(m.score)}
-                      className={`flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl border transition-all ${
+                      className={`flex flex-col items-center justify-center p-1.5 sm:p-3 rounded-xl border transition-all ${
                         isSelected
                           ? `bg-slate-800 ring-2 ring-cyan-400 shadow-lg scale-105 ${m.color}`
                           : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:bg-slate-800/40'
                       }`}
                     >
-                      <span className="text-2xl sm:text-4xl filter drop-shadow mb-1">{m.emoji}</span>
-                      <span className="text-[11px] sm:text-xs font-bold text-white truncate max-w-full">{label}</span>
-                      <span className="text-[10px] text-slate-400">{m.score}/5</span>
+                      <span className="text-xl sm:text-4xl filter drop-shadow mb-0.5 sm:mb-1">{m.emoji}</span>
+                      <span className="text-[9px] sm:text-xs font-bold text-white leading-tight text-center whitespace-nowrap">{label}</span>
+                      <span className="text-[9px] sm:text-[10px] text-slate-400">{m.score}/5</span>
                     </button>
                   );
                 })}
@@ -257,7 +298,7 @@ export default function MoodCheckInModal({
               <div className="flex flex-wrap gap-2">
                 {ACTIVITY_TAGS.map((act) => {
                   const isSelected = activities.includes(act.id);
-                  const actLabel = t(`mood.activities.${act.id}`) || act.label;
+                  const actLabel = translateOrFallback(t, `mood.activities.${act.id}`, act.label);
                   return (
                     <button
                       key={act.id}

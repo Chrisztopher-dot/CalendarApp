@@ -15,7 +15,8 @@ import InsightsExtras from './InsightsExtras';
 import { calculateHabitStreak } from '../habits/HabitsCard.jsx';
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { translateOrFallback } from '../../utils/formatters.js';
+import { isSealedCapsule, translateOrFallback } from '../../utils/formatters.js';
+import { expandEventsForRange } from '../../utils/recurrence.js';
 
 const SECTION_KEYS = [
   { id: 'Work', key: 'work', color: 'bg-blue-500', barBg: 'bg-blue-500/20 text-blue-300' },
@@ -126,7 +127,7 @@ export default function StatisticsView({
     ? Number((thisWeekAvg - prevWeekAvg).toFixed(2))
     : null;
 
-  // Mood by Life Area (correlate day's average mood with scheduled event sections)
+  // Mood by Life Area (correlate day's average mood with scheduled event sections, including recurring events)
   const dayMoodMap = {};
   moods.forEach((m) => {
     if (!m.date) return;
@@ -134,8 +135,13 @@ export default function StatisticsView({
     dayMoodMap[m.date].total += Number(m.score) || 0;
     dayMoodMap[m.date].count += 1;
   });
+  const moodDates = Object.keys(dayMoodMap).sort();
+  const expandedMoodEvents =
+    moodDates.length > 0
+      ? expandEventsForRange(events, moodDates[0], moodDates[moodDates.length - 1])
+      : [];
   const sectionMoodMap = {};
-  events.forEach((ev) => {
+  expandedMoodEvents.forEach((ev) => {
     if (!ev.date || !dayMoodMap[ev.date]) return;
     const secId = resolveSectionId(ev.section);
     const dayAvg = dayMoodMap[ev.date].total / dayMoodMap[ev.date].count;
@@ -143,6 +149,7 @@ export default function StatisticsView({
     sectionMoodMap[secId].total += dayAvg;
     sectionMoodMap[secId].count += 1;
   });
+  const visibleNotes = notes.filter((n) => !isSealedCapsule(n));
   const moodBySection = SECTION_KEYS.map((s) => {
     const b = sectionMoodMap[s.id];
     return {
@@ -196,9 +203,9 @@ export default function StatisticsView({
               <Sparkles className="w-4 h-4" />
               <span>{t('stats.savedMemories')}</span>
             </div>
-            <div className="text-2xl font-bold text-white">{notes.length + media.length}</div>
+            <div className="text-2xl font-bold text-white">{visibleNotes.length + media.length}</div>
             <div className="text-xs text-slate-500 mt-1">
-              {notes.length} {t('backup.notes').toLowerCase()} • {media.length} {t('backup.photos').toLowerCase()}
+              {visibleNotes.length} {t('backup.notes').toLowerCase()} • {media.length} {t('backup.photos').toLowerCase()}
             </div>
           </div>
         </div>

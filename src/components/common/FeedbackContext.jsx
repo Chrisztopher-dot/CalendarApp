@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
@@ -83,8 +83,10 @@ export function FeedbackProvider({ children }) {
   const defaultConfirmLabel =
     confirmState?.variant === 'primary' ? t('calendar.save') : t('calendar.delete');
 
+  const contextValue = useMemo(() => ({ confirm, toast }), [confirm, toast]);
+
   return (
-    <FeedbackContext.Provider value={{ confirm, toast }}>
+    <FeedbackContext.Provider value={contextValue}>
       {children}
 
       {/* In-app Confirm Dialog */}

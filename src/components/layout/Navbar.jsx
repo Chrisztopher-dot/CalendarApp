@@ -205,6 +205,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={toggleLanguage}
+              aria-label={lang === 'sv' ? 'Switch to English' : 'Växla till svenska'}
               className="px-2 py-1 rounded bg-slate-800 text-xs font-bold text-slate-200"
             >
               {lang === 'sv' ? '🇸🇪' : '🇺🇸'}
@@ -221,7 +222,7 @@ export default function Navbar({
         </div>
 
         {/* Second Row (md+): Clean Navigation Tab Bar */}
-        <nav className="hidden md:flex items-center space-x-1 py-1.5 border-t border-slate-800/60 overflow-x-auto">
+        <nav className="hidden md:flex flex-wrap items-center gap-1 py-1.5 border-t border-slate-800/60">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -230,7 +231,7 @@ export default function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                   isActive
                     ? 'bg-cyan-500/15 text-cyan-400 shadow-sm'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'

@@ -46,6 +46,8 @@ export default function MediaViewerModal({ mediaItem, onClose, userEmail }) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md"
       onClick={onClose}
     >

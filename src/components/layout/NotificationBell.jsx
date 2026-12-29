@@ -91,6 +91,9 @@ export default function NotificationBell({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={count > 0 ? `${count} ${t('notifications.pendingCount')}` : t('notifications.title')}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
         title={count > 0 ? `${count} ${t('notifications.pendingCount')}` : t('notifications.title')}
         className={`relative p-2 rounded-lg transition-all duration-200 ${
           isOpen
@@ -112,7 +115,7 @@ export default function NotificationBell({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-fade-in">
           {/* Header */}
           <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
             <div className="flex items-center space-x-2">
@@ -128,7 +131,9 @@ export default function NotificationBell({
               )}
             </div>
             <button
+              type="button"
               onClick={() => setIsOpen(false)}
+              aria-label={t('backup.close')}
               className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
             >
               <X className="w-4 h-4" />

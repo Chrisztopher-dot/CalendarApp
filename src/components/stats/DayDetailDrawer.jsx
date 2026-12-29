@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
-import { capitalizeFirst, getPeriodLabel, getSectionLabel, isSealedCapsule } from '../../utils/formatters.js';
+import { capitalizeFirst, getPeriodLabel, getSectionLabel, isSealedCapsule, translateOrFallback } from '../../utils/formatters.js';
 import { expandEventsForRange } from '../../utils/recurrence.js';
 import MarkdownContent from '../common/MarkdownContent.jsx';
 
@@ -68,6 +68,8 @@ export default function DayDetailDrawer({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 overflow-hidden bg-slate-950/70 backdrop-blur-sm flex justify-end"
       onClick={onClose}
     >
@@ -138,7 +140,7 @@ export default function DayDetailDrawer({
                           <span className="text-xl">{moodInfo?.emoji}</span>
                           <div>
                             <span className="text-xs font-bold text-white uppercase">{t(`mood.${m.slot}`)}: </span>
-                            <span className="text-xs text-slate-300">{t(`mood.scoreLevels.${m.score}.label`) || moodInfo?.label} ({m.score}/5)</span>
+                            <span className="text-xs text-slate-300">{translateOrFallback(t, `mood.scoreLevels.${m.score}.label`, moodInfo?.label || '')} ({m.score}/5)</span>
                           </div>
                         </div>
                       </div>
@@ -147,7 +149,7 @@ export default function DayDetailDrawer({
                         <div className="flex flex-wrap gap-1 mt-2">
                           {m.activities.map(actId => (
                             <span key={actId} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                              #{t(`mood.activities.${actId}`) || actId}
+                              #{translateOrFallback(t, `mood.activities.${actId}`, actId)}
                             </span>
                           ))}
                         </div>

@@ -270,17 +270,17 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
     }
   ];
 
-  // Sample Media items (using crisp SVG data URLs so no external network dependency is needed)
-  const sampleSvgPlaceholder1 = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%230284c7"/><stop offset="100%" stop-color="%230f172a"/></linearGradient></defs><rect width="600" height="400" fill="url(%23g1)"/><circle cx="300" cy="180" r="70" fill="%2338bdf8" opacity="0.8"/><path d="M0 320 Q 150 250, 300 320 T 600 320 L 600 400 L 0 400 Z" fill="%230369a1" opacity="0.9"/><text x="50%" y="375" text-anchor="middle" fill="%23f8fafc" font-family="sans-serif" font-size="18" font-weight="bold">Archipelago Sunset Kayak</text></svg>`;
-  
-  const sampleSvgPlaceholder2 = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="%2310b981"/><stop offset="100%" stop-color="%23064e3b"/></linearGradient></defs><rect width="600" height="400" fill="url(%23g2)"/><polygon points="120,340 180,200 240,340" fill="%2334d399" opacity="0.8"/><polygon points="200,350 280,180 360,350" fill="%23059669" opacity="0.9"/><polygon points="320,340 400,160 480,340" fill="%2310b981" opacity="0.7"/><text x="50%" y="380" text-anchor="middle" fill="%23f8fafc" font-family="sans-serif" font-size="18" font-weight="bold">Forest Trail Run</text></svg>`;
+  // Sample Media items (compact base64 PNG data URLs — safe for isSafeImageDataUrl, download & backup round-trip)
+  const samplePngPlaceholder1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAABrklEQVR42u3QWSuEARTG8afc2/dtMOPDuSciIiIiIkRki4iI7NvY97HvPoobF+NGpjOv99U5Q0/9rs95+iO+dJEESChbIgESypdJgMSKFRIgsXKVBEiqWiMBkqrXSIDkmnUSILl2gwRIqdskAVLqt0iA1IZtEiCtMUgCpDXtkADpzbskQHrLHgmQ0bofC96Dge9iYRgy2vZtRUzzJZPpPGS2HxiKWifMcCEyOw6tOKzz2choJLI6j0z8qE6YyU5kdR3rc1Hns5H6VGR3n+hzHUh/KnJ6TpW5rhOmvBY5vWfKvAbSXYvcvnNlHgMpr0Vu/4Uyr4F01yJvIKTMYyDltcgbDCnzGkh3LfKHLpV5DKS8FvnDV/rc11GfCt/otT7XgfSnwjd2Y8JNHYudKBi/tfKjOlYjUThxZ8hhHcOFKJy8txW9juk8FE09xIKIaWJhGIqmH0kA/8wTCeCffSIBAnPPJEBg/sWjuJIRJ7w/MvmI4oVXdxyu/O5vfcSXQ4tvUbleGWG3g3fmH/GL7/8lBmIgBmIgBmIgBmIgBiIGYiAGYiAGYiAGYiBiIAb6NR840BycOeY78wAAAABJRU5ErkJggg==';
+
+  const samplePngPlaceholder2 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAACHElEQVR42u3Q2U4UQRgF4HOj14obbrjhhhu4cOM7+B4+BtvIMCyjw0wiyiaooIIKKvh2dlKk01ZXn6puO1F7TvLdTCfnzF8HR36OCIGj+yNCoGd/VAj07I0KgWN7Y0Lg+I8xIXDi+7gQGsg30Mlv40Lg1O6EEOjdnRACvTs1IXB6pyYEznytCYGzX54JoYF8A537PCkEzm9PCoG+7boQ6NuqC4ELW3UhcPHTlBC49HFKiGighhC4/KEhBK5sNoRA/+a0EOjfmBYCVzdmhMC19zNC4Pq7WSE0kG+gG29nhcDN9TkhMLA+JwQG1ppC4NZaUwjcftOMHeo8Tf4srEo9uLP63IhajPhLMRXrgdXyhzdVrwd3V15YLUb0Pa9K9uDesrso+p5XJXvgbDEGl1vhqtrjHujwk8cHXUutEFbKcVN2NkpZPextrlTWPaW8C84Ww/wcWmpxzlSaMxunhgLWiXuSqax7ynqXf6D7i/Nc4EDObJyKe7ysVNY9Zb0LWS3Jrgev57OQVJqVDUzxC533eFPh7wJp+b2rneZNuTY6yOZK8QutewJTge8KHSjy8FU7KTCVZuIlDmTdk2sg77vAW5JdjxbaSYGptChbIMX/K74nVyrkXfC2JLuGFzpGrlT4xX8rRd6FvH8//LLzLz+1cCrrXQhpcV7QJSkEtlhd3ZPSQKUOZLryRv7rFAp0dRUNpIE0kAbSQBpIA1XWL46nKBDfymUaAAAAAElFTkSuQmCC';
 
   const media = [
     {
       id: 'media-1',
       title: 'Archipelago Sunset Kayak',
-      dataUrl: sampleSvgPlaceholder1,
-      thumbnailUrl: sampleSvgPlaceholder1,
+      dataUrl: samplePngPlaceholder1,
+      thumbnailUrl: samplePngPlaceholder1,
       date: offsetDate(today, -3),
       createdAt: offsetDate(today, -3),
       section: 'Activities',
@@ -289,8 +289,8 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
     {
       id: 'media-2',
       title: 'Morning Forest Trail',
-      dataUrl: sampleSvgPlaceholder2,
-      thumbnailUrl: sampleSvgPlaceholder2,
+      dataUrl: samplePngPlaceholder2,
+      thumbnailUrl: samplePngPlaceholder2,
       date: offsetDate(today, -7),
       createdAt: offsetDate(today, -7),
       section: 'Health',

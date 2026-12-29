@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { translations } from './translations.js';
 import { sv } from 'date-fns/locale/sv';
 import { enUS } from 'date-fns/locale/en-US';
@@ -18,13 +18,13 @@ export function LanguageProvider({ children }) {
     }
   }, [lang]);
 
-  const setLang = (newLang) => {
+  const setLang = useCallback((newLang) => {
     setLangState(newLang);
     localStorage.setItem('lifeatlas_lang', newLang);
-  };
+  }, []);
 
   // Helper to retrieve nested keys like 'nav.calendar'
-  const t = (path) => {
+  const t = useCallback((path) => {
     const keys = path.split('.');
     let current = translations[lang] || translations.sv;
     for (const key of keys) {
@@ -40,12 +40,16 @@ export function LanguageProvider({ children }) {
       }
     }
     return current;
-  };
+  }, [lang]);
 
   const dateLocale = lang === 'en' ? enUS : sv;
+  const contextValue = useMemo(
+    () => ({ lang, setLang, t, dateLocale }),
+    [lang, setLang, t, dateLocale]
+  );
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t, dateLocale }}>
+    <LanguageContext.Provider value={contextValue}>
       {children}
     </LanguageContext.Provider>
   );

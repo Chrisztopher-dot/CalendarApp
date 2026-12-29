@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Play, Pause, RotateCcw, Timer } from 'lucide-react';
 import { createItem } from '../../services/storage.js';
 import { getLocalTodayStr } from '../../utils/formatters.js';
@@ -14,17 +14,25 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
   const [mode, setMode] = useState('focus'); // 'focus' | 'break'
   const [secondsLeft, setSecondsLeft] = useState(WORK_SECONDS);
   const [running, setRunning] = useState(false);
+  const endTimestampRef = useRef(null);
 
   const handleSessionComplete = useCallback(() => {
     setRunning(false);
+    endTimestampRef.current = null;
     if (mode === 'focus' && userEmail) {
       const now = new Date();
+      const todayStr = getLocalTodayStr(now);
       const end = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const startDate = new Date(now.getTime() - WORK_SECONDS * 1000);
-      const start = `${String(startDate.getHours()).padStart(2, '0')}:${String(startDate.getMinutes()).padStart(2, '0')}`;
+      const startDateStr = getLocalTodayStr(startDate);
+      // Avoid endTime < startTime when a focus session spans midnight
+      const start =
+        startDateStr !== todayStr
+          ? '00:00'
+          : `${String(startDate.getHours()).padStart(2, '0')}:${String(startDate.getMinutes()).padStart(2, '0')}`;
       createItem(userEmail, 'events', {
         title: goalTitle ? `⏱️ ${goalTitle} (25m)` : '⏱️ Focus Session (25m)',
-        date: getLocalTodayStr(),
+        date: todayStr,
         startTime: start,
         endTime: end,
         section,
@@ -44,6 +52,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
   useEffect(() => {
     if (!isOpen) return;
     setRunning(false);
+    endTimestampRef.current = null;
     setMode('focus');
     setSecondsLeft(WORK_SECONDS);
   }, [isOpen, goalTitle]);
@@ -57,13 +66,22 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  // Wall-clock driven countdown prevents drift when browser tabs throttle timers
   useEffect(() => {
-    if (!running || !isOpen) return;
-    const id = window.setInterval(() => {
-      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
+    if (!running || !isOpen) {
+      endTimestampRef.current = null;
+      return undefined;
+    }
+    if (!endTimestampRef.current) {
+      endTimestampRef.current = Date.now() + secondsLeft * 1000;
+    }
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((endTimestampRef.current - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+    };
+    const id = window.setInterval(tick, 500);
     return () => window.clearInterval(id);
-  }, [running, isOpen]);
+  }, [running, isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (running && isOpen && secondsLeft === 0) {
@@ -78,12 +96,15 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
 
   const switchMode = (nextMode) => {
     setRunning(false);
+    endTimestampRef.current = null;
     setMode(nextMode);
     setSecondsLeft(nextMode === 'focus' ? WORK_SECONDS : BREAK_SECONDS);
   };
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
       onClick={onClose}
     >

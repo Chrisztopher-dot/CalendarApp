@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 
 const ThemeContext = createContext();
 const STORAGE_KEY = 'lifeatlas_theme';
@@ -42,18 +42,23 @@ export function ThemeProvider({ children }) {
     }
   }, [theme, season]);
 
-  const setTheme = (next) => {
+  const setTheme = useCallback((next) => {
     if (next === 'light' || next === 'dark') {
       setThemeState(next);
     }
-  };
+  }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({ theme, setTheme, toggleTheme, isLight: theme === 'light', season }),
+    [theme, setTheme, toggleTheme, season]
+  );
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, isLight: theme === 'light', season }}>
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

@@ -87,11 +87,13 @@ export default function WeekView({
                     {format(day, 'EEEE', { locale: dateLocale })}
                   </span>
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       onAddEvent(dateStr);
                     }}
                     title={t('calendar.addEvent')}
+                    aria-label={t('calendar.addEvent')}
                     className="p-1 text-slate-500 hover:text-white rounded hover:bg-slate-800"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -151,16 +153,21 @@ export default function WeekView({
                 ) : (
                   dayEvents.map((event) => {
                     const style = SECTION_STYLES[event.section] || 'bg-slate-800 text-slate-300 border-slate-700';
+                    const isRecurring = Boolean(event.isRecurringInstance || (event.recurrence && event.recurrence !== 'none'));
+                    const isDraggable = Boolean(onMoveEvent) && !isRecurring;
                     return (
                       <div
                         key={event.id}
-                        draggable={Boolean(onMoveEvent)}
+                        draggable={isDraggable}
                         onDragStart={(e) => {
+                          if (!isDraggable) return;
                           e.stopPropagation();
                           e.dataTransfer.setData('text/plain', event.originalEvent?.id || event.id);
                         }}
                         onClick={() => onSelectEvent(event)}
-                        className={`p-2.5 rounded-xl border text-xs cursor-grab active:cursor-grabbing hover:shadow-lg transition ${style}`}
+                        className={`p-2.5 rounded-xl border text-xs hover:shadow-lg transition ${
+                          isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                        } ${style}`}
                       >
                         <div className="flex items-center justify-between text-[10px] opacity-80 mb-1">
                           <span className="flex items-center space-x-1">

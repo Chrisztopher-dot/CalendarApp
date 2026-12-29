@@ -202,42 +202,58 @@ html.light .bg-slate-950\/30 {
 }
 
 html.light .fixed.inset-0.bg-slate-950\/70,
+html.light .fixed.inset-0.bg-slate-950\/75,
+html.light .fixed.inset-0.bg-slate-950\/80,
 html.light .fixed.inset-0.bg-slate-950\/90 {
-  background-color: rgba(15, 23, 42, 0.35);
+  background-color: rgba(15, 23, 42, 0.38);
 }
 
 html.light .bg-slate-900,
 html.light .bg-slate-900\/95,
+html.light .bg-slate-900\/92,
 html.light .bg-slate-900\/90,
 html.light .bg-slate-900\/80,
 html.light .bg-slate-900\/70,
 html.light .bg-slate-900\/60,
-html.light .bg-slate-900\/50 {
+html.light .bg-slate-900\/50,
+html.light .bg-slate-900\/40 {
   background-color: #ffffff;
 }
 
 html.light .bg-slate-800,
+html.light .bg-slate-800\/90,
 html.light .bg-slate-800\/80,
 html.light .bg-slate-800\/70,
 html.light .bg-slate-800\/60,
 html.light .bg-slate-800\/50,
-html.light .bg-slate-800\/40 {
+html.light .bg-slate-800\/40,
+html.light .bg-slate-800\/30 {
   background-color: #ebe9e2;
 }
 
 html.light .hover\:bg-slate-800:hover,
 html.light .hover\:bg-slate-800\/80:hover,
+html.light .hover\:bg-slate-800\/70:hover,
 html.light .hover\:bg-slate-800\/60:hover,
 html.light .hover\:bg-slate-800\/40:hover,
+html.light .hover\:bg-slate-800\/30:hover,
 html.light .hover\:bg-slate-700:hover {
   background-color: #e4e1d8;
 }
 
+/* Dashboard Hero Banner in Warm Paper Light Mode */
+html.light .dashboard-hero {
+  background-image: linear-gradient(135deg, #ffffff 0%, #f0f9ff 58%, #ecfeff 100%);
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
 /* Borders & Dividers */
-html.light .border-slate-800,
-html.light .border-slate-800\/80,
-html.light .border-slate-800\/70,
-html.light .border-slate-800\/60,
+html.light .border-slate-800:not(:focus),
+html.light .border-slate-800\/90:not(:focus),
+html.light .border-slate-800\/80:not(:focus),
+html.light .border-slate-800\/70:not(:focus),
+html.light .border-slate-800\/60:not(:focus),
 html.light .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
 html.light .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
 html.light .divide-slate-800 > :not(:last-child),
@@ -246,7 +262,10 @@ html.light .divide-slate-800\/60 > :not(:last-child) {
   border-color: #e2dfd7;
 }
 
-html.light .border-slate-700,
+html.light .border-slate-700:not(:focus),
+html.light .border-slate-700\/70:not(:focus),
+html.light .border-slate-700\/60:not(:focus),
+html.light .border-slate-700\/50:not(:focus),
 html.light .hover\:border-slate-700:hover {
   border-color: #cbd5e1;
 }
@@ -256,18 +275,28 @@ html.light .text-white {
   color: #0f172a;
 }
 
+html.light .bg-gradient-to-tr.text-white,
 html.light .bg-gradient-to-tr .text-white,
-html.light .bg-gradient-to-r .text-white,
+html.light .bg-gradient-to-tr svg.text-white,
+html.light .bg-gradient-to-r:not(.dashboard-hero).text-white,
+html.light .bg-gradient-to-r:not(.dashboard-hero) .text-white,
+html.light .bg-cyan-500.text-white,
 html.light .bg-cyan-600.text-white,
 html.light .bg-blue-600.text-white,
 html.light .bg-emerald-600.text-white,
 html.light .bg-amber-600.text-white,
 html.light .bg-red-600.text-white,
+html.light .bg-rose-500.text-white,
+html.light .bg-rose-600.text-white,
+html.light .bg-rose-600\/90.text-white,
+html.light .bg-purple-600.text-white,
+html.light .bg-pink-600.text-white,
 html.light button.bg-cyan-600,
 html.light button.bg-blue-600,
 html.light button.bg-emerald-600,
-html.light .bg-gradient-to-r.text-white,
-html.light .bg-gradient-to-tr svg.text-white {
+html.light button.bg-rose-600,
+html.light button.bg-pink-600,
+html.light button.bg-purple-600 {
   color: #ffffff;
 }
 
@@ -281,7 +310,7 @@ html.light .text-slate-300 {
 }
 
 html.light .text-slate-400 {
-  color: #64748b;
+  color: #475569;
 }
 
 html.light .text-slate-500 {
@@ -289,7 +318,7 @@ html.light .text-slate-500 {
 }
 
 html.light .text-slate-600 {
-  color: #94a3b8;
+  color: #64748b;
 }
 
 html.light .hover\:text-white:hover,
@@ -304,7 +333,8 @@ html.light .from-white.via-slate-200.to-cyan-400 {
 
 /* Accent tints for readability on light backgrounds */
 html.light .text-cyan-400,
-html.light .text-cyan-300 {
+html.light .text-cyan-300,
+html.light .text-cyan-200 {
   color: #0e7490;
 }
 
@@ -314,13 +344,25 @@ html.light .text-blue-300 {
 }
 
 html.light .text-emerald-400,
-html.light .text-emerald-300 {
+html.light .text-emerald-300,
+html.light .text-emerald-200 {
   color: #047857;
 }
 
 html.light .text-amber-400,
-html.light .text-amber-300 {
+html.light .text-amber-300,
+html.light .text-amber-200 {
   color: #b45309;
+}
+
+html.light .text-orange-400,
+html.light .text-orange-300 {
+  color: #c2410c;
+}
+
+html.light .text-indigo-400,
+html.light .text-indigo-300 {
+  color: #4338ca;
 }
 
 html.light .text-purple-400,
@@ -334,18 +376,29 @@ html.light .text-pink-300 {
 }
 
 html.light .text-red-400,
-html.light .text-red-300 {
+html.light .text-red-300,
+html.light .text-rose-400,
+html.light .text-rose-300,
+html.light .text-rose-200 {
   color: #b91c1c;
 }
 
-/* Dark tinted status/badge backgrounds */
-html.light .bg-red-950\/60,
+/* Dark tinted status/badge backgrounds -> crisp pastel surfaces in Light Mode */
+html.light .bg-red-950,
 html.light .bg-red-950\/50,
-html.light .bg-red-950\/80 {
+html.light .bg-red-950\/60,
+html.light .bg-red-950\/80,
+html.light .bg-rose-950,
+html.light .bg-rose-950\/60,
+html.light .bg-rose-950\/70,
+html.light .bg-rose-950\/80,
+html.light .bg-rose-950\/90 {
   background-color: #fee2e2;
   border-color: #fca5a5;
 }
 
+html.light .bg-amber-950,
+html.light .bg-amber-950\/20,
 html.light .bg-amber-950\/40,
 html.light .bg-amber-950\/50,
 html.light .bg-amber-950\/60 {
@@ -353,33 +406,65 @@ html.light .bg-amber-950\/60 {
   border-color: #fcd34d;
 }
 
+html.light .bg-cyan-950,
+html.light .bg-cyan-950\/10,
 html.light .bg-cyan-950\/30,
-html.light .bg-cyan-950\/40 {
+html.light .bg-cyan-950\/40,
+html.light .bg-cyan-950\/60,
+html.light .bg-cyan-950\/70,
+html.light .bg-cyan-950\/80 {
   background-color: #ecfeff;
+  border-color: #a5f3fc;
 }
 
-html.light .bg-blue-950\/40 {
+html.light .bg-blue-950,
+html.light .bg-blue-950\/40,
+html.light .bg-blue-950\/60 {
   background-color: #dbeafe;
+  border-color: #93c5fd;
 }
 
-html.light .bg-emerald-950\/40 {
+html.light .bg-emerald-950,
+html.light .bg-emerald-950\/40,
+html.light .bg-emerald-950\/60,
+html.light .bg-emerald-950\/80,
+html.light .bg-emerald-950\/90 {
   background-color: #d1fae5;
+  border-color: #6ee7b7;
 }
 
-html.light .bg-purple-950\/40 {
+html.light .bg-purple-950,
+html.light .bg-purple-950\/40,
+html.light .bg-purple-950\/60 {
   background-color: #ede9fe;
+  border-color: #c4b5fd;
 }
 
-html.light .bg-pink-950\/40 {
+html.light .bg-pink-950,
+html.light .bg-pink-950\/40,
+html.light .bg-pink-950\/60 {
   background-color: #fce7f3;
+  border-color: #f9a8d4;
 }
 
-/* Inputs */
-html.light input,
-html.light textarea,
-html.light select {
+html.light .bg-indigo-950,
+html.light .bg-indigo-950\/40,
+html.light .bg-indigo-950\/60 {
+  background-color: #e0e7ff;
+  border-color: #a5b4fc;
+}
+
+/* Inputs (preserve transparent search inputs and Tailwind focus border rings) */
+html.light input:not(.bg-transparent):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.light textarea:not(.bg-transparent),
+html.light select:not(.bg-transparent) {
   background-color: #faf9f6;
   color: #0f172a;
+}
+
+html.light input:not(.border-none):not(:focus):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.light textarea:not(.border-none):not(:focus),
+html.light select:not(.border-none):not(:focus) {
   border-color: #d6d3cb;
 }
 
@@ -389,8 +474,9 @@ html.light textarea::placeholder {
 }
 
 /* Softer shadows on light theme */
-html.light .shadow-xl {
-  box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+html.light .shadow-xl,
+html.light .shadow-2xl {
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 /* ============================================================================

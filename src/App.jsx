@@ -36,6 +36,7 @@ const CommandPalette = lazy(() => import('./components/common/CommandPalette'));
 const EventModal = lazy(() => import('./components/calendar/EventModal'));
 const GoalModal = lazy(() => import('./components/goals/GoalModal'));
 const NoteModal = lazy(() => import('./components/notes/NoteModal'));
+const FocusTimerModal = lazy(() => import('./components/common/FocusTimerModal'));
 
 function ViewSkeleton() {
   return (
@@ -69,20 +70,45 @@ export default function App() {
   const [isQuickEventOpen, setIsQuickEventOpen] = useState(false);
   const [isQuickGoalOpen, setIsQuickGoalOpen] = useState(false);
   const [isQuickNoteOpen, setIsQuickNoteOpen] = useState(false);
+  const [isQuickFocusOpen, setIsQuickFocusOpen] = useState(false);
+
+  // Global Quick Mood Check-in Modal
+  const [isQuickMoodOpen, setIsQuickMoodOpen] = useState(false);
+  const [quickMoodDate, setQuickMoodDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [quickMoodSlot, setQuickMoodSlot] = useState('morning');
+
+  const hasAnyGlobalModalOpen =
+    isBackupOpen ||
+    isAccountOpen ||
+    isCommandOpen ||
+    isQuickEventOpen ||
+    isQuickGoalOpen ||
+    isQuickNoteOpen ||
+    isQuickFocusOpen ||
+    isQuickMoodOpen;
 
   // Global Cmd/Ctrl + K shortcut for Command Palette + 'M' for quick mood check-in
   useEffect(() => {
     const handleGlobalKeyDown = (e) => {
+      if (!currentUser?.email) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsCommandOpen((prev) => !prev);
         return;
       }
       const tag = (e.target?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+      if (
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        e.target?.isContentEditable ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      ) {
         return;
       }
-      if (e.key.toLowerCase() === 'm' && currentUser?.email) {
+      if (e.key.toLowerCase() === 'm' && !hasAnyGlobalModalOpen && !document.querySelector('[role="dialog"]')) {
         e.preventDefault();
         const targetDate = format(new Date(), 'yyyy-MM-dd');
         setQuickMoodDate(targetDate);
@@ -92,7 +118,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [currentUser?.email, userData?.moods]);
+  }, [currentUser?.email, userData?.moods, hasAnyGlobalModalOpen]);
 
   const setActiveTab = (tab) => {
     if (!VALID_TABS.has(tab)) return;
@@ -101,11 +127,6 @@ export default function App() {
       window.history.pushState(null, '', `#${tab}`);
     }
   };
-
-  // Global Quick Mood Check-in Modal
-  const [isQuickMoodOpen, setIsQuickMoodOpen] = useState(false);
-  const [quickMoodDate, setQuickMoodDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [quickMoodSlot, setQuickMoodSlot] = useState('morning');
 
   // Load / Reload user data
   const loadData = useCallback(() => {
@@ -118,12 +139,13 @@ export default function App() {
   }, [currentUser?.email, currentUser?.isDemo, currentUser?.name]);
 
   useEffect(() => {
+    let cancelled = false;
     loadData();
 
     // Hydrate / migrate user data from IndexedDB for large-capacity storage
     if (currentUser?.email) {
       hydrateUserData(currentUser.email).then((hydrated) => {
-        if (hydrated) setUserData(hydrated);
+        if (!cancelled && hydrated) setUserData(hydrated);
       }).catch(() => {});
     }
 
@@ -152,9 +174,12 @@ export default function App() {
     const unsubscribeBroadcast = subscribeCrossTabDataSync((email) => {
       if (currentUser?.email && email === currentUser.email) {
         hydrateUserData(email).then((hydrated) => {
+          if (cancelled) return;
           if (hydrated) setUserData(hydrated);
           else loadData();
-        }).catch(() => loadData());
+        }).catch(() => {
+          if (!cancelled) loadData();
+        });
       }
     });
 
@@ -171,6 +196,7 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
 
     return () => {
+      cancelled = true;
       unsubscribeBroadcast();
       window.removeEventListener('organizerAuthChanged', handleAuthChange);
       window.removeEventListener('organizerDataChanged', handleDataChange);
@@ -393,6 +419,15 @@ export default function App() {
             onOpenQuickEvent={() => setIsQuickEventOpen(true)}
             onOpenQuickGoal={() => setIsQuickGoalOpen(true)}
             onOpenQuickNote={() => setIsQuickNoteOpen(true)}
+            onOpenFocusTimer={() => setIsQuickFocusOpen(true)}
+          />
+        )}
+
+        {isQuickFocusOpen && (
+          <FocusTimerModal
+            isOpen={isQuickFocusOpen}
+            onClose={() => setIsQuickFocusOpen(false)}
+            userEmail={currentUser.email}
           />
         )}
 
