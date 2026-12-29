@@ -127,7 +127,7 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500">{summary.moodCount} check-ins</div>
+                  <div className="text-[11px] text-slate-500">{summary.moodCount} {t('ritualExtra.mdCheckins')}</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">

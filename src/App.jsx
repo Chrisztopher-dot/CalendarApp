@@ -286,7 +286,7 @@ export default function App() {
       />
 
       {/* Right Content Shell */}
-      <div className="relative z-10 flex-1 flex flex-col min-w-0 min-h-screen">
+      <div className="relative flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Subheader: Compact Context Bar on non-Today views */}
         {activeTab !== 'today' && (
           <div className="bg-slate-900/50 border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2">
@@ -322,7 +322,7 @@ export default function App() {
         {/* Main Content Body */}
         <main
           key={activeTab}
-          className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-8 animate-view-enter"
+          className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-36 md:pb-8 animate-view-enter"
         >
           <Suspense fallback={<ViewSkeleton />}>
             {activeTab === 'today' && (
@@ -406,7 +406,7 @@ export default function App() {
       <MobileBottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {/* Floating Quick Capture (+) & Loom Assistant Corner Controls */}
-      <div className="fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-30 flex items-center gap-2">
+      <div className="fixed bottom-[4.75rem] md:bottom-5 right-3.5 md:right-5 z-30 flex items-center gap-2">
         <button
           type="button"
           onClick={() => setIsQuickCaptureOpen(true)}
@@ -421,10 +421,10 @@ export default function App() {
           onClick={() => setIsAssistantOpen(true)}
           aria-label={t('assistant.trigger')}
           title={`${t('assistant.title')} (G → A / Cmd+K)`}
-          className="loom-glass inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full text-xs font-semibold text-sky-300 hover:text-white shadow-xl hover:scale-[1.03] active:scale-95 transition"
+          className="loom-glass hidden md:inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full text-xs font-semibold text-sky-300 hover:text-white shadow-xl hover:scale-[1.03] active:scale-95 transition"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{t('assistant.trigger')}</span>
+          <span>{t('assistant.trigger')}</span>
         </button>
       </div>
 

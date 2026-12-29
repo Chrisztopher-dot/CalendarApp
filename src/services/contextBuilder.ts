@@ -370,9 +370,9 @@ export function buildAssistantContext(
 
   if (resolved.includeJournal) {
     const rawNotes = Array.isArray(userData?.notes) ? userData.notes : [];
-    // Strictly exclude sealed future-self time capsules so private locked letters never leak
+    // Strictly exclude archived notes & sealed future-self time capsules so private locked letters never leak
     const readable = rawNotes
-      .filter((n: any) => !n?.unlockDate || String(n.unlockDate) <= todayStr)
+      .filter((n: any) => !n?.archived && (!n?.unlockDate || String(n.unlockDate) <= todayStr))
       .slice()
       .sort((a: any, b: any) => String(b.date || '').localeCompare(String(a.date || '')));
 

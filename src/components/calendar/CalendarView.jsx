@@ -178,9 +178,9 @@ export default function CalendarView({
     <>
       <div className="space-y-4">
         {/* Calendar Header Bar */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col lg:flex-row lg:flex-wrap items-start lg:items-center justify-between gap-3">
           {/* Navigation & Title */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center gap-3 min-w-0 flex-wrap sm:flex-nowrap">
             <div className="flex items-center space-x-1 bg-slate-950 border border-slate-800 rounded-xl p-1">
               <button
                 type="button"
@@ -215,9 +215,9 @@ export default function CalendarView({
           </div>
 
         {/* View Switchers & Action Button */}
-        <div className="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
           {/* View Mode Buttons */}
-          <div className="inline-flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs font-medium">
+          <div className="inline-flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs font-medium flex-shrink-0">
             <button
               type="button"
               onClick={() => switchView('month')}
@@ -252,7 +252,7 @@ export default function CalendarView({
             type="button"
             onClick={() => setIsSyncModalOpen(true)}
             title={t('calendarSync.title')}
-            className="flex items-center space-x-1.5 px-3 py-2 bg-slate-950 border border-slate-800 hover:border-cyan-500/40 text-slate-300 hover:text-cyan-400 text-xs font-medium rounded-xl transition"
+            className="flex items-center space-x-1.5 px-3 py-2 bg-slate-950 border border-slate-800 hover:border-cyan-500/40 text-slate-300 hover:text-cyan-400 text-xs font-medium rounded-xl transition flex-shrink-0"
           >
             <Link2 className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('calendarSync.syncBtn')}</span>
@@ -260,8 +260,9 @@ export default function CalendarView({
 
           {/* New Event Button */}
           <button
+            type="button"
             onClick={() => handleAddEvent()}
-            className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-cyan-600/20 transition"
+            className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-cyan-600/20 transition flex-shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">{t('calendar.newEvent')}</span>

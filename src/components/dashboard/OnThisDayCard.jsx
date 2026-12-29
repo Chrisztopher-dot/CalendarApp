@@ -20,7 +20,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
     (m) => m?.date && m.date.slice(5) === todayMMDD && Number(m.date.slice(0, 4)) < currentYear
   );
   const pastNotes = notes.filter(
-    (n) => !n.unlockDate && n?.date && n.date.slice(5) === todayMMDD && Number(n.date.slice(0, 4)) < currentYear
+    (n) => !n.archived && !n.unlockDate && n?.date && n.date.slice(5) === todayMMDD && Number(n.date.slice(0, 4)) < currentYear
   );
   const pastMedia = media.filter(
     (m) => m?.date && m.date.slice(5) === todayMMDD && Number(m.date.slice(0, 4)) < currentYear

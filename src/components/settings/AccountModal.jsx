@@ -355,7 +355,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                   className="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-sky-500"
                 >
                   {[2, 3, 4, 5, 6, 8].map((h) => (
-                    <option key={h} value={h}>{h}h / day</option>
+                    <option key={h} value={h}>{h}h / {t('calendar.day').toLowerCase()}</option>
                   ))}
                 </select>
               </label>

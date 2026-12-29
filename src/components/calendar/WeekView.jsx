@@ -82,8 +82,8 @@ export default function WeekView({
                   isCurrentDay ? 'bg-cyan-950/30' : 'hover:bg-slate-800/40'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-1 min-w-0">
+                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider truncate">
                     {format(day, 'EEEE', { locale: dateLocale })}
                   </span>
                   <button
@@ -94,7 +94,7 @@ export default function WeekView({
                     }}
                     title={t('calendar.addEvent')}
                     aria-label={t('calendar.addEvent')}
-                    className="p-1 text-slate-500 hover:text-white rounded hover:bg-slate-800"
+                    className="p-1 text-slate-500 hover:text-white rounded hover:bg-slate-800 flex-shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>

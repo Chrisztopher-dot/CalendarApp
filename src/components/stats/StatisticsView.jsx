@@ -154,7 +154,7 @@ export default function StatisticsView({
     sectionMoodMap[secId].total += dayAvg;
     sectionMoodMap[secId].count += 1;
   });
-  const visibleNotes = notes.filter((n) => !isSealedCapsule(n));
+  const visibleNotes = notes.filter((n) => !isSealedCapsule(n) && !n.archived);
   const moodBySection = SECTION_KEYS.map((s) => {
     const b = sectionMoodMap[s.id];
     return {
@@ -178,8 +178,8 @@ export default function StatisticsView({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
             <div className="flex items-center space-x-2 text-amber-400 text-xs font-semibold uppercase mb-1">
-              <Smile className="w-4 h-4" />
-              <span>{t('stats.moodLogsCount')}</span>
+              <Smile className="w-4 h-4 flex-shrink-0" />
+              <span className="min-w-0 truncate">{t('stats.moodLogsCount')}</span>
             </div>
             <div className="text-2xl font-bold text-white">{moods.length}</div>
             <div className="text-xs text-slate-500 mt-1">{t('stats.structure3x')}</div>
@@ -187,8 +187,8 @@ export default function StatisticsView({
 
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
             <div className="flex items-center space-x-2 text-cyan-400 text-xs font-semibold uppercase mb-1">
-              <Calendar className="w-4 h-4" />
-              <span>{t('stats.calendarEventsCount')}</span>
+              <Calendar className="w-4 h-4 flex-shrink-0" />
+              <span className="min-w-0 truncate">{t('stats.calendarEventsCount')}</span>
             </div>
             <div className="text-2xl font-bold text-white">{events.length}</div>
             <div className="text-xs text-slate-500 mt-1">{t('stats.plannedCompleted')}</div>
@@ -196,8 +196,8 @@ export default function StatisticsView({
 
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
             <div className="flex items-center space-x-2 text-emerald-400 text-xs font-semibold uppercase mb-1">
-              <Target className="w-4 h-4" />
-              <span>{t('stats.goalsRate')}</span>
+              <Target className="w-4 h-4 flex-shrink-0" />
+              <span className="min-w-0 truncate">{t('stats.goalsRate')}</span>
             </div>
             <div className="text-2xl font-bold text-white">{goalSuccessRate}%</div>
             <div className="text-xs text-slate-500 mt-1">{completedGoals} {t('stats.outOfGoals')} {goals.length} {t('stats.achieved')}</div>
@@ -205,8 +205,8 @@ export default function StatisticsView({
 
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
             <div className="flex items-center space-x-2 text-purple-400 text-xs font-semibold uppercase mb-1">
-              <Sparkles className="w-4 h-4" />
-              <span>{t('stats.savedMemories')}</span>
+              <Sparkles className="w-4 h-4 flex-shrink-0" />
+              <span className="min-w-0 truncate">{t('stats.savedMemories')}</span>
             </div>
             <div className="text-2xl font-bold text-white">{visibleNotes.length + media.length}</div>
             <div className="text-xs text-slate-500 mt-1">

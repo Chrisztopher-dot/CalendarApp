@@ -194,7 +194,7 @@ export default function TodayView({
               {greeting}, <span className="text-sky-400">{currentUser?.name?.split(' ')[0] || t('app.user')}</span>
             </h1>
             {settings?.dailyFocus?.[todayStr] && (
-              <p className="text-xs text-slate-400 truncate">
+              <p className="text-xs text-slate-400 break-words">
                 {t('ritual.focusLabel')}: <strong className="text-slate-200">{settings.dailyFocus[todayStr]}</strong>
               </p>
             )}
@@ -233,7 +233,7 @@ export default function TodayView({
       {/* Tier 2: 2-Column Main Content (Action Timeline left, Active Mood Check-in right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column (8 cols): Vertical Timeline + Habits */}
-        <div className="lg:col-span-8 space-y-5">
+        <div className="lg:col-span-8 min-w-0 space-y-5">
           {/* Today's Vertical Timeline */}
           <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -391,7 +391,7 @@ export default function TodayView({
         </div>
 
         {/* Right Column (4 cols): ONLY the Active Time-Slot Mood Check-in Card */}
-        <aside className="lg:col-span-4 space-y-4">
+        <aside className="lg:col-span-4 min-w-0 space-y-4">
           <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">

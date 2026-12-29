@@ -178,7 +178,7 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
       <div className="grid grid-cols-3 gap-3">
         <div className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
           <div className="text-[10px] text-slate-500 uppercase font-semibold">{t('stats.periodAvg')}</div>
-          <div className="text-lg sm:text-xl font-bold text-cyan-400 mt-0.5 flex items-center space-x-1">
+          <div className="text-lg sm:text-xl font-bold text-cyan-400 mt-0.5 flex items-baseline space-x-1 whitespace-nowrap">
             <span>★ {averageScore}</span>
             <span className="text-xs text-slate-500 font-normal">/ 5</span>
           </div>

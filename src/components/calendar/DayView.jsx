@@ -79,7 +79,7 @@ export default function DayView({
                 </span>
               )}
 
-              {dayInfo.nameDay && (
+              {dayInfo.nameDay && dayInfo.nameDay !== dayInfo.holiday && (
                 <span className="inline-flex items-center space-x-1 text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
                   <span className="text-slate-500">{t('calendar.nameDay')}</span>
                   <span className="font-medium text-cyan-300">{dayInfo.nameDay}</span>
@@ -95,7 +95,7 @@ export default function DayView({
                 {`${languageInfo.weekPrefix}${extras.isoWeek}`}
               </span>
 
-              {extras.flagDay && (
+              {extras.flagDay && extras.flagDay.label !== dayInfo.holiday && (
                 <span className="inline-flex items-center text-xs px-2.5 py-1 rounded-full bg-blue-950/60 text-blue-300 border border-blue-800/60">
                   🇸🇪 {extras.flagDay.label}
                 </span>
@@ -111,6 +111,7 @@ export default function DayView({
 
           <div className="flex items-center space-x-3">
             <button
+              type="button"
               onClick={() => onOpenMoodCheckIn(dateStr)}
               className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition"
             >
@@ -119,6 +120,7 @@ export default function DayView({
             </button>
 
             <button
+              type="button"
               onClick={() => onAddEvent(dateStr)}
               className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg shadow-cyan-600/25 transition"
             >
@@ -137,6 +139,7 @@ export default function DayView({
             <h3 className="text-sm font-semibold text-white">{t('stats.moodLogsCount')} (3x)</h3>
           </div>
           <button
+            type="button"
             onClick={() => onOpenMoodCheckIn(dateStr)}
             className="text-xs text-cyan-400 hover:underline"
           >
@@ -205,6 +208,7 @@ export default function DayView({
               <span>{t('calendar.dailySchedule')} ({dayEvents.length})</span>
             </h3>
             <button
+              type="button"
               onClick={() => onAddEvent(dateStr)}
               className="text-xs text-cyan-400 hover:underline"
             >

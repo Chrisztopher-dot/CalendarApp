@@ -417,8 +417,9 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
           {/* Isolation note */}
           <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800 flex items-start space-x-2 text-[11px] text-slate-500">
             <Shield className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-            <span className="break-all">
-              {t('backup.isolationNote')} <code className="text-cyan-400">{storageKey}</code>.
+            <span className="break-words min-w-0">
+              {t('backup.isolationNote')}
+              <code className="block mt-1 text-[10.5px] font-mono text-cyan-400 break-words select-all">{storageKey}</code>
             </span>
           </div>
 

@@ -97,9 +97,9 @@ export default function MonthView({
               } ${isCurrentDay ? 'ring-1 ring-inset ring-cyan-500/50 bg-cyan-950/10' : ''}`}
             >
               {/* Day Cell Header */}
-              <div>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center space-x-1.5">
+              <div className="min-w-0">
+                <div className="flex items-start justify-between gap-0.5">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-0.5 sm:gap-1.5 min-w-0">
                     <span
                       className={`text-xs sm:text-sm font-semibold inline-flex items-center justify-center w-6 h-6 rounded-full ${
                         isCurrentDay
@@ -114,7 +114,7 @@ export default function MonthView({
                       {format(day, 'd', { locale: dateLocale })}
                     </span>
                     {isMonday && (
-                      <span className="text-[9px] font-semibold text-slate-500 bg-slate-800/60 px-1 rounded">
+                      <span className="text-[9px] font-semibold text-slate-500 bg-slate-800/60 px-1 rounded whitespace-nowrap">
                         {`${languageInfo.weekPrefix}${extras.isoWeek}`}
                       </span>
                     )}
@@ -163,8 +163,8 @@ export default function MonthView({
                   </div>
                 )}
 
-                {/* Name Day (Namnsdagar, shown in Swedish mode) */}
-                {dayInfo.nameDay && isCurrentMonth && (
+                {/* Name Day (Namnsdagar, shown in Swedish mode; skip if identical to holiday title) */}
+                {dayInfo.nameDay && dayInfo.nameDay !== dayInfo.holiday && isCurrentMonth && (
                   <div 
                     title={`${t('calendar.nameDay')} ${dayInfo.nameDay}`}
                     className="text-[9px] sm:text-[10px] text-slate-500 italic truncate mt-0.5"
@@ -173,8 +173,8 @@ export default function MonthView({
                   </div>
                 )}
 
-                {/* Flag day / Cultural day (Swedish mode) */}
-                {extras.flagDay && isCurrentMonth && (
+                {/* Flag day / Cultural day (Swedish mode, deduplicated against holiday label) */}
+                {extras.flagDay && extras.flagDay.label !== dayInfo.holiday && isCurrentMonth && (
                   <div title={extras.flagDay.label} className="text-[9px] text-blue-300 truncate mt-0.5">
                     🇸🇪 {extras.flagDay.label}
                   </div>

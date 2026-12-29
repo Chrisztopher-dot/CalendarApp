@@ -112,26 +112,27 @@ export default function LifeSectionsView({
     .filter(e => matchSection(e.section, activeSection.id))
     .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.startTime || '').localeCompare(b.startTime || ''));
   const sectionGoals = goals.filter(g => matchSection(g.section, activeSection.id));
-  const visibleNotes = notes.filter(n => !isSealedCapsule(n));
+  const visibleNotes = notes.filter(n => !isSealedCapsule(n) && !n.archived);
   const sectionNotes = visibleNotes.filter(n => matchSection(n.section, activeSection.id));
   const sectionMedia = media.filter(m => matchSection(m.section, activeSection.id));
 
   return (
     <div className="space-y-6">
       {/* 5 Section Switcher Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
         {sectionsConfig.map((sec) => {
           const SecIcon = sec.icon;
           const isSelected = selectedSectionId === sec.id;
           const count =
             events.filter(e => matchSection(e.section, sec.id)).length +
             goals.filter(g => matchSection(g.section, sec.id)).length +
-            notes.filter(n => !isSealedCapsule(n) && matchSection(n.section, sec.id)).length +
+            notes.filter(n => !isSealedCapsule(n) && !n.archived && matchSection(n.section, sec.id)).length +
             media.filter(m => matchSection(m.section, sec.id)).length;
 
           return (
             <button
               key={sec.id}
+              type="button"
               onClick={() => setSelectedSectionId(sec.id)}
               className={`p-4 rounded-2xl border text-left transition-all ${
                 isSelected
@@ -147,7 +148,7 @@ export default function LifeSectionsView({
                   {count}
                 </span>
               </div>
-              <div className="font-bold text-xs sm:text-sm text-white truncate">{sec.title}</div>
+              <div className="font-bold text-xs text-white leading-tight">{sec.title}</div>
               <div className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">{sec.desc}</div>
             </button>
           );

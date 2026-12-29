@@ -193,7 +193,7 @@ export default function CommandPalette({
         }
       });
       (userData?.notes || []).forEach((n) => {
-        if (isSealedCapsule(n)) return;
+        if (isSealedCapsule(n) || n.archived) return;
         if ((n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)) {
           searchData.push({
             id: `note-${n.id}`,

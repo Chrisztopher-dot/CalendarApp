@@ -80,7 +80,7 @@ export default function Navbar({
             <div className="text-base font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
               {t('app.title')}
             </div>
-            <p className="text-[10px] text-slate-400 truncate">{t('app.tagline')}</p>
+            <p className="text-[9.5px] leading-tight text-slate-400">{t('app.tagline')}</p>
           </div>
         </button>
 
@@ -291,7 +291,20 @@ export default function Navbar({
         {mobileMenuOpen && (
           <div className="border-t border-slate-800 py-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <LanguageSwitcher align="left" />
+              {onOpenCommandPalette && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenCommandPalette();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-slate-800 text-slate-200 rounded-md hover:bg-slate-700"
+                >
+                  <Search className="w-3.5 h-3.5 text-sky-400" />
+                  <span>{t('ia.searchLabel')}</span>
+                  <kbd className="text-[10px] font-mono text-slate-400">⌘K</kbd>
+                </button>
+              )}
               {currentUser?.isDemo && (
                 <button
                   type="button"

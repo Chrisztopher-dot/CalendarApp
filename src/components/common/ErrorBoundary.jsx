@@ -45,6 +45,7 @@ export default class ErrorBoundary extends React.Component {
 
             <div className="flex items-center justify-end space-x-3 pt-2">
               <button
+                type="button"
                 onClick={this.handleReset}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition flex items-center space-x-1.5"
                 title="Rensa cache och ladda om"
@@ -54,6 +55,7 @@ export default class ErrorBoundary extends React.Component {
               </button>
 
               <button
+                type="button"
                 onClick={this.handleReload}
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white transition flex items-center space-x-1.5 shadow-lg shadow-cyan-500/20"
               >

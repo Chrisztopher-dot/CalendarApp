@@ -146,7 +146,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] overflow-y-auto bg-slate-950/80 backdrop-blur-sm"
       onClick={onClose}
     >
       <div className="min-h-full flex items-center justify-center p-4 py-8">
