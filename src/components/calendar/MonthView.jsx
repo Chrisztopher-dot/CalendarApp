@@ -32,7 +32,7 @@ export default function MonthView({
   onAddEvent,
   onMoveEvent
 }) {
-  const { t, lang, dateLocale } = useLanguage();
+  const { t, lang, dateLocale, languageInfo } = useLanguage();
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(monthStart);
@@ -115,7 +115,7 @@ export default function MonthView({
                     </span>
                     {isMonday && (
                       <span className="text-[9px] font-semibold text-slate-500 bg-slate-800/60 px-1 rounded">
-                        {lang === 'sv' ? `v.${extras.isoWeek}` : `W${extras.isoWeek}`}
+                        {`${languageInfo.weekPrefix}${extras.isoWeek}`}
                       </span>
                     )}
 

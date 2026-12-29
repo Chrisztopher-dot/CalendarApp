@@ -22,6 +22,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import LoomLogo from '../common/LoomLogo.jsx';
+import LanguageSwitcher from '../common/LanguageSwitcher.jsx';
 import NotificationBell from './NotificationBell';
 
 export default function Navbar({ 
@@ -35,7 +36,7 @@ export default function Navbar({
   onOpenMoodCheckIn
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { t, lang, setLang } = useLanguage();
+  const { t } = useLanguage();
   const { isLight, toggleTheme } = useTheme();
   const { confirm, toast } = useFeedback();
 
@@ -60,10 +61,6 @@ export default function Navbar({
       resetDemoData();
       toast(t('nav.resetDone'), 'success');
     }
-  };
-
-  const toggleLanguage = () => {
-    setLang(lang === 'sv' ? 'en' : 'sv');
   };
 
   return (
@@ -116,15 +113,8 @@ export default function Navbar({
               {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
 
-            {/* Language Switcher Button */}
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              title={lang === 'sv' ? 'Switch to English (US holidays)' : 'Växla till svenska (svenska helgdagar)'}
-              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition shadow-sm whitespace-nowrap"
-            >
-              <span>{lang === 'sv' ? '🇸🇪 SV' : '🇺🇸 EN'}</span>
-            </button>
+            {/* Language Switcher Dropdown (8 languages) */}
+            <LanguageSwitcher />
 
             {currentUser?.isDemo && (
               <button
@@ -160,7 +150,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={onOpenAccount}
-                title={lang === 'sv' ? 'Kontoinställningar & säkerhet' : 'Account & security settings'}
+                title={t('account.title')}
                 className="flex items-center space-x-2 rounded-lg p-1 hover:bg-slate-800/70 transition"
               >
                 <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-cyan-400 flex-shrink-0">
@@ -203,14 +193,7 @@ export default function Navbar({
               onOpenMoodCheckIn={onOpenMoodCheckIn}
               setActiveTab={setActiveTab}
             />
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              aria-label={lang === 'sv' ? 'Switch to English' : 'Växla till svenska'}
-              className="px-2 py-1 rounded bg-slate-800 text-xs font-bold text-slate-200"
-            >
-              {lang === 'sv' ? '🇸🇪' : '🇺🇸'}
-            </button>
+            <LanguageSwitcher compact />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -277,16 +260,7 @@ export default function Navbar({
               {t('nav.loggedInAs')} <span className="text-white font-medium">{currentUser?.name}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  toggleLanguage();
-                  setMobileMenuOpen(false);
-                }}
-                className="px-2.5 py-1.5 text-xs bg-slate-800 text-slate-300 rounded-md hover:bg-slate-700"
-              >
-                {lang === 'sv' ? '🇸🇪 SV' : '🇺🇸 EN'}
-              </button>
+              <LanguageSwitcher align="left" />
               {currentUser?.isDemo && (
                 <button
                   type="button"
@@ -307,7 +281,7 @@ export default function Navbar({
                 }}
                 className="px-2.5 py-1.5 text-xs bg-slate-800 text-slate-300 rounded-md hover:bg-slate-700"
               >
-                {lang === 'sv' ? 'Konto' : 'Account'}
+                {t('account.title')}
               </button>
               <button
                 type="button"

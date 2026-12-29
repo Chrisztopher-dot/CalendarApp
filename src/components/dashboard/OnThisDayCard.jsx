@@ -5,7 +5,7 @@ import { createItem, deleteItem } from '../../services/storage.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function OnThisDayCard({ moods = [], notes = [], media = [], userEmail }) {
-  const { lang } = useLanguage();
+  const { t } = useLanguage();
   const today = new Date();
   const todayStr = format(today, 'yyyy-MM-dd');
   const todayMMDD = format(today, 'MM-dd');
@@ -37,7 +37,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
     e.preventDefault();
     if (!message.trim() || !unlockDate) return;
     createItem(userEmail, 'notes', {
-      title: lang === 'sv' ? `Brev till framtida jag (${unlockDate})` : `Letter to Future Self (${unlockDate})`,
+      title: t('capsules.letterTitle', { date: unlockDate }),
       section: 'Activities',
       date: todayStr,
       unlockDate,
@@ -53,7 +53,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-purple-400" />
           <h3 className="text-sm font-bold text-white">
-            {lang === 'sv' ? 'Den här dagen & tidskapslar' : 'On This Day & Time Capsules'}
+            {t('capsules.title')}
           </h3>
         </div>
         <button
@@ -62,7 +62,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-purple-950/50 text-purple-300 border border-purple-800/50 hover:bg-purple-900/50 transition"
         >
           <Plus className="w-3 h-3" />
-          <span>{lang === 'sv' ? 'Brev till framtiden' : 'Future-Self Letter'}</span>
+          <span>{t('capsules.futureLetter')}</span>
         </button>
       </div>
 
@@ -71,7 +71,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
           <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
             <span className="flex items-center gap-1.5 font-medium">
               <Lock className="w-3.5 h-3.5 text-purple-400" />
-              {lang === 'sv' ? 'Låst tills:' : 'Locked until:'}
+              {t('capsules.lockedUntil')}
             </span>
             <input
               type="date"
@@ -87,7 +87,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
             required
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder={lang === 'sv' ? 'Skriv något till ditt framtida jag...' : 'Write a note to your future self...'}
+            placeholder={t('capsules.placeholder')}
             className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-purple-500"
           />
           <div className="flex justify-end gap-2">
@@ -96,13 +96,13 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
               onClick={() => setShowCapsuleForm(false)}
               className="px-3 py-1 text-[11px] text-slate-400 hover:text-white"
             >
-              {lang === 'sv' ? 'Avbryt' : 'Cancel'}
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               className="px-3 py-1 text-[11px] font-semibold bg-purple-600 hover:bg-purple-500 text-white rounded-lg transition"
             >
-              {lang === 'sv' ? 'Försegla brev' : 'Seal letter'}
+              {t('capsules.seal')}
             </button>
           </div>
         </form>
@@ -115,14 +115,14 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
               <div className="flex items-center justify-between text-[11px] text-purple-300 font-semibold">
                 <span className="flex items-center gap-1">
                   <Unlock className="w-3.5 h-3.5" />
-                  {lang === 'sv' ? 'Upplåst tidskapsel' : 'Unlocked Time Capsule'} ({cap.date})
+                  {t('capsules.unlocked')} ({cap.date})
                 </span>
                 <button
                   type="button"
                   onClick={() => deleteItem(userEmail, 'notes', cap.id)}
                   className="text-[10px] text-slate-400 hover:text-rose-400"
                 >
-                  {lang === 'sv' ? 'Ta bort' : 'Remove'}
+                  {t('common.remove')}
                 </button>
               </div>
               <p className="text-xs text-slate-200 whitespace-pre-wrap">{cap.content}</p>
@@ -158,9 +158,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
         </div>
       ) : (
         <p className="text-xs text-slate-500">
-          {lang === 'sv'
-            ? 'Inga minnen från samma datum tidigare år ännu.'
-            : 'No memories recorded on this date in previous years yet.'}
+          {t('capsules.empty')}
         </p>
       )}
 
@@ -168,7 +166,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
         <div className="pt-2 border-t border-slate-800/70 text-[11px] text-purple-400 flex items-center gap-1.5">
           <Lock className="w-3 h-3" />
           <span>
-            {sealedCount} {lang === 'sv' ? 'förseglade brev till framtiden' : 'sealed letter(s) waiting to unlock'}
+            {t('capsules.sealedCount', { count: sealedCount })}
           </span>
         </div>
       )}

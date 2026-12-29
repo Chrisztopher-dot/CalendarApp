@@ -44,7 +44,7 @@ export default function StatisticsView({
   settings = {},
   onOpenWeeklyReview
 }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const [inspectedDate, setInspectedDate] = useState(null);
 
   // Compute section balance (distribution of events and goals across the 5 life domains)
@@ -94,8 +94,9 @@ export default function StatisticsView({
     .slice(0, 6);
 
   // Day-of-week mood averages (Mon=0 .. Sun=6)
-  const dayNames = lang === 'sv'
-    ? ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön']
+  const rawWeekDays = t('calendar.weekDays');
+  const dayNames = Array.isArray(rawWeekDays)
+    ? rawWeekDays
     : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const dowBuckets = Array.from({ length: 7 }, () => ({ total: 0, count: 0 }));
   moods.forEach((m) => {
@@ -315,7 +316,7 @@ export default function StatisticsView({
             <div className="flex items-center space-x-2">
               <TrendingUp className="w-5 h-5 text-cyan-400" />
               <h3 className="text-base font-bold text-white">
-                {lang === 'sv' ? 'Humör per veckodag' : 'Mood by Day of Week'}
+                {t('statsExtra.byDow')}
               </h3>
             </div>
             <div className="grid grid-cols-7 gap-1.5 items-end h-32 pt-2">
@@ -345,7 +346,7 @@ export default function StatisticsView({
             <div className="flex items-center space-x-2">
               <Smile className="w-5 h-5 text-emerald-400" />
               <h3 className="text-base font-bold text-white">
-                {lang === 'sv' ? 'Humör per livsområde' : 'Mood by Life Area'}
+                {t('statsExtra.bySection')}
               </h3>
             </div>
             {moodBySection.length === 0 ? (
@@ -372,7 +373,7 @@ export default function StatisticsView({
             <div className="space-y-1">
               <div className="flex items-center space-x-2 text-xs font-semibold uppercase text-cyan-400">
                 <TrendingUp className="w-4 h-4" />
-                <span>{lang === 'sv' ? 'Vecka-för-vecka' : 'Week-over-Week'}</span>
+                <span>{t('statsExtra.wow')}</span>
               </div>
               <div className="text-2xl font-bold text-white">
                 {thisWeekAvg !== null ? `★ ${thisWeekAvg.toFixed(1)} / 5` : '—'}
@@ -383,10 +384,10 @@ export default function StatisticsView({
                     <span className={wowDelta >= 0 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
                       {wowDelta >= 0 ? `+${wowDelta}` : wowDelta}
                     </span>{' '}
-                    {lang === 'sv' ? 'jämfört med förra veckan' : 'vs. previous 7 days'}
+                    {t('statsExtra.vsPrevWeek')}
                   </>
                 ) : (
-                  lang === 'sv' ? 'Logga fler dagar för jämförelse.' : 'Log more days to compare.'
+                  t('statsExtra.moreDaysCompare')
                 )}
               </p>
             </div>
@@ -394,7 +395,7 @@ export default function StatisticsView({
             <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs text-slate-300">
                 <Flame className="w-4 h-4 text-amber-400" />
-                <span>{lang === 'sv' ? 'Bästa vanestreak' : 'Best Habit Streak'}</span>
+                <span>{t('statsExtra.bestStreak')}</span>
               </div>
               <span className="text-lg font-bold text-amber-400">{bestStreak}d</span>
             </div>

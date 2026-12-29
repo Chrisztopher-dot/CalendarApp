@@ -45,7 +45,7 @@ export default function CalendarView({
   userEmail,
   onOpenMoodCheckIn
 }) {
-  const { t, lang, dateLocale } = useLanguage();
+  const { t, dateLocale } = useLanguage();
   const { toast } = useFeedback();
   const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day'
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -164,11 +164,11 @@ export default function CalendarView({
     const prevDate = master.date;
     updateItem(userEmail, 'events', baseId, { date: targetDate });
     toast(
-      lang === 'sv' ? `Flyttade "${master.title}" till ${targetDate}` : `Moved "${master.title}" to ${targetDate}`,
+      t('eventExtra.movedToast', { title: master.title, date: targetDate }),
       'info',
       4500,
       {
-        label: lang === 'sv' ? 'Ångra' : 'Undo',
+        label: t('common.undo'),
         onClick: () => updateItem(userEmail, 'events', baseId, { date: prevDate }),
       }
     );
@@ -251,11 +251,11 @@ export default function CalendarView({
           <button
             type="button"
             onClick={() => setIsSyncModalOpen(true)}
-            title={lang === 'sv' ? 'Kopplade kalendrar & synk' : 'Connected Calendars & Sync'}
+            title={t('calendarSync.title')}
             className="flex items-center space-x-1.5 px-3 py-2 bg-slate-950 border border-slate-800 hover:border-cyan-500/40 text-slate-300 hover:text-cyan-400 text-xs font-medium rounded-xl transition"
           >
             <Link2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{lang === 'sv' ? 'Synka' : 'Sync'}</span>
+            <span className="hidden sm:inline">{t('calendarSync.syncBtn')}</span>
           </button>
 
           {/* New Event Button */}

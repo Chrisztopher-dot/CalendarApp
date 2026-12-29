@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { idbGet, idbSet, idbDelete } from './idbStorage.js';
+import { getLanguageInfo } from '../i18n/languages.js';
 import { expandEventsForRange } from '../utils/recurrence.js';
 import { calculateDailyEnergyBudget, resolveEnergyCapacity } from './energyBudget.js';
 import { generateOnDeviceInsights } from './analyticsEngine.js';
@@ -198,53 +199,71 @@ export function createLocalMockAdapter() {
   return {
     id: 'local',
     isMock: true,
-    async respond(prompt, context, lang = 'en') {
+    async respond(prompt, context, lang = 'en', t = null) {
       const q = String(prompt || '').toLowerCase();
       const isSv = lang === 'sv';
+      const tr = (key, vars, fallback) => {
+        if (typeof t === 'function') {
+          const val = t(key, vars);
+          if (val && val !== key) return val;
+        }
+        return fallback;
+      };
       const lines = [];
       const actions = [];
 
-      const wantsEnergy = /energ|load|overload|tired|break|paus|trött|kapacitet|belast/i.test(q);
-      const wantsMood = /mood|correlat|insight|pattern|feel|humör|mönster|insikt|känsl/i.test(q);
-      const wantsFocus = /focus|pomodoro|goal|mål|fokus|plan|priorit/i.test(q);
-      const wantsReview = /review|week|ritual|brief|shutdown|vecka|morgon|kväll/i.test(q);
+      const wantsEnergy = /energ|load|overload|tired|break|paus|trött|kapacitet|belast|ermüd|carga|épuis|sliten|kuormit/i.test(q);
+      const wantsMood = /mood|correlat|insight|pattern|feel|humör|mönster|insikt|känsl|stimmung|ánimo|humeur|humør|mieliala/i.test(q);
+      const wantsFocus = /focus|pomodoro|goal|mål|fokus|plan|priorit|enfoque|objectif|tavoite|ziel/i.test(q);
+      const wantsReview = /review|week|ritual|brief|shutdown|vecka|morgon|kväll|woche|semana|semaine|viikko/i.test(q);
 
       if (wantsReview) {
         lines.push(
-          isSv
-            ? 'Här är dina snabbvägar för daglig och veckovis reflektion — allt beräknas lokalt på din enhet.'
-            : 'Here are your reflection rituals — computed strictly on-device from your IndexedDB data.'
+          tr(
+            'assistantExtra.replyRituals',
+            null,
+            isSv
+              ? 'Här är dina snabbvägar för daglig och veckovis reflektion — allt beräknas lokalt på din enhet.'
+              : 'Here are your reflection rituals — computed strictly on-device from your IndexedDB data.'
+          )
         );
         actions.push(
           {
             type: 'open_ritual',
-            label: isSv ? 'Öppna Morgonbrief' : 'Open Morning Brief',
+            label: tr('assistantExtra.actOpenMorning', null, isSv ? 'Öppna Morgonbrief' : 'Open Morning Brief'),
             payload: { mode: 'morning' },
           },
           {
             type: 'open_weekly_review',
-            label: isSv ? 'Starta Veckoreflektion' : 'Start Weekly Review',
+            label: tr('assistantExtra.actStartReview', null, isSv ? 'Starta Veckoreflektion' : 'Start Weekly Review'),
             payload: {},
           }
         );
       } else if (wantsMood && context.mood) {
         const avg = context.mood.averageScore;
+        const avgLabel = avg !== null ? `${avg}/5` : '—';
         lines.push(
-          isSv
-            ? `Ditt snitthumör över de senaste ${context.mood.recentLogCount} registreringarna är **${avg !== null ? `${avg}/5` : '—'}**.`
-            : `Your recent average mood across ${context.mood.recentLogCount} check-ins is **${avg !== null ? `${avg}/5` : '—'}**.`
+          tr(
+            'assistantExtra.replyMoodAvg',
+            { count: context.mood.recentLogCount, avg: avgLabel },
+            isSv
+              ? `Ditt snitthumör över de senaste ${context.mood.recentLogCount} registreringarna är **${avgLabel}**.`
+              : `Your recent average mood across ${context.mood.recentLogCount} check-ins is **${avgLabel}**.`
+          )
         );
         if (context.mood.topInsights.length > 0) {
           lines.push('');
           context.mood.topInsights.forEach((ins) => {
-            lines.push(`- **${isSv ? ins.titleSv : ins.titleEn}** — ${isSv ? ins.detailSv : ins.detailEn}`);
+            const title = ins.titleKey && typeof t === 'function' ? t(ins.titleKey, ins.params) : (isSv ? ins.titleSv : ins.titleEn);
+            const detail = ins.detailKey && typeof t === 'function' ? t(ins.detailKey, ins.params) : (isSv ? ins.detailSv : ins.detailEn);
+            lines.push(`- **${title}** — ${detail}`);
           });
         }
         actions.push({
           type: 'save_journal',
-          label: isSv ? 'Spara insikter i dagboken' : 'Save Insights to Journal',
+          label: tr('assistantExtra.actSaveInsights', null, isSv ? 'Spara insikter i dagboken' : 'Save Insights to Journal'),
           payload: {
-            title: isSv ? `Humörinsikter (${context.date})` : `Mood Insights (${context.date})`,
+            title: tr('assistantExtra.actInsightsTitle', { date: context.date }, isSv ? `Humörinsikter (${context.date})` : `Mood Insights (${context.date})`),
             section: 'Health',
             content: lines.join('\n'),
           },
@@ -253,23 +272,31 @@ export function createLocalMockAdapter() {
         const eb = context.calendar.energyBudget;
         if (eb.isOverloaded) {
           lines.push(
-            isSv
-              ? `⚠️ Dagens schema har **${eb.drainingHours}h** krävande händelser (över din kapacitet på ${eb.capacity}h). Överväg att lägga in en återhämtningspaus eller flytta ett möte till imorgon.`
-              : `⚠️ Today carries **${eb.drainingHours}h** of draining load (over your ${eb.capacity}h capacity). Consider inserting a recovery break or rolling a low-priority block to tomorrow.`
+            tr(
+              'assistantExtra.replyEnergyOver',
+              { hours: eb.drainingHours, capacity: eb.capacity },
+              isSv
+                ? `⚠️ Dagens schema har **${eb.drainingHours}h** krävande händelser (över din kapacitet på ${eb.capacity}h). Överväg att lägga in en återhämtningspaus eller flytta ett möte till imorgon.`
+                : `⚠️ Today carries **${eb.drainingHours}h** of draining load (over your ${eb.capacity}h capacity). Consider inserting a recovery break or rolling a low-priority block to tomorrow.`
+            )
           );
         } else {
           lines.push(
-            isSv
-              ? `Din energibudget idag ser balanserad ut: **${eb.drainingHours}h / ${eb.capacity}h** krävande och **${eb.energizingHours}h** energigivande.`
-              : `Your energy budget today looks sustainable: **${eb.drainingHours}h / ${eb.capacity}h** draining load and **${eb.energizingHours}h** energizing recovery.`
+            tr(
+              'assistantExtra.replyEnergyOk',
+              { draining: eb.drainingHours, capacity: eb.capacity, energizing: eb.energizingHours },
+              isSv
+                ? `Din energibudget idag ser balanserad ut: **${eb.drainingHours}h / ${eb.capacity}h** krävande och **${eb.energizingHours}h** energigivande.`
+                : `Your energy budget today looks sustainable: **${eb.drainingHours}h / ${eb.capacity}h** draining load and **${eb.energizingHours}h** energizing recovery.`
+            )
           );
         }
         actions.push(
           {
             type: 'create_event',
-            label: isSv ? 'Lägg in 20 min återhämtning' : 'Schedule 20m Recovery Walk',
+            label: tr('assistantExtra.actRecoveryWalk', null, isSv ? 'Lägg in 20 min återhämtning' : 'Schedule 20m Recovery Walk'),
             payload: {
-              title: isSv ? 'Återhämtningspromenad' : 'Recovery Walk',
+              title: tr('assistantExtra.actRecoveryTitle', null, isSv ? 'Återhämtningspromenad' : 'Recovery Walk'),
               startTime: '15:30',
               endTime: '15:50',
               section: 'Health',
@@ -278,27 +305,31 @@ export function createLocalMockAdapter() {
           },
           {
             type: 'start_pomodoro',
-            label: isSv ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro',
-            payload: { title: isSv ? 'Fokuspass' : 'Deep Work Session', section: 'Work' },
+            label: tr('assistantExtra.actStartPomodoro', null, isSv ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
+            payload: { title: tr('assistantExtra.focusBlock', null, isSv ? 'Fokuspass' : 'Deep Work Session'), section: 'Work' },
           }
         );
       } else if (wantsFocus && context.goals) {
         const topGoal = context.goals.activeGoals[0];
         if (topGoal) {
           lines.push(
-            isSv
-              ? `Ditt närmaste fokusmål just nu är **${topGoal.title}** (${topGoal.progress}% klart). Ett 25-minuters Pomodoro-pass ger fart utan att belasta energibudgeten.`
-              : `Your top active goal is **${topGoal.title}** (${topGoal.progress}% complete). A single 25-minute Pomodoro sprint builds momentum without overloading your day.`
+            tr(
+              'assistantExtra.replyFocusGoal',
+              { title: topGoal.title, progress: topGoal.progress },
+              isSv
+                ? `Ditt närmaste fokusmål just nu är **${topGoal.title}** (${topGoal.progress}% klart). Ett 25-minuters Pomodoro-pass ger fart utan att belasta energibudgeten.`
+                : `Your top active goal is **${topGoal.title}** (${topGoal.progress}% complete). A single 25-minute Pomodoro sprint builds momentum without overloading your day.`
+            )
           );
           actions.push(
             {
               type: 'start_pomodoro',
-              label: isSv ? `Starta 25m på "${topGoal.title.slice(0, 22)}"` : `Start 25m Pomodoro`,
+              label: tr('assistantExtra.actStartPomodoro', null, isSv ? `Starta 25m på "${topGoal.title.slice(0, 22)}"` : `Start 25m Pomodoro`),
               payload: { title: topGoal.title, section: topGoal.section },
             },
             {
               type: 'create_event',
-              label: isSv ? 'Blockera 60 min fokus' : 'Create Calendar Event',
+              label: tr('assistantExtra.actBlockFocus', null, isSv ? 'Blockera 60 min fokus' : 'Create Calendar Event'),
               payload: {
                 title: `🎯 ${topGoal.title}`,
                 startTime: '09:00',
@@ -310,57 +341,95 @@ export function createLocalMockAdapter() {
           );
         } else {
           lines.push(
-            isSv
-              ? 'Inga aktiva mål delades i kontexten. Aktivera "Inkludera aktiva mål" eller skapa ett nytt mål.'
-              : 'No active goals are in the shared context. Enable "Include Active Goals" or create one first.'
+            tr(
+              'assistantExtra.replyNoGoals',
+              null,
+              isSv
+                ? 'Inga aktiva mål delades i kontexten. Aktivera "Inkludera aktiva mål" eller skapa ett nytt mål.'
+                : 'No active goals are in the shared context. Enable "Include Active Goals" or create one first.'
+            )
           );
         }
       } else {
         // Comprehensive daily briefing over whatever scopes are opted in
-        lines.push(isSv ? `### Lokal dagssammanfattning (${context.date})` : `### Local Daily Briefing (${context.date})`);
+        lines.push(
+          tr(
+            'assistantExtra.replyBriefTitle',
+            { date: context.date },
+            isSv ? `### Lokal dagssammanfattning (${context.date})` : `### Local Daily Briefing (${context.date})`
+          )
+        );
         if (context.calendar) {
           const evs = context.calendar.todayEvents;
           const eb = context.calendar.energyBudget;
+          const flag = eb.isOverloaded ? tr('assistantExtra.replyBriefOverload', null, isSv ? ' ⚠️ överlast' : ' ⚠️ overloaded') : '';
           lines.push(
-            isSv
-              ? `- **Kalender:** ${evs.length} händelser idag (${eb.drainingHours}h / ${eb.capacity}h krävande${eb.isOverloaded ? ' ⚠️ överlast' : ''}).`
-              : `- **Calendar:** ${evs.length} event${evs.length === 1 ? '' : 's'} today (${eb.drainingHours}h / ${eb.capacity}h draining${eb.isOverloaded ? ' ⚠️ overloaded' : ''}).`
+            tr(
+              'assistantExtra.replyBriefCal',
+              { count: evs.length, draining: eb.drainingHours, capacity: eb.capacity, flag },
+              isSv
+                ? `- **Kalender:** ${evs.length} händelser idag (${eb.drainingHours}h / ${eb.capacity}h krävande${flag}).`
+                : `- **Calendar:** ${evs.length} event${evs.length === 1 ? '' : 's'} today (${eb.drainingHours}h / ${eb.capacity}h draining${flag}).`
+            )
           );
         }
         if (context.mood) {
           const topIns = context.mood.topInsights[0];
+          const topTitle = topIns
+            ? (topIns.titleKey && typeof t === 'function' ? t(topIns.titleKey, topIns.params) : (isSv ? topIns.titleSv : topIns.titleEn))
+            : null;
+          const extra = topIns ? ` · ${topTitle} (${topIns.metric})` : '';
           lines.push(
-            isSv
-              ? `- **Humör:** snitt ${context.mood.averageScore ?? '—'}/5${topIns ? ` · ${topIns.titleSv} (${topIns.metric})` : ''}.`
-              : `- **Mood:** avg ${context.mood.averageScore ?? '—'}/5${topIns ? ` · ${topIns.titleEn} (${topIns.metric})` : ''}.`
+            tr(
+              'assistantExtra.replyBriefMood',
+              { avg: context.mood.averageScore ?? '—', extra },
+              isSv
+                ? `- **Humör:** snitt ${context.mood.averageScore ?? '—'}/5${extra}.`
+                : `- **Mood:** avg ${context.mood.averageScore ?? '—'}/5${extra}.`
+            )
           );
         }
         if (context.goals) {
+          const extra = context.goals.activeGoals[0]
+            ? tr(
+                'assistantExtra.replyBriefTopGoal',
+                { title: context.goals.activeGoals[0].title },
+                isSv ? ` (främst: *${context.goals.activeGoals[0].title}*)` : ` (top: *${context.goals.activeGoals[0].title}*)`
+              )
+            : '';
           lines.push(
-            isSv
-              ? `- **Aktiva mål:** ${context.goals.activeCount} st${context.goals.activeGoals[0] ? ` (främst: *${context.goals.activeGoals[0].title}*)` : ''}.`
-              : `- **Active goals:** ${context.goals.activeCount}${context.goals.activeGoals[0] ? ` (top: *${context.goals.activeGoals[0].title}*)` : ''}.`
+            tr(
+              'assistantExtra.replyBriefGoals',
+              { count: context.goals.activeCount, extra },
+              isSv
+                ? `- **Aktiva mål:** ${context.goals.activeCount} st${extra}.`
+                : `- **Active goals:** ${context.goals.activeCount}${extra}.`
+            )
           );
         }
         if (context.includedScopes.length === 0) {
           lines.push(
-            isSv
-              ? '_Inga datakällor är valda ovan — slå på minst en växlare för personliga insikter._'
-              : '_No context scopes are enabled above — toggle one on for tailored on-device insights._'
+            tr(
+              'assistantExtra.replyNoScopes',
+              null,
+              isSv
+                ? '_Inga datakällor är valda ovan — slå på minst en växlare för personliga insikter._'
+                : '_No context scopes are enabled above — toggle one on for tailored on-device insights._'
+            )
           );
         }
 
         actions.push(
           {
             type: 'start_pomodoro',
-            label: isSv ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro',
+            label: tr('assistantExtra.actStartPomodoro', null, isSv ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
             payload: { title: context.goals?.activeGoals?.[0]?.title || 'Deep Work', section: 'Work' },
           },
           {
             type: 'create_event',
-            label: isSv ? 'Lägg till fokustid' : 'Create Calendar Event',
+            label: tr('assistantExtra.actAddFocus', null, isSv ? 'Lägg till fokustid' : 'Create Calendar Event'),
             payload: {
-              title: isSv ? 'Fokusblock' : 'Focus Block',
+              title: tr('assistantExtra.focusBlock', null, isSv ? 'Fokusblock' : 'Focus Block'),
               startTime: '11:00',
               endTime: '11:45',
               section: 'Work',
@@ -369,9 +438,9 @@ export function createLocalMockAdapter() {
           },
           {
             type: 'save_journal',
-            label: isSv ? 'Spara i dagboken' : 'Save to Journal',
+            label: tr('assistantExtra.actSaveJournal', null, isSv ? 'Spara i dagboken' : 'Save to Journal'),
             payload: {
-              title: isSv ? `Dagssammanfattning (${context.date})` : `Daily Brief (${context.date})`,
+              title: tr('assistantExtra.actDailyTitle', { date: context.date }, isSv ? `Dagssammanfattning (${context.date})` : `Daily Brief (${context.date})`),
               section: 'Work',
               content: lines.join('\n'),
             },
@@ -389,10 +458,10 @@ export function createLocalMockAdapter() {
 }
 
 function buildSystemInstruction(lang) {
-  const languageNote = lang === 'sv' ? 'Respond in concise Swedish.' : 'Respond in concise English.';
+  const aiLangName = getLanguageInfo(lang).aiName;
   return [
     'You are Loom Assistant inside a calm, privacy-first personal OS.',
-    languageNote,
+    `Respond in concise ${aiLangName}.`,
     'Provide grounded, practical advice strictly using the JSON context supplied by the user.',
     'Keep responses brief (under 140 words) and calm in tone.',
   ].join(' ');
@@ -405,8 +474,15 @@ export function createGeminiAdapter({ apiKey, model = 'gemini-2.5-flash' }) {
   return {
     id: 'gemini',
     isMock: false,
-    async respond(prompt, context, lang = 'en') {
+    async respond(prompt, context, lang = 'en', t = null) {
       if (!apiKey) throw new Error('Gemini API key is missing.');
+      const tr = (key, fallback) => {
+        if (typeof t === 'function') {
+          const val = t(key);
+          if (val && val !== key) return val;
+        }
+        return fallback;
+      };
       const chosenModel = model || 'gemini-2.5-flash';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
@@ -434,19 +510,19 @@ export function createGeminiAdapter({ apiKey, model = 'gemini-2.5-flash' }) {
       const data = await res.json();
       const text =
         data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('')?.trim() ||
-        (lang === 'sv' ? 'Inget svar mottogs.' : 'No response received.');
+        tr('assistantExtra.noReply', lang === 'sv' ? 'Inget svar mottogs.' : 'No response received.');
 
       return {
         text,
         actions: sanitizeAssistantActions([
           {
             type: 'save_journal',
-            label: lang === 'sv' ? 'Spara i dagboken' : 'Save to Journal',
+            label: tr('assistantExtra.actSaveJournal', lang === 'sv' ? 'Spara i dagboken' : 'Save to Journal'),
             payload: { title: `Loom Assistant (${context.date})`, section: 'Work', content: text },
           },
           {
             type: 'start_pomodoro',
-            label: lang === 'sv' ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro',
+            label: tr('assistantExtra.actStartPomodoro', lang === 'sv' ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
             payload: { title: 'Focus Session', section: 'Work' },
           },
         ]),
@@ -467,10 +543,17 @@ export function createOpenAICompatibleAdapter({
   return {
     id: 'openai',
     isMock: false,
-    async respond(prompt, context, lang = 'en') {
+    async respond(prompt, context, lang = 'en', t = null) {
       if (!isValidAiEndpoint(endpoint)) {
         throw new Error('Invalid endpoint URL. Use https:// (or http://localhost for local models).');
       }
+      const tr = (key, fallback) => {
+        if (typeof t === 'function') {
+          const val = t(key);
+          if (val && val !== key) return val;
+        }
+        return fallback;
+      };
       const headers = { 'Content-Type': 'application/json' };
       if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
@@ -496,19 +579,19 @@ export function createOpenAICompatibleAdapter({
       const data = await res.json();
       const text =
         data?.choices?.[0]?.message?.content?.trim() ||
-        (lang === 'sv' ? 'Inget svar mottogs.' : 'No response received.');
+        tr('assistantExtra.noReply', lang === 'sv' ? 'Inget svar mottogs.' : 'No response received.');
 
       return {
         text,
         actions: sanitizeAssistantActions([
           {
             type: 'save_journal',
-            label: lang === 'sv' ? 'Spara i dagboken' : 'Save to Journal',
+            label: tr('assistantExtra.actSaveJournal', lang === 'sv' ? 'Spara i dagboken' : 'Save to Journal'),
             payload: { title: `Loom Assistant (${context.date})`, section: 'Work', content: text },
           },
           {
             type: 'start_pomodoro',
-            label: lang === 'sv' ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro',
+            label: tr('assistantExtra.actStartPomodoro', lang === 'sv' ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
             payload: { title: 'Focus Session', section: 'Work' },
           },
         ]),

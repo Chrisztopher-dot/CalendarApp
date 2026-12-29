@@ -42,10 +42,7 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
     if (!userEmail) return;
     const markdown = summary.formatMarkdown({ winText, lessonText, nextFocusText });
     createItem(userEmail, 'notes', {
-      title:
-        lang === 'sv'
-          ? `Veckoreflektion (${summary.startStr} – ${summary.endStr})`
-          : `Weekly Review (${summary.startStr} – ${summary.endStr})`,
+      title: t('ritualExtra.weeklyNoteTitle', { start: summary.startStr, end: summary.endStr }),
       section: 'Work',
       date: summary.endStr,
       content: markdown,

@@ -17,7 +17,7 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 
 export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = [] }) {
-  const { t, lang } = useLanguage();
+  const { t, bcp47 } = useLanguage();
   const { toast } = useFeedback();
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
@@ -43,11 +43,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
   const syncFeed = async (feed) => {
     setError('');
     if (!isSafeHttpUrl(feed?.url)) {
-      setError(
-        lang === 'sv'
-          ? 'Ogiltig kalender-URL. Endast http:// och https:// tillåts.'
-          : 'Invalid calendar URL. Only http:// and https:// are allowed.'
-      );
+      setError(t('calendarSync.invalidUrl'));
       return;
     }
     setSyncingId(feed.id);
@@ -68,11 +64,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
 
       const parsed = parseICS(text);
       if (parsed.length === 0) {
-        throw new Error(
-          lang === 'sv'
-            ? 'Inga giltiga händelser hittades i .ics-flödet.'
-            : 'No valid events found in the .ics feed.'
-        );
+        throw new Error(t('calendarSync.noEventsInFeed'));
       }
 
       const data = getUserData(userEmail);
@@ -109,14 +101,9 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
         lastEventCount: parsed.length,
       });
 
-      toast(
-        lang === 'sv'
-          ? `Synkade "${feed.name}" (+${added} nya händelser)`
-          : `Synced "${feed.name}" (+${added} new events)`,
-        'success'
-      );
+      toast(t('calendarSync.syncedToast', { name: feed.name, count: added }), 'success');
     } catch (err) {
-      setError(err?.message || (lang === 'sv' ? 'Kunde inte synka kalendern.' : 'Failed to sync calendar feed.'));
+      setError(err?.message || t('calendarSync.syncFailed'));
     } finally {
       setSyncingId(null);
     }
@@ -129,11 +116,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
     const trimmedName = name.trim() || 'Subscribed Calendar';
 
     if (!/^https?:\/\//i.test(trimmedUrl)) {
-      setError(
-        lang === 'sv'
-          ? 'Ange en giltig http:// eller https:// .ics-URL.'
-          : 'Please enter a valid http:// or https:// .ics URL.'
-      );
+      setError(t('calendarSync.enterValidUrl'));
       return;
     }
 
@@ -152,20 +135,11 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
 
   const handleDeleteFeed = (feed) => {
     deleteItem(userEmail, 'calendarFeeds', feed.id);
-    toast(
-      lang === 'sv' ? `Tog bort flödet "${feed.name}"` : `Removed feed "${feed.name}"`,
-      'info'
-    );
+    toast(t('calendarSync.removedFeed', { name: feed.name }), 'info');
   };
 
   const handleOAuthInfo = (provider) => {
-    toast(
-      lang === 'sv'
-        ? `${provider} OAuth kräver backend + Client ID i miljövariabler.`
-        : `${provider} OAuth requires a backend + Client ID configured in env vars.`,
-      'info',
-      5000
-    );
+    toast(t('calendarSync.oauthInfo', { provider }), 'info', 5000);
   };
 
   return (
@@ -185,7 +159,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
             <div className="flex items-center space-x-2">
               <Link2 className="w-5 h-5 text-cyan-400" />
               <h3 className="text-base font-bold text-white">
-                {lang === 'sv' ? 'Kopplade kalendrar & synk' : 'Connected Calendars & Sync'}
+                {t('calendarSync.title')}
               </h3>
             </div>
             <button
@@ -208,7 +182,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
           {/* 1. OAuth Connectors (Google & Outlook) */}
           <div className="space-y-2.5">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {lang === 'sv' ? 'Direktkoppling (OAuth)' : 'Direct Account Sync (OAuth)'}
+              {t('calendarSync.oauthTitle')}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
@@ -223,8 +197,8 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1">
                     {googleConfigured
-                      ? (lang === 'sv' ? 'Redo att ansluta via OAuth.' : 'Configured — backend callback required.')
-                      : (lang === 'sv' ? 'Kräver VITE_GOOGLE_CLIENT_ID + backend' : 'Needs VITE_GOOGLE_CLIENT_ID + backend')}
+                      ? t('calendarSync.oauthReady')
+                      : t('calendarSync.oauthNeedsGoogle')}
                   </p>
                 </div>
                 <ExternalLink className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
@@ -242,8 +216,8 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1">
                     {outlookConfigured
-                      ? (lang === 'sv' ? 'Redo att ansluta via OAuth.' : 'Configured — backend callback required.')
-                      : (lang === 'sv' ? 'Kräver VITE_MS_CLIENT_ID + backend' : 'Needs VITE_MS_CLIENT_ID + backend')}
+                      ? t('calendarSync.oauthReady')
+                      : t('calendarSync.oauthNeedsMs')}
                   </p>
                 </div>
                 <ExternalLink className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
@@ -255,12 +229,10 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
           <div className="space-y-3 pt-2 border-t border-slate-800">
             <div>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                {lang === 'sv' ? 'Live .ics-prenumerationer' : 'Live .ics Feed Subscriptions'}
+                {t('calendarSync.liveFeedsTitle')}
               </h4>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                {lang === 'sv'
-                  ? 'Klistra in din privata .ics-länk från Google, iCloud eller Outlook för att hämta händelser.'
-                  : 'Paste your private .ics URL from Google, iCloud, or Outlook to pull events in.'}
+                {t('calendarSync.liveFeedsDesc')}
               </p>
             </div>
 
@@ -270,7 +242,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={lang === 'sv' ? 'Namn (t.ex. Google Jobb)' : 'Name (e.g. Google Work)'}
+                  placeholder={t('calendarSync.namePlaceholder')}
                   className="px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
                 />
                 <select
@@ -299,14 +271,14 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                   className="inline-flex items-center gap-1 px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg transition flex-shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>{lang === 'sv' ? 'Lägg till' : 'Add'}</span>
+                  <span>{t('common.add')}</span>
                 </button>
               </div>
             </form>
 
             {feeds.length === 0 ? (
               <p className="text-xs text-slate-500 py-3 text-center">
-                {lang === 'sv' ? 'Inga kalenderflöden tillagda ännu.' : 'No subscribed calendar feeds yet.'}
+                {t('calendarSync.noFeeds')}
               </p>
             ) : (
               <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -322,8 +294,8 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                         <div className="text-[10px] text-emerald-400 flex items-center gap-1 mt-0.5">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>
-                            {feed.lastEventCount || 0} {lang === 'sv' ? 'händelser' : 'events'} ·{' '}
-                            {new Date(feed.lastSyncedAt).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-US')}
+                            {feed.lastEventCount || 0} {t('common.events')} ·{' '}
+                            {new Date(feed.lastSyncedAt).toLocaleString(bcp47)}
                           </span>
                         </div>
                       )}
@@ -333,7 +305,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                         type="button"
                         disabled={syncingId === feed.id}
                         onClick={() => syncFeed(feed)}
-                        title={lang === 'sv' ? 'Synka nu' : 'Sync now'}
+                        title={t('calendarSync.syncNow')}
                         className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 disabled:opacity-50 transition"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${syncingId === feed.id ? 'animate-spin' : ''}`} />
@@ -341,7 +313,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
                       <button
                         type="button"
                         onClick={() => handleDeleteFeed(feed)}
-                        title={lang === 'sv' ? 'Ta bort' : 'Remove'}
+                        title={t('common.remove')}
                         className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-950/60 text-slate-400 hover:text-red-400 transition"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

@@ -394,12 +394,12 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
               <div className="mt-1 flex items-center gap-2 text-[10px]">
                 {hoveredPoint.eventCount > 0 && (
                   <span className="text-sky-400 font-medium">
-                    │ {hoveredPoint.eventCount} {lang === 'sv' ? 'händelser' : 'events'}
+                    │ {hoveredPoint.eventCount} {t('common.events')}
                   </span>
                 )}
                 {hoveredPoint.habitCount > 0 && (
                   <span className="text-emerald-400 font-medium">
-                    │ {hoveredPoint.habitCount} {lang === 'sv' ? 'vanor' : 'habits'}
+                    │ {hoveredPoint.habitCount} {t('common.habits')}
                   </span>
                 )}
               </div>
@@ -417,11 +417,11 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
           <div className="flex items-center gap-3 text-[10px]">
             <span className="inline-flex items-center gap-1">
               <span className="w-0.5 h-2.5 rounded bg-sky-400" />
-              {lang === 'sv' ? 'Händelser' : 'Events'}
+              {t('statsExtra.eventsLegend')}
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="w-0.5 h-2.5 rounded bg-emerald-400" />
-              {lang === 'sv' ? 'Avklarade vanor' : 'Habits done'}
+              {t('statsExtra.habitsDoneLegend')}
             </span>
           </div>
         )}

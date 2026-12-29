@@ -21,7 +21,7 @@ import { useFeedback } from '../common/FeedbackContext.jsx';
 import { translateOrFallback } from '../../utils/formatters.js';
 
 export default function RitualModeModal({ isOpen, onClose, initialMode = 'morning', userData, userEmail }) {
-  const { t, lang } = useLanguage();
+  const { t, bcp47 } = useLanguage();
   const { daylight } = useTheme();
   const { toast } = useFeedback();
 
@@ -134,7 +134,7 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
     try {
       const rec = new SpeechRecognitionAPI();
       recognitionRef.current = rec;
-      rec.lang = lang === 'sv' ? 'sv-SE' : 'en-US';
+      rec.lang = bcp47;
       rec.interimResults = false;
       setIsListening(true);
       rec.onresult = (ev) => {
@@ -160,7 +160,7 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
     e.preventDefault();
     if (!journalText.trim() || !userEmail) return;
     createItem(userEmail, 'notes', {
-      title: lang === 'sv' ? `Kvällsreflektion (${snapshot.todayStr})` : `Evening Reflection (${snapshot.todayStr})`,
+      title: t('ritualExtra.eveningNoteTitle', { date: snapshot.todayStr }),
       section: 'Health',
       date: snapshot.todayStr,
       content: journalText.trim(),
@@ -177,7 +177,7 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
       'info',
       4500,
       {
-        label: lang === 'sv' ? 'Ångra' : 'Undo',
+        label: t('common.undo'),
         onClick: () => updateItem(userEmail, 'events', ev.id, { date: prevDate }),
       }
     );
@@ -196,7 +196,7 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
       'info',
       5000,
       {
-        label: lang === 'sv' ? 'Ångra' : 'Undo',
+        label: t('common.undo'),
         onClick: () => saveUserData(userEmail, { ...userData, events: prevEvents }),
       }
     );

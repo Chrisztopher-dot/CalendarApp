@@ -478,13 +478,9 @@ export default function DashboardView({
                       </div>
                       <div className="text-[10px] text-slate-400 whitespace-nowrap flex-shrink-0">
                         {domainGoals.length}{' '}
-                        {lang === 'sv'
-                          ? t('backup.goals').toLowerCase()
-                          : domainGoals.length === 1 ? 'goal' : 'goals'}{' '}
+                        {domainGoals.length === 1 ? t('common.goal') : t('common.goals')}{' '}
                         • {domainEvents.length}{' '}
-                        {lang === 'sv'
-                          ? (domainEvents.length === 1 ? 'händelse' : 'händelser')
-                          : domainEvents.length === 1 ? 'event' : 'events'}
+                        {domainEvents.length === 1 ? t('common.event') : t('common.events')}
                       </div>
                     </div>
                   );

@@ -22,9 +22,10 @@ import {
 } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import LoomLogo from '../common/LoomLogo.jsx';
+import LanguageSwitcher from '../common/LanguageSwitcher.jsx';
 
 export default function LoginModal({ onLoginSuccess }) {
-  const { t, lang, setLang } = useLanguage();
+  const { t } = useLanguage();
   const [isRegister, setIsRegister] = useState(false);
   const [isForgot, setIsForgot] = useState(false);
   const [forgotStep, setForgotStep] = useState(1); // 1 = enter email, 2 = enter new password
@@ -51,7 +52,7 @@ export default function LoginModal({ onLoginSuccess }) {
     try {
       if (isRegister) {
         if (password.length < 8) {
-          setError(lang === 'sv' ? 'Lösenordet måste vara minst 8 tecken långt.' : 'Password must be at least 8 characters long.');
+          setError(t('auth.passwordTooShort'));
           setLoading(false);
           return;
         }
@@ -67,7 +68,7 @@ export default function LoginModal({ onLoginSuccess }) {
         onLoginSuccess(user);
       }
     } catch (err) {
-      setError(err.message || (lang === 'sv' ? 'Ett fel uppstod.' : 'Error occurred'));
+      setError(err.message || t('common.errorGeneric'));
     } finally {
       setLoading(false);
     }
@@ -96,7 +97,7 @@ export default function LoginModal({ onLoginSuccess }) {
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError(lang === 'sv' ? 'Ange en giltig e-postadress.' : 'Please enter a valid email address.');
+      setError(t('authExtra.invalidEmail'));
       return;
     }
 
@@ -114,7 +115,7 @@ export default function LoginModal({ onLoginSuccess }) {
     setError('');
 
     if (newPassword.length < 8) {
-      setError(lang === 'sv' ? 'Lösenordet måste vara minst 8 tecken långt.' : 'Password must be at least 8 characters long.');
+      setError(t('auth.passwordTooShort'));
       return;
     }
 
@@ -162,13 +163,7 @@ export default function LoginModal({ onLoginSuccess }) {
         <div className="loom-glass w-full max-w-md rounded-3xl shadow-2xl p-6 sm:p-8 relative animate-fade-in">
         {/* Language switch top-right in modal */}
         <div className="absolute top-4 right-4">
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'sv' ? 'en' : 'sv')}
-            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition"
-          >
-            {lang === 'sv' ? '🇸🇪 SV' : '🇺🇸 EN'}
-          </button>
+          <LanguageSwitcher />
         </div>
 
         {/* Header Icon */}
@@ -418,8 +413,8 @@ export default function LoginModal({ onLoginSuccess }) {
                 {isRegister && password.length > 0 && (
                   <p className={`text-[11px] mt-1 ${password.length >= 8 ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {password.length >= 8
-                      ? (lang === 'sv' ? '✓ Minst 8 tecken' : '✓ At least 8 characters')
-                      : (lang === 'sv' ? `Minst 8 tecken krävs (${password.length}/8)` : `Minimum 8 characters (${password.length}/8)`)}
+                      ? t('authExtra.pwOk')
+                      : t('authExtra.pwCount', { len: password.length })}
                   </p>
                 )}
               </div>

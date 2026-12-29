@@ -21,7 +21,7 @@ export default function WeekView({
   onAddEvent,
   onMoveEvent
 }) {
-  const { t, lang, dateLocale } = useLanguage();
+  const { t, lang, dateLocale, languageInfo } = useLanguage();
 
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
   const weekEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
@@ -37,7 +37,7 @@ export default function WeekView({
       <div className="px-4 py-2 border-b border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
         <div className="flex items-center gap-3">
           <span className="font-semibold text-cyan-400">
-            {lang === 'sv' ? `Vecka ${isoWeek}` : `Week ${isoWeek}`}
+            {`${languageInfo.weekWord} ${isoWeek}`}
           </span>
           {(energizingCount > 0 || drainingCount > 0) && (
             <span className="text-[11px] flex items-center gap-2">

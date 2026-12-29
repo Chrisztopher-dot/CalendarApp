@@ -19,7 +19,7 @@ import { useFeedback } from '../common/FeedbackContext.jsx';
 import { getLocalTodayStr } from '../../utils/formatters.js';
 
 export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const { confirm } = useFeedback();
   const [importStatus, setImportStatus] = useState(null);
   const [error, setError] = useState('');
@@ -55,11 +55,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
       return;
     }
     if (trimmedPass && trimmedPass.length < MIN_BACKUP_PASSPHRASE_LENGTH) {
-      setError(
-        lang === 'sv'
-          ? `Lösenfrasen för kryptering måste vara minst ${MIN_BACKUP_PASSPHRASE_LENGTH} tecken lång.`
-          : `Encryption passphrase must be at least ${MIN_BACKUP_PASSPHRASE_LENGTH} characters long.`
-      );
+      setError(t('backupExtra.passphraseShort', { min: MIN_BACKUP_PASSPHRASE_LENGTH }));
       return;
     }
     try {
@@ -84,22 +80,20 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
       URL.revokeObjectURL(url);
 
       const label = trimmedPass && shouldGzip
-        ? (lang === 'sv' ? 'Krypterad & gzip-komprimerad säkerhetskopia exporterad!' : 'Exported encrypted & gzip-compressed backup!')
+        ? t('backupExtra.exportedEncGzip')
         : trimmedPass
-        ? (lang === 'sv' ? 'AES-GCM-krypterad säkerhetskopia exporterad!' : 'Exported AES-GCM encrypted backup!')
-        : (lang === 'sv' ? 'Gzip-komprimerad säkerhetskopia exporterad!' : 'Exported gzip-compressed backup!');
+        ? t('backupExtra.exportedEnc')
+        : t('backupExtra.exportedGzip');
       setImportStatus(label);
     } catch (err) {
-      setError(err?.message || (lang === 'sv' ? 'Kunde inte exportera säkerhetskopian.' : 'Failed to export backup.'));
+      setError(err?.message || t('backupExtra.exportFailed'));
     }
   };
 
   const handleExportICS = () => {
     const count = (userData?.events || []).length;
     exportEventsToICS(userData?.events || []);
-    setImportStatus(
-      lang === 'sv' ? `Exporterade ${count} händelser till .ics` : `Exported ${count} events to .ics`
-    );
+    setImportStatus(t('backupExtra.exportedIcs', { count }));
   };
 
   const handleImportICS = (e) => {
@@ -109,7 +103,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     setImportStatus(null);
 
     if (file.size > MAX_IMPORT_FILE_BYTES) {
-      setError(lang === 'sv' ? 'Kalenderfilen är för stor (max 10 MB).' : 'Calendar file is too large (max 10 MB).');
+      setError(t('backupExtra.icsTooLarge'));
       e.target.value = '';
       return;
     }
@@ -119,11 +113,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
       try {
         const imported = parseICS(String(event.target.result || ''));
         if (imported.length === 0) {
-          setError(
-            lang === 'sv'
-              ? 'Inga giltiga kalenderhändelser hittades i .ics-filen.'
-              : 'No valid calendar events found in the .ics file.'
-          );
+          setError(t('backupExtra.icsEmpty'));
           return;
         }
         const nowIso = new Date().toISOString();
@@ -136,13 +126,9 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
           updatedAt: nowIso,
         }));
         saveUserData(userEmail, { ...data, events: [...existingEvents, ...newEvents] });
-        setImportStatus(
-          lang === 'sv'
-            ? `Importerade ${imported.length} händelser från .ics`
-            : `Imported ${imported.length} events from .ics`
-        );
+        setImportStatus(t('backupExtra.importedIcs', { count: imported.length }));
       } catch {
-        setError(lang === 'sv' ? 'Kunde inte tolka .ics-filen.' : 'Could not parse the .ics file.');
+        setError(t('backupExtra.icsParseError'));
       }
     };
     reader.onerror = () => setError(t('backup.importReadError'));
@@ -160,11 +146,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     const isGzip = /\.gz$/i.test(file.name) || file.type === 'application/gzip';
     const maxAllowed = isGzip ? MAX_GZIP_IMPORT_BYTES : MAX_IMPORT_FILE_BYTES;
     if (file.size > maxAllowed) {
-      setError(
-        lang === 'sv'
-          ? `Säkerhetskopian är för stor (max ${isGzip ? 25 : 10} MB).`
-          : `Backup file is too large (max ${isGzip ? 25 : 10} MB).`
-      );
+      setError(t('backupExtra.fileTooLarge', { max: isGzip ? 25 : 10 }));
       e.target.value = '';
       return;
     }
@@ -177,11 +159,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
       if (parsed && parsed.encrypted) {
         const pass = backupPassphrase.trim();
         if (!pass) {
-          setError(
-            lang === 'sv'
-              ? 'Ange dekrypteringslösenfrasen i fältet ovan och välj den krypterade filen igen.'
-              : 'Enter the decryption passphrase in the field above, then select the encrypted backup file again.'
-          );
+          setError(t('backupExtra.enterPassphrase'));
           e.target.value = '';
           return;
         }
@@ -316,7 +294,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
               <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-pink-500" />{t('backup.photos')}</span>
               <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-500" />{t('backup.notes')}</span>
               <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-500" />{t('backup.events')}</span>
-              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" />{lang === 'sv' ? 'Övrigt' : 'Other'}</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" />{t('common.other')}</span>
             </div>
             {isStorageHigh && (
               <p className="text-[10px] text-amber-300 mb-2.5 flex items-center space-x-1">
@@ -355,19 +333,13 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
               autoComplete="new-password"
               value={backupPassphrase}
               onChange={(e) => setBackupPassphrase(e.target.value)}
-              placeholder={
-                lang === 'sv'
-                  ? 'Valfri lösenfras (minst 8 tecken) för krypterad JSON-export/import'
-                  : 'Optional passphrase (min 8 chars) for encrypted JSON export/import'
-              }
+              placeholder={t('backupExtra.passphrasePlaceholder')}
               className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
             />
             {isGzipCompressionSupported() && (
               <label className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer">
                 <span className="text-[11px] text-slate-300">
-                  {lang === 'sv'
-                    ? 'Komprimera säkerhetskopian med gzip (.json.gz) för mindre filer'
-                    : 'Compress backup with gzip (.json.gz) for smaller files'}
+                  {t('backupExtra.gzipLabel')}
                 </span>
                 <input
                   type="checkbox"
@@ -417,10 +389,10 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
             >
               <Calendar className="w-6 h-6 text-emerald-400 mb-2 group-hover:scale-110 transition-transform" />
               <div className="text-xs font-bold text-white">
-                {lang === 'sv' ? 'Exportera kalender (.ics)' : 'Export Calendar (.ics)'}
+                {t('backupExtra.exportIcsTitle')}
               </div>
               <p className="text-[10px] text-slate-400 mt-0.5">
-                {lang === 'sv' ? 'Kompatibel med Google, Apple & Outlook' : 'Google, Apple & Outlook compatible'}
+                {t('backupExtra.exportIcsDesc')}
               </p>
             </button>
 
@@ -434,10 +406,10 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
               />
               <Upload className="w-6 h-6 text-amber-400 mb-2 group-hover:scale-110 transition-transform" />
               <div className="text-xs font-bold text-white">
-                {lang === 'sv' ? 'Importera kalender (.ics)' : 'Import Calendar (.ics)'}
+                {t('backupExtra.importIcsTitle')}
               </div>
               <p className="text-[10px] text-slate-400 mt-0.5">
-                {lang === 'sv' ? 'Lägg till händelser från en .ics-fil' : 'Add events from an .ics file'}
+                {t('backupExtra.importIcsDesc')}
               </p>
             </label>
           </div>

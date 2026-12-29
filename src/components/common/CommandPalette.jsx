@@ -35,7 +35,7 @@ export default function CommandPalette({
   onOpenWeeklyReview,
   onOpenAssistant,
 }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const { isLight, toggleTheme } = useTheme();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -56,28 +56,28 @@ export default function CommandPalette({
     const actions = [
       {
         id: 'act-mood',
-        group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
-        label: lang === 'sv' ? 'Logga humör' : 'Log Mood Check-in',
+        group: t('command.groupActions'),
+        label: t('command.logMood'),
         icon: Smile,
         run: () => onOpenMoodCheckIn(),
       },
       {
         id: 'act-event',
-        group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
+        group: t('command.groupActions'),
         label: t('calendar.newEvent'),
         icon: Plus,
         run: () => onOpenQuickEvent(),
       },
       {
         id: 'act-goal',
-        group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
+        group: t('command.groupActions'),
         label: t('goals.newGoal'),
         icon: Target,
         run: () => onOpenQuickGoal(),
       },
       {
         id: 'act-note',
-        group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
+        group: t('command.groupActions'),
         label: t('notes.writeNote'),
         icon: BookOpen,
         run: () => onOpenQuickNote(),
@@ -86,8 +86,8 @@ export default function CommandPalette({
         ? [
             {
               id: 'act-focus',
-              group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
-              label: lang === 'sv' ? 'Starta Fokustimer (Pomodoro 25m)' : 'Start Focus Timer (Pomodoro 25m)',
+              group: t('command.groupActions'),
+              label: t('command.startFocus'),
               icon: Timer,
               run: () => onOpenFocusTimer(),
             },
@@ -97,14 +97,14 @@ export default function CommandPalette({
         ? [
             {
               id: 'act-morning',
-              group: lang === 'sv' ? 'Ritualer' : 'Rituals',
+              group: t('command.groupRituals'),
               label: t('ritual.morningTitle'),
               icon: Sun,
               run: () => onOpenRitual('morning'),
             },
             {
               id: 'act-evening',
-              group: lang === 'sv' ? 'Ritualer' : 'Rituals',
+              group: t('command.groupRituals'),
               label: t('ritual.eveningTitle'),
               icon: Moon,
               run: () => onOpenRitual('evening'),
@@ -115,7 +115,7 @@ export default function CommandPalette({
         ? [
             {
               id: 'act-weekly-review',
-              group: lang === 'sv' ? 'Ritualer' : 'Rituals',
+              group: t('command.groupRituals'),
               label: t('weeklyReview.title'),
               icon: Sparkles,
               run: () => onOpenWeeklyReview(),
@@ -126,7 +126,7 @@ export default function CommandPalette({
         ? [
             {
               id: 'act-assistant',
-              group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
+              group: t('command.groupActions'),
               label: t('assistant.title'),
               icon: Sparkles,
               run: () => onOpenAssistant(),
@@ -135,7 +135,7 @@ export default function CommandPalette({
         : []),
       {
         id: 'act-theme',
-        group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
+        group: t('command.groupActions'),
         label: isLight ? t('nav.darkMode') : t('nav.lightMode'),
         icon: isLight ? Moon : Sun,
         run: () => toggleTheme(),
@@ -153,7 +153,7 @@ export default function CommandPalette({
       { id: 'nav-media', label: t('nav.media'), tab: 'media', icon: ImageIcon },
     ].map((n) => ({
       ...n,
-      group: lang === 'sv' ? 'Navigera' : 'Navigate',
+      group: t('command.groupNavigate'),
       run: () => setActiveTab(n.tab),
     }));
 
@@ -163,7 +163,7 @@ export default function CommandPalette({
         if ((ev.title || '').toLowerCase().includes(q) || (ev.description || '').toLowerCase().includes(q)) {
           searchData.push({
             id: `ev-${ev.id}`,
-            group: lang === 'sv' ? 'Händelser' : 'Events',
+            group: t('command.groupEvents'),
             label: ev.title,
             meta: ev.date,
             icon: Calendar,
@@ -175,7 +175,7 @@ export default function CommandPalette({
         if ((g.title || '').toLowerCase().includes(q)) {
           searchData.push({
             id: `goal-${g.id}`,
-            group: lang === 'sv' ? 'Mål' : 'Goals',
+            group: t('command.groupGoals'),
             label: g.title,
             meta: `${g.progress ?? 0}%`,
             icon: Target,
@@ -188,7 +188,7 @@ export default function CommandPalette({
         if ((n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)) {
           searchData.push({
             id: `note-${n.id}`,
-            group: lang === 'sv' ? 'Anteckningar' : 'Notes',
+            group: t('command.groupNotes'),
             label: n.title,
             meta: n.date,
             icon: BookOpen,
@@ -201,7 +201,7 @@ export default function CommandPalette({
     const filterFn = (item) => !q || item.label.toLowerCase().includes(q) || (item.group || '').toLowerCase().includes(q);
     list.push(...actions.filter(filterFn), ...nav.filter(filterFn), ...searchData.slice(0, 8));
     return list;
-  }, [query, userData, t, lang, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote, onOpenFocusTimer, onOpenRitual, onOpenWeeklyReview, onOpenAssistant]);
+  }, [query, userData, t, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote, onOpenFocusTimer, onOpenRitual, onOpenWeeklyReview, onOpenAssistant]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -249,7 +249,7 @@ export default function CommandPalette({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={lang === 'sv' ? 'Sök eller kör en åtgärd...' : 'Search or run a command...'}
+            placeholder={t('command.placeholder')}
             className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none border-none"
           />
           <button
@@ -265,7 +265,7 @@ export default function CommandPalette({
         <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
           {items.length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-500">
-              {lang === 'sv' ? 'Inga träffar.' : 'No matching commands or items.'}
+              {t('command.empty')}
             </div>
           ) : (
             items.map((item, idx) => {
@@ -301,8 +301,8 @@ export default function CommandPalette({
         </div>
 
         <div className="px-4 py-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-500">
-          <span>↑↓ {lang === 'sv' ? 'navigera' : 'navigate'} · Enter {lang === 'sv' ? 'välj' : 'select'}</span>
-          <span>Esc {lang === 'sv' ? 'stäng' : 'close'}</span>
+          <span>↑↓ {t('command.navHint')} · Enter {t('command.selectHint')}</span>
+          <span>Esc {t('command.closeHint')}</span>
         </div>
       </div>
     </div>

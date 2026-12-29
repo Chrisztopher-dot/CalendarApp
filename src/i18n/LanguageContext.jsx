@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { translations } from './translations.js';
-import { sv } from 'date-fns/locale/sv';
-import { enUS } from 'date-fns/locale/en-US';
+import { SUPPORTED_LANGUAGES, LANGUAGE_CODES, getLanguageInfo } from './languages.js';
 
 const LanguageContext = createContext();
 
@@ -9,7 +8,7 @@ export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
     try {
       const saved = localStorage.getItem('loom_lang') || localStorage.getItem('lifeatlas_lang');
-      if (saved === 'sv' || saved === 'en') {
+      if (saved && LANGUAGE_CODES.has(saved)) {
         if (!localStorage.getItem('loom_lang')) {
           localStorage.setItem('loom_lang', saved);
         }
@@ -21,15 +20,18 @@ export function LanguageProvider({ children }) {
     return 'sv';
   });
 
+  const languageInfo = useMemo(() => getLanguageInfo(lang), [lang]);
+
   useEffect(() => {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = languageInfo.bcp47;
     const current = translations[lang] || translations.sv;
     if (current?.app?.title && current?.app?.tagline) {
       document.title = `${current.app.title} | ${current.app.tagline}`;
     }
-  }, [lang]);
+  }, [lang, languageInfo.bcp47]);
 
   const setLang = useCallback((newLang) => {
+    if (!LANGUAGE_CODES.has(newLang)) return;
     setLangState(newLang);
     try {
       localStorage.setItem('loom_lang', newLang);
@@ -38,29 +40,55 @@ export function LanguageProvider({ children }) {
     }
   }, []);
 
-  // Helper to retrieve nested keys like 'nav.calendar'
-  const t = useCallback((path) => {
+  // Retrieve nested keys like 'nav.calendar' with fallback chain: active -> en -> sv -> path
+  // Optional `vars` replaces `{key}` placeholders in translated strings.
+  const t = useCallback((path, vars) => {
     const keys = path.split('.');
-    let current = translations[lang] || translations.sv;
-    for (const key of keys) {
-      if (current && current[key] !== undefined) {
-        current = current[key];
-      } else {
-        // Fallback to Swedish
-        let fallback = translations.sv;
-        for (const fKey of keys) {
-          fallback = fallback?.[fKey];
+    const lookup = (dict) => {
+      let cur = dict;
+      for (const key of keys) {
+        if (cur && cur[key] !== undefined) {
+          cur = cur[key];
+        } else {
+          return undefined;
         }
-        return fallback || path;
       }
-    }
-    return current;
+      return cur;
+    };
+
+    const resolve = (val) => {
+      if (typeof val === 'string' && vars) {
+        return val.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
+      }
+      return val;
+    };
+
+    const primary = lookup(translations[lang]);
+    if (primary !== undefined) return resolve(primary);
+
+    const enFallback = lookup(translations.en);
+    if (enFallback !== undefined) return resolve(enFallback);
+
+    const svFallback = lookup(translations.sv);
+    if (svFallback !== undefined) return resolve(svFallback);
+
+    return path;
   }, [lang]);
 
-  const dateLocale = lang === 'en' ? enUS : sv;
+  const dateLocale = languageInfo.dateLocale;
+  const bcp47 = languageInfo.bcp47;
+
   const contextValue = useMemo(
-    () => ({ lang, setLang, t, dateLocale }),
-    [lang, setLang, t, dateLocale]
+    () => ({
+      lang,
+      setLang,
+      t,
+      dateLocale,
+      bcp47,
+      languageInfo,
+      supportedLanguages: SUPPORTED_LANGUAGES,
+    }),
+    [lang, setLang, t, dateLocale, bcp47, languageInfo]
   );
 
   return (

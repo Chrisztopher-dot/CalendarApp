@@ -13,7 +13,7 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
  * Keeps the 4 primary daily destinations + a center quick mood check-in button within thumb reach.
  */
 export default function MobileBottomNav({ activeTab, setActiveTab, onQuickMood }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
 
   const leftItems = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
@@ -21,8 +21,8 @@ export default function MobileBottomNav({ activeTab, setActiveTab, onQuickMood }
   ];
 
   const rightItems = [
-    { id: 'mood', label: lang === 'sv' ? 'Humör' : 'Mood', icon: Smile },
-    { id: 'goals', label: lang === 'sv' ? 'Mål' : 'Goals', icon: Target },
+    { id: 'mood', label: t('mood.scoreLabel'), icon: Smile },
+    { id: 'goals', label: t('backup.goals'), icon: Target },
   ];
 
   const renderItem = (item) => {

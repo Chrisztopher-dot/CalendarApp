@@ -19,7 +19,7 @@ function formatBytes(bytes) {
 }
 
 export default function AccountModal({ isOpen, onClose, currentUser, userData }) {
-  const { t } = useLanguage();
+  const { t, lang, setLang, supportedLanguages } = useLanguage();
   const { solarCity, setSolarCity } = useTheme();
   const { confirm, toast } = useFeedback();
 
@@ -311,8 +311,23 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
               {t('account.saveRemindersBtn')}
             </button>
 
-            {/* Solar Ambient City & Daily Energy Budget Capacity */}
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/60">
+            {/* Language, Solar Ambient City & Daily Energy Budget Capacity */}
+            <label className="space-y-1 block pt-2 border-t border-slate-800/60">
+              <span className="text-[10px] text-slate-500 block">Language / Språk</span>
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="w-full px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-sky-500"
+              >
+                {supportedLanguages.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.flag} {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
               <label className="space-y-1">
                 <span className="text-[10px] text-slate-500 flex items-center gap-1">
                   <Sun className="w-3 h-3 text-amber-400" />

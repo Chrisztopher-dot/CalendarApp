@@ -22,7 +22,7 @@ export function calculateHabitStreak(completedDates = []) {
 }
 
 export default function HabitsCard({ habits = [], userEmail }) {
-  const { lang } = useLanguage();
+  const { t } = useLanguage();
   const [newHabitTitle, setNewHabitTitle] = useState('');
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
@@ -56,19 +56,17 @@ export default function HabitsCard({ habits = [], userEmail }) {
         <div className="flex items-center space-x-2">
           <Flame className="w-4 h-4 text-amber-400" />
           <h3 className="text-sm font-bold text-white">
-            {lang === 'sv' ? 'Dagliga vanor & streaks' : 'Daily Habits & Streaks'}
+            {t('habits.title')}
           </h3>
         </div>
         <span className="text-xs text-slate-400">
-          {completedToday} / {habits.length} {lang === 'sv' ? 'idag' : 'today'}
+          {completedToday} / {habits.length} {t('habits.today')}
         </span>
       </div>
 
       {habits.length === 0 ? (
         <p className="text-xs text-slate-500 py-2">
-          {lang === 'sv'
-            ? 'Lägg till en daglig vana nedan för att börja bygga din streak.'
-            : 'Add a daily habit below to start building your streak.'}
+          {t('habits.empty')}
         </p>
       ) : (
         <div className="space-y-2">
@@ -125,7 +123,7 @@ export default function HabitsCard({ habits = [], userEmail }) {
           type="text"
           value={newHabitTitle}
           onChange={(e) => setNewHabitTitle(e.target.value)}
-          placeholder={lang === 'sv' ? 'Ny vana (t.ex. 20 min promenad)...' : 'New habit (e.g. 20 min walk)...'}
+          placeholder={t('habits.placeholder')}
           className="flex-1 px-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
         />
         <button
@@ -133,7 +131,7 @@ export default function HabitsCard({ habits = [], userEmail }) {
           className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-xl transition"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>{lang === 'sv' ? 'Lägg till' : 'Add'}</span>
+          <span>{t('common.add')}</span>
         </button>
       </form>
     </div>

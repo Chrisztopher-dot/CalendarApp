@@ -69,20 +69,12 @@ export default function LoomAssistantPanel({
     (aiConfig.provider === 'gemini' && Boolean(aiConfig.apiKey)) ||
     (aiConfig.provider === 'openai' && (Boolean(aiConfig.apiKey) || /^http:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(aiConfig.endpoint || '')));
 
-  const quickPrompts =
-    lang === 'sv'
-      ? [
-          'Sammanfatta min dag',
-          'Hur ser min energibelastning ut?',
-          'Visa mina humörkorrelationer',
-          'Föreslå fokuspass & mål',
-        ]
-      : [
-          'Summarize my day',
-          'Check my energy overload',
-          'Review mood correlations',
-          'Suggest focus plan & break',
-        ];
+  const quickPrompts = [
+    t('assistantExtra.promptDay'),
+    t('assistantExtra.promptEnergy'),
+    t('assistantExtra.promptMood'),
+    t('assistantExtra.promptFocus'),
+  ];
 
   const handleSend = async (promptText) => {
     const trimmed = String(promptText ?? input).trim();
@@ -99,7 +91,7 @@ export default function LoomAssistantPanel({
         includeGoals,
       });
       const adapter = createAssistantAdapter(aiConfig);
-      const reply = await adapter.respond(trimmed, context, lang);
+      const reply = await adapter.respond(trimmed, context, lang, t);
       setMessages((prev) => [
         ...prev,
         {
@@ -111,7 +103,7 @@ export default function LoomAssistantPanel({
         },
       ]);
     } catch (err) {
-      setError(err?.message || (lang === 'sv' ? 'Kunde inte hämta svar.' : 'Could not get a response.'));
+      setError(err?.message || t('assistantExtra.errorReply'));
     } finally {
       setLoading(false);
     }
@@ -122,15 +114,15 @@ export default function LoomAssistantPanel({
     const p = action.payload || {};
     if (action.type === 'create_event') {
       createItem(userEmail, 'events', {
-        title: p.title || (lang === 'sv' ? 'Fokusblock' : 'Focus Block'),
+        title: p.title || t('assistantExtra.focusBlock'),
         date: todayStr,
         startTime: p.startTime || '11:00',
         endTime: p.endTime || '11:45',
         section: p.section || 'Work',
         energy: p.energy || 'neutral',
-        description: lang === 'sv' ? 'Skapad från Loom Assistant.' : 'Created from Loom Assistant.',
+        description: t('assistantExtra.createdFrom'),
       });
-      toast(lang === 'sv' ? 'Händelse skapad i kalendern!' : 'Calendar event created!', 'success');
+      toast(t('assistantExtra.eventCreated'), 'success');
     } else if (action.type === 'start_pomodoro') {
       onClose();
       onStartPomodoro?.({ title: p.title || 'Focus Session', section: p.section || 'Work' });
@@ -141,7 +133,7 @@ export default function LoomAssistantPanel({
         section: p.section || 'Work',
         content: p.content || '',
       });
-      toast(lang === 'sv' ? 'Sparad i Anteckningar!' : 'Saved to Journal!', 'success');
+      toast(t('assistantExtra.savedJournal'), 'success');
     } else if (action.type === 'open_ritual') {
       onClose();
       onOpenRitual?.(p.mode || 'morning');

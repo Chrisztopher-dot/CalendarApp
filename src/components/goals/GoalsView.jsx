@@ -16,7 +16,7 @@ const SECTION_COLORS = {
 };
 
 export default function GoalsView({ goals = [], userEmail }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const { toast } = useFeedback();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedSection, setSelectedSection] = useState('all');
@@ -64,12 +64,9 @@ export default function GoalsView({ goals = [], userEmail }) {
       startTime: '09:00',
       endTime: '10:00',
       section: goal.section || 'Work',
-      description: goal.notes || (lang === 'sv' ? 'Fokusblock skapat från mål.' : 'Focus block scheduled from goal.'),
+      description: goal.notes || t('focusTimer.fromGoalDesc'),
     });
-    toast(
-      lang === 'sv' ? `Schemalade fokusblock på ${dateStr}` : `Scheduled focus block on ${dateStr}`,
-      'success'
-    );
+    toast(t('focusTimer.scheduledToast', { date: dateStr }), 'success');
   };
 
   const completedCount = filteredGoals.filter(g => g.completed).length;
@@ -236,7 +233,7 @@ export default function GoalsView({ goals = [], userEmail }) {
                             e.stopPropagation();
                             setFocusGoal(goal);
                           }}
-                          title={lang === 'sv' ? 'Starta 25m fokustimer' : 'Start 25m focus timer'}
+                          title={t('focusTimer.startBtnTitle')}
                           className="p-1 rounded-md text-amber-400 bg-amber-950/40 border border-amber-800/40 hover:bg-amber-900/50 transition"
                         >
                           <Timer className="w-3 h-3" />
@@ -244,11 +241,11 @@ export default function GoalsView({ goals = [], userEmail }) {
                         <button
                           type="button"
                           onClick={(e) => handleScheduleFocusBlock(goal, e)}
-                          title={lang === 'sv' ? 'Lägg fokusblock i kalendern' : 'Time-block on calendar'}
+                          title={t('focusTimer.timeBlockTitle')}
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium text-cyan-400 bg-cyan-950/40 border border-cyan-800/40 hover:bg-cyan-900/50 transition"
                         >
                           <CalendarPlus className="w-3 h-3" />
-                          <span>{lang === 'sv' ? 'Blockera tid' : 'Time-block'}</span>
+                          <span>{t('focusTimer.timeBlock')}</span>
                         </button>
                       </div>
                     )}

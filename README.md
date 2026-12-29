@@ -12,7 +12,7 @@ A quiet-luxury, privacy-first personal operating system built with **React 19**,
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-0ea5e9?style=flat-square&logo=tailwindcss&logoColor=white" />
   <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-loom--v1-6366f1?style=flat-square&logo=pwa&logoColor=white" />
   <img alt="Local-First" src="https://img.shields.io/badge/Storage-IndexedDB-10b981?style=flat-square" />
-  <img alt="Bilingual SV/EN" src="https://img.shields.io/badge/i18n-SV_%7C_EN-f59e0b?style=flat-square" />
+  <img alt="8 Languages" src="https://img.shields.io/badge/i18n-SV_%7C_EN_%7C_DE_%7C_ES_%7C_FR_%7C_NO_%7C_DA_%7C_FI-f59e0b?style=flat-square" />
   <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker_%2F_EC2-2496ED?style=flat-square&logo=docker&logoColor=white" />
 </p>
 
@@ -39,7 +39,7 @@ A quiet-luxury, privacy-first personal operating system built with **React 19**,
 | **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.js`) surfacing real patterns from IndexedDB — tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
 | **Ritual Mode & Weekly Review** | Distraction-free **Morning Brief** (solar times, top 3 events, focus intention, quick mood) & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown straight into Journal/Notes. |
 | **Loom Assistant (BYOK + Local)** | Strict Provider/Adapter pattern (`src/services/aiAssistant.js`) running zero-cost **Local Demo Mode** by default for reviewers/employers, with optional **BYOK** support (**Gemini** or **OpenAI-compatible / Ollama**). Opt-in context toggles and allowlisted action cards (*Create Event*, *Start 25m Pomodoro*, *Save to Journal*). |
-| **Bilingual & Nordic Calendar** | Complete `sv-SE` / `en-US` localization (372+ symmetric keys): Month/Week/Day views, drag-and-drop rescheduling with Undo, recurring events, Swedish name days, *Röda dagar*, *Flaggdagar*, *Klämdagar*, solar times, and US Holidays. |
+| **Multilingual & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with 465 symmetric keys per language, native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling with Undo, recurring events, Swedish holidays/name days (`sv`), US Holidays (`en`), and solar times. |
 | **Offline PWA & Encrypted Backups** | Service worker (`loom-v1`, Web Push-ready), custom anti-aliased woven Loom icons, **IndexedDB** (`loom_db`) with seamless migration from legacy `lifeatlas_db` keys, gzip `.json.gz`, and **AES-GCM-256** encrypted backups. |
 
 ---
@@ -204,7 +204,7 @@ Multi-stage `node:26-alpine` → `nginx:alpine` + SSRF-hardened `ics-proxy` side
 │   │   ├── mediaUtils.js            # Client-side WebP/JPEG compression
 │   │   └── reminderUtils.js         # Smart daily reminders & Web Notifications
 │   ├── theme/ThemeContext.jsx       # Dark/Light theme + Nordic solar phase & ambient tint
-│   ├── i18n/                        # Full bilingual SV / EN localization
+│   ├── i18n/                        # 8-language localization (SV, EN, DE, ES, FR, NO, DA, FI)
 │   └── types/loom.d.ts              # Shared TypeScript definitions
 └── deployment/                      # Dockerfile, Compose, Nginx, security headers, Caddy & EC2
 ```

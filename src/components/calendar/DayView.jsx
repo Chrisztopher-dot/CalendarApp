@@ -32,7 +32,7 @@ export default function DayView({
   onSelectEvent,
   onOpenMoodCheckIn
 }) {
-  const { t, lang, dateLocale } = useLanguage();
+  const { t, lang, dateLocale, languageInfo } = useLanguage();
   const dateStr = format(currentDate, 'yyyy-MM-dd');
   const dayInfo = getDayCalendarInfo(currentDate, lang);
   const daylight = getDaylightInfo(currentDate, 'stockholm');
@@ -92,7 +92,7 @@ export default function DayView({
               </span>
 
               <span className="inline-flex items-center text-xs px-2 py-1 rounded-full bg-slate-800/60 text-slate-400 border border-slate-700/70">
-                {lang === 'sv' ? `v.${extras.isoWeek}` : `W${extras.isoWeek}`}
+                {`${languageInfo.weekPrefix}${extras.isoWeek}`}
               </span>
 
               {extras.flagDay && (

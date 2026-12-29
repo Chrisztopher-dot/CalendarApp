@@ -31,7 +31,7 @@ export default function InsightsExtras({
   media = [],
   onSelectDay,
 }) {
-  const { t, lang, dateLocale } = useLanguage();
+  const { t, dateLocale } = useLanguage();
   const now = useMemo(() => new Date(), []);
   const currentYear = now.getFullYear();
   const currentMonthKey = format(now, 'yyyy-MM');
@@ -191,19 +191,19 @@ export default function InsightsExtras({
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Calendar className="w-4 h-4 text-emerald-400" />
-              <span>{lang === 'sv' ? `Humör-heatmap ${currentYear}` : `Mood Heatmap ${currentYear}`}</span>
+              <span>{t('statsExtra.heatmapTitle', { year: currentYear })}</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              {lang === 'sv' ? 'Klicka på en ruta för att inspektera dagen.' : 'Click any day square to inspect that day.'}
+              {t('statsExtra.heatmapSub')}
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
-            <span>{lang === 'sv' ? 'Lågt' : 'Low'}</span>
+            <span>{t('statsExtra.low')}</span>
             <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
             <span className="w-2.5 h-2.5 rounded-sm bg-amber-500" />
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" />
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400" />
-            <span>{lang === 'sv' ? 'Högt' : 'High'}</span>
+            <span>{t('statsExtra.high')}</span>
           </div>
         </div>
 
@@ -235,10 +235,10 @@ export default function InsightsExtras({
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Flame className="w-4 h-4 text-amber-400" />
-              <span>{lang === 'sv' ? 'Energigivare vs. energitjuvar' : 'Energizers vs. Energy Drains'}</span>
+              <span>{t('statsExtra.energizersTitle')}</span>
             </h3>
             <span className="text-[11px] text-slate-500">
-              {lang === 'sv' ? 'Baslinje:' : 'Baseline:'} ★ {baseline || '—'}
+              {t('statsExtra.baseline')} ★ {baseline || '—'}
             </span>
           </div>
 
@@ -246,7 +246,7 @@ export default function InsightsExtras({
             <div className="space-y-2">
               <div className="text-[11px] font-semibold uppercase text-emerald-400 flex items-center gap-1">
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>{lang === 'sv' ? 'Lyfter humöret' : 'Boosts Mood'}</span>
+                <span>{t('statsExtra.boostsMood')}</span>
               </div>
               {energizers.length === 0 ? (
                 <p className="text-xs text-slate-500">—</p>
@@ -263,7 +263,7 @@ export default function InsightsExtras({
             <div className="space-y-2">
               <div className="text-[11px] font-semibold uppercase text-rose-400 flex items-center gap-1">
                 <TrendingDown className="w-3.5 h-3.5" />
-                <span>{lang === 'sv' ? 'Drar ner humöret' : 'Drains Mood'}</span>
+                <span>{t('statsExtra.drainsMood')}</span>
               </div>
               {drains.length === 0 ? (
                 <p className="text-xs text-slate-500">—</p>
@@ -281,12 +281,12 @@ export default function InsightsExtras({
           {lagInsights.length > 0 && (
             <div className="pt-3 border-t border-slate-800 space-y-1.5">
               <div className="text-[11px] font-semibold uppercase text-cyan-400">
-                {lang === 'sv' ? 'Morgon → kväll effekt' : 'Morning → Evening Impact'}
+                {t('statsExtra.morningEvening')}
               </div>
               {lagInsights.map((ins) => (
                 <p key={ins.id} className="text-xs text-slate-300">
                   {ins.emoji} <strong>{ins.label}</strong>{' '}
-                  {lang === 'sv' ? 'på morgonen → kvällshumör ' : 'in the morning → evening mood '}
+                  {t('statsExtra.morningEveningArrow')}{' '}
                   <span className={ins.delta >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
                     {ins.delta >= 0 ? `+${ins.delta}` : ins.delta}
                   </span>
@@ -301,19 +301,19 @@ export default function InsightsExtras({
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-purple-400" />
-              <span>{lang === 'sv' ? `Månadens sammanfattning` : `Monthly Wrapped`}</span>
+              <span>{t('statsExtra.monthlyWrapped')}</span>
             </h3>
             <span className="text-[11px] text-slate-400 capitalize">{wrapped.monthLabel}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-              <div className="text-[10px] uppercase text-slate-500">{lang === 'sv' ? 'Bästa dagen' : 'Best Mood Day'}</div>
+              <div className="text-[10px] uppercase text-slate-500">{t('statsExtra.bestDay')}</div>
               <div className="font-bold text-white mt-0.5">{wrapped.bestDay || '—'}</div>
               {wrapped.bestScore && <div className="text-emerald-400 text-[11px]">★ {wrapped.bestScore} / 5</div>}
             </div>
             <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-              <div className="text-[10px] uppercase text-slate-500">{lang === 'sv' ? 'Toppaktivitet' : 'Top Activity'}</div>
+              <div className="text-[10px] uppercase text-slate-500">{t('statsExtra.topActivity')}</div>
               <div className="font-bold text-white mt-0.5 truncate">{wrapped.topActivity}</div>
             </div>
             <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center gap-2">
@@ -321,9 +321,7 @@ export default function InsightsExtras({
               <div>
                 <div className="font-bold text-white">{wrapped.completedGoals}</div>
                 <div className="text-[10px] text-slate-500">
-                  {lang === 'sv'
-                    ? (wrapped.completedGoals === 1 ? 'avklarat mål' : 'avklarade mål')
-                    : (wrapped.completedGoals === 1 ? 'goal completed' : 'goals completed')}
+                  {wrapped.completedGoals === 1 ? t('statsExtra.goalDoneOne') : t('statsExtra.goalDoneMany')}
                 </div>
               </div>
             </div>
@@ -332,9 +330,7 @@ export default function InsightsExtras({
               <div>
                 <div className="font-bold text-white">{wrapped.noteCount}</div>
                 <div className="text-[10px] text-slate-500">
-                  {lang === 'sv'
-                    ? (wrapped.noteCount === 1 ? 'dagboksanteckning' : 'dagboksanteckningar')
-                    : (wrapped.noteCount === 1 ? 'journal entry' : 'journal entries')}
+                  {wrapped.noteCount === 1 ? t('statsExtra.noteOne') : t('statsExtra.noteMany')}
                 </div>
               </div>
             </div>

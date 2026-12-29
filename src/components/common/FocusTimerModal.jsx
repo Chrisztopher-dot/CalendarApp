@@ -9,7 +9,7 @@ const WORK_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
 
 export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', section = 'Work', userEmail }) {
-  const { lang } = useLanguage();
+  const { t } = useLanguage();
   const { toast } = useFeedback();
   const [mode, setMode] = useState('focus'); // 'focus' | 'break'
   const [secondsLeft, setSecondsLeft] = useState(WORK_SECONDS);
@@ -37,17 +37,14 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
         endTime: end,
         section,
         energy: 'neutral',
-        description: lang === 'sv' ? 'Loggad från Fokustimer.' : 'Logged from Focus Timer.',
+        description: t('focusTimer.loggedDesc'),
       });
-      toast(
-        lang === 'sv' ? 'Fokuspass klart och loggat i kalendern!' : 'Focus session complete and logged to calendar!',
-        'success'
-      );
+      toast(t('focusTimer.doneToast'), 'success');
     }
     const nextMode = mode === 'focus' ? 'break' : 'focus';
     setMode(nextMode);
     setSecondsLeft(nextMode === 'focus' ? WORK_SECONDS : BREAK_SECONDS);
-  }, [mode, goalTitle, section, userEmail, lang, toast]);
+  }, [mode, goalTitle, section, userEmail, t, toast]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -115,7 +112,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold uppercase tracking-wider">
             <Timer className="w-4 h-4" />
-            <span>{lang === 'sv' ? 'Fokustimer' : 'Focus Timer'}</span>
+            <span>{t('focusTimer.title')}</span>
           </div>
           <button
             type="button"
@@ -135,14 +132,14 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
             onClick={() => switchMode('focus')}
             className={`px-3 py-1 rounded-lg transition ${mode === 'focus' ? 'bg-cyan-600 text-white' : 'text-slate-400'}`}
           >
-            {lang === 'sv' ? 'Fokus 25m' : 'Focus 25m'}
+            {t('focusTimer.focus25')}
           </button>
           <button
             type="button"
             onClick={() => switchMode('break')}
             className={`px-3 py-1 rounded-lg transition ${mode === 'break' ? 'bg-emerald-600 text-white' : 'text-slate-400'}`}
           >
-            {lang === 'sv' ? 'Paus 5m' : 'Break 5m'}
+            {t('focusTimer.break5')}
           </button>
         </div>
 
@@ -157,13 +154,13 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg transition"
           >
             {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            <span>{running ? (lang === 'sv' ? 'Pausa' : 'Pause') : (lang === 'sv' ? 'Starta' : 'Start')}</span>
+            <span>{running ? t('focusTimer.pause') : t('focusTimer.start')}</span>
           </button>
           <button
             type="button"
             onClick={() => switchMode(mode)}
             className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
-            title={lang === 'sv' ? 'Återställ' : 'Reset'}
+            title={t('focusTimer.reset')}
           >
             <RotateCcw className="w-4 h-4" />
           </button>

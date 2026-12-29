@@ -8,7 +8,7 @@ import { LIFE_SECTIONS, getLocalTodayStr, getSectionLabel } from '../../utils/fo
 export const SECTIONS = LIFE_SECTIONS;
 
 export default function EventModal({ isOpen, onClose, selectedDate, existingEvent, occurrenceDate, defaultSection, userEmail }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const { confirm, toast } = useFeedback();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(selectedDate || getLocalTodayStr());
@@ -67,7 +67,7 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
     }
 
     if (recurrence !== 'none' && recurrenceEnd && recurrenceEnd < date) {
-      setError(lang === 'sv' ? 'Slutdatum kan inte vara före startdatum.' : 'Repeat end date cannot be before the event date.');
+      setError(t('eventExtra.repeatEndError'));
       return;
     }
 
@@ -102,11 +102,11 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       const snapshot = { ...existingEvent };
       deleteItem(userEmail, 'events', existingEvent.id);
       toast(
-        lang === 'sv' ? 'Händelsen togs bort' : 'Event deleted',
+        t('eventExtra.deletedToast'),
         'info',
         5000,
         {
-          label: lang === 'sv' ? 'Ångra' : 'Undo',
+          label: t('common.undo'),
           onClick: () => createItem(userEmail, 'events', snapshot),
         }
       );
@@ -124,11 +124,11 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
     const nextExcluded = [...prevExcluded, occurrenceDate];
     updateItem(userEmail, 'events', existingEvent.id, { excludedDates: nextExcluded });
     toast(
-      lang === 'sv' ? `Hoppade över ${occurrenceDate}` : `Skipped ${occurrenceDate}`,
+      t('eventExtra.skippedToast', { date: occurrenceDate }),
       'info',
       5000,
       {
-        label: lang === 'sv' ? 'Ångra' : 'Undo',
+        label: t('common.undo'),
         onClick: () => updateItem(userEmail, 'events', existingEvent.id, { excludedDates: prevExcluded }),
       }
     );
@@ -249,13 +249,13 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                {lang === 'sv' ? 'Energipåverkan' : 'Energy Budget Tag'}
+                {t('eventExtra.energyTagLabel')}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'draining', label: lang === 'sv' ? '🔋 Krävande' : '🔋 Draining' },
-                  { id: 'neutral', label: lang === 'sv' ? '➖ Neutral' : '➖ Neutral' },
-                  { id: 'energizing', label: lang === 'sv' ? '⚡ Energigivande' : '⚡ Energizing' },
+                  { id: 'draining', label: t('eventExtra.energyDraining') },
+                  { id: 'neutral', label: t('eventExtra.energyNeutral') },
+                  { id: 'energizing', label: t('eventExtra.energyEnergizing') },
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -342,7 +342,7 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
                       onClick={handleSkipOccurrence}
                       className="px-2.5 py-2 text-xs font-medium text-amber-300 hover:bg-amber-950/40 rounded-lg transition"
                     >
-                      {lang === 'sv' ? 'Hoppa över detta datum' : 'Skip this date'}
+                      {t('eventExtra.skipDate')}
                     </button>
                   )}
                 </div>

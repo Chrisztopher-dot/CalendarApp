@@ -15,7 +15,7 @@ export default function MoodCheckInModal({
   moods = [],
   userEmail 
 }) {
-  const { t, lang } = useLanguage();
+  const { t, bcp47 } = useLanguage();
   const { confirm } = useFeedback();
   const [date, setDate] = useState(defaultDate || getLocalTodayStr());
   const [slot, setSlot] = useState(defaultSlot);
@@ -66,7 +66,7 @@ export default function MoodCheckInModal({
     try {
       const rec = new SpeechRecognitionAPI();
       recognitionRef.current = rec;
-      rec.lang = lang === 'sv' ? 'sv-SE' : 'en-US';
+      rec.lang = bcp47;
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       setIsListening(true);
@@ -326,9 +326,7 @@ export default function MoodCheckInModal({
               </label>
               {score <= 2 && (
                 <div className="mb-2 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-800/40 text-[11px] text-amber-300">
-                  {lang === 'sv'
-                    ? '💭 Reflektionstips: Vad är en liten sak som skulle kunna lätta lite på trycket idag?'
-                    : '💭 Gentle prompt: What is one small thing that could take the edge off today?'}
+                  {t('moodExtra.gentlePrompt')}
                 </div>
               )}
               <div className="flex gap-2">
@@ -343,7 +341,7 @@ export default function MoodCheckInModal({
                   <button
                     type="button"
                     onClick={handleVoiceNote}
-                    title={lang === 'sv' ? 'Diktera anteckning' : 'Dictate note'}
+                    title={t('moodExtra.dictate')}
                     className={`px-3 py-2 rounded-lg border transition flex items-center justify-center ${
                       isListening
                         ? 'bg-rose-600 border-rose-500 text-white animate-pulse'

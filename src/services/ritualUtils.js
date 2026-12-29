@@ -138,30 +138,37 @@ export function buildWeeklyReviewSummary(userData = {}, now = new Date(), lang =
 
   const formatMarkdown = ({ winText = '', lessonText = '', nextFocusText = '' } = {}) => {
     const isSv = lang === 'sv';
+    const tr = (key, fallback) => {
+      if (typeof t === 'function') {
+        const val = t(key);
+        if (val && val !== key) return val;
+      }
+      return fallback;
+    };
     const deltaStr = moodDelta === null ? '' : moodDelta >= 0 ? ` (+${moodDelta})` : ` (${moodDelta})`;
     const tagLine = topTags.length > 0
       ? topTags.map((tg) => `${tg.emoji} ${tg.label} (${tg.count}×)`).join(', ')
-      : isSv ? 'Inga taggar ännu' : 'No tags yet';
+      : tr('ritualExtra.mdNoTags', isSv ? 'Inga taggar ännu' : 'No tags yet');
 
     const lines = [
-      `## ${isSv ? 'Veckoreflektion' : 'Weekly Review'} (${startStr} – ${endStr})`,
+      `## ${tr('weeklyReview.title', isSv ? 'Veckoreflektion' : 'Weekly Review')} (${startStr} – ${endStr})`,
       '',
-      `### ${isSv ? 'Nyckeltal' : 'Key Metrics'}`,
-      `- **${isSv ? 'Snitthumör' : 'Average Mood'}:** ${avgMood !== null ? `★ ${avgMood}/5${deltaStr}` : '—'} (${weekMoods.length} ${isSv ? 'check-ins' : 'check-ins'})`,
-      `- **${isSv ? 'Fokuspass (Pomodoro)' : 'Completed Pomodoros'}:** ${pomodoroCount}`,
-      `- **${isSv ? 'Vanor' : 'Habit Consistency'}:** ${totalHabitCheckoffs}/${maxPossibleHabitCheckoffs} (${habitRatePct}%)`,
-      `- **${isSv ? 'Målframsteg' : 'Goal Progress'}:** ${avgGoalProgress}% (${completedGoalsCount}/${goals.length} ${isSv ? 'klara' : 'completed'})`,
-      `- **${isSv ? 'Energibalans' : 'Energy Mix'}:** ⚡ ${energizingEvents} / 🔋 ${drainingEvents}`,
-      `- **${isSv ? 'Vanligaste taggar' : 'Top Tags'}:** ${tagLine}`,
+      `### ${tr('ritualExtra.mdKeyMetrics', isSv ? 'Nyckeltal' : 'Key Metrics')}`,
+      `- **${tr('weeklyReview.avgMood', isSv ? 'Snitthumör' : 'Average Mood')}:** ${avgMood !== null ? `★ ${avgMood}/5${deltaStr}` : '—'} (${weekMoods.length} ${tr('ritualExtra.mdCheckins', 'check-ins')})`,
+      `- **${tr('weeklyReview.pomodoros', isSv ? 'Fokuspass (Pomodoro)' : 'Completed Pomodoros')}:** ${pomodoroCount}`,
+      `- **${tr('weeklyReview.habits', isSv ? 'Vanor' : 'Habit Consistency')}:** ${totalHabitCheckoffs}/${maxPossibleHabitCheckoffs} (${habitRatePct}%)`,
+      `- **${tr('weeklyReview.goals', isSv ? 'Målframsteg' : 'Goal Progress')}:** ${avgGoalProgress}% (${completedGoalsCount}/${goals.length} ${tr('ritualExtra.mdCompleted', isSv ? 'klara' : 'completed')})`,
+      `- **${tr('ritualExtra.mdEnergyMix', isSv ? 'Energibalans' : 'Energy Mix')}:** ⚡ ${energizingEvents} / 🔋 ${drainingEvents}`,
+      `- **${tr('weeklyReview.topTags', isSv ? 'Vanligaste taggar' : 'Top Tags')}:** ${tagLine}`,
       '',
-      `### ${isSv ? 'Veckans vinst' : 'Biggest Win'}`,
-      winText.trim() || (isSv ? '_Inte angivet._' : '_Not recorded._'),
+      `### ${tr('weeklyReview.winLabel', isSv ? 'Veckans vinst' : 'Biggest Win')}`,
+      winText.trim() || tr('ritualExtra.mdNotRecorded', isSv ? '_Inte angivet._' : '_Not recorded._'),
       '',
-      `### ${isSv ? 'Lärdomar & reflektion' : 'Lessons & Reflection'}`,
-      lessonText.trim() || (isSv ? '_Inte angivet._' : '_Not recorded._'),
+      `### ${tr('weeklyReview.lessonLabel', isSv ? 'Lärdomar & reflektion' : 'Lessons & Reflection')}`,
+      lessonText.trim() || tr('ritualExtra.mdNotRecorded', isSv ? '_Inte angivet._' : '_Not recorded._'),
       '',
-      `### ${isSv ? 'Fokus nästa vecka' : 'Next Week Focus'}`,
-      nextFocusText.trim() || (isSv ? '_Inte angivet._' : '_Not recorded._'),
+      `### ${tr('weeklyReview.nextFocusLabel', isSv ? 'Fokus nästa vecka' : 'Next Week Focus')}`,
+      nextFocusText.trim() || tr('ritualExtra.mdNotRecorded', isSv ? '_Inte angivet._' : '_Not recorded._'),
     ];
 
     return lines.join('\n');

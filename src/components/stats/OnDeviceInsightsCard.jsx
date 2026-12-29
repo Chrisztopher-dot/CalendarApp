@@ -7,8 +7,8 @@ export default function OnDeviceInsightsCard({ moods = [], events = [], habits =
   const { t, lang } = useLanguage();
 
   const insights = useMemo(
-    () => generateOnDeviceInsights({ moods, events, habits, settings }),
-    [moods, events, habits, settings]
+    () => generateOnDeviceInsights({ moods, events, habits, settings }, t),
+    [moods, events, habits, settings, t]
   );
 
   return (
@@ -40,10 +40,10 @@ export default function OnDeviceInsightsCard({ moods = [], events = [], habits =
                 <span className="text-xl flex-shrink-0 mt-0.5">{ins.emoji}</span>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white leading-snug">
-                    {lang === 'sv' ? ins.titleSv : ins.titleEn}
+                    {ins.titleKey ? t(ins.titleKey, ins.params) : (lang === 'sv' ? ins.titleSv : ins.titleEn)}
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                    {lang === 'sv' ? ins.detailSv : ins.detailEn}
+                    {ins.detailKey ? t(ins.detailKey, ins.params) : (lang === 'sv' ? ins.detailSv : ins.detailEn)}
                   </p>
                 </div>
               </div>

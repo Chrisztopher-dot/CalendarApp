@@ -53,7 +53,7 @@ for (const file of walk(path.join(ROOT, 'src'), ['.js', '.jsx', '.ts', '.tsx']))
   });
 }
 
-// 2. i18n key parity between sv and en
+// 2. i18n key parity across ALL supported locales (reference: sv)
 function collectKeys(obj, prefix = '') {
   const keys = new Set();
   if (!obj || typeof obj !== 'object') return keys;
@@ -68,13 +68,17 @@ function collectKeys(obj, prefix = '') {
   return keys;
 }
 
+const localeCodes = Object.keys(translations);
 const svKeys = collectKeys(translations.sv);
-const enKeys = collectKeys(translations.en);
-for (const k of svKeys) {
-  if (!enKeys.has(k)) errors.push(`i18n: key "${k}" exists in sv but is missing in en`);
-}
-for (const k of enKeys) {
-  if (!svKeys.has(k)) errors.push(`i18n: key "${k}" exists in en but is missing in sv`);
+for (const code of localeCodes) {
+  if (code === 'sv') continue;
+  const keys = collectKeys(translations[code]);
+  for (const k of svKeys) {
+    if (!keys.has(k)) errors.push(`i18n: key "${k}" exists in sv but is missing in ${code}`);
+  }
+  for (const k of keys) {
+    if (!svKeys.has(k)) errors.push(`i18n: key "${k}" exists in ${code} but is missing in sv`);
+  }
 }
 
 // 3. Syntax check on .mjs scripts/server/tests
@@ -94,4 +98,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`Lint passed (0 issues, ${svKeys.size} symmetric sv/en i18n keys verified).`);
+console.log(`Lint passed (0 issues, ${svKeys.size} symmetric i18n keys verified across ${localeCodes.length} languages: ${localeCodes.join(', ')}).`);
