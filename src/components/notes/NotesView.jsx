@@ -17,6 +17,7 @@ export default function NotesView({ notes = [], userEmail }) {
   const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSection, setSelectedSection] = useState('all');
+  const [showArchived, setShowArchived] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState(null);
 
@@ -32,6 +33,8 @@ export default function NotesView({ notes = [], userEmail }) {
   const filteredNotes = notes
     .filter(n => {
       if (isSealedCapsule(n)) return false;
+      if (!showArchived && n.archived) return false;
+      if (showArchived && !n.archived) return false;
       const sectionMatch = selectedSection === 'all' || n.section === selectedSection;
       const q = searchTerm.trim().toLowerCase();
       const searchMatch =
@@ -101,6 +104,17 @@ export default function NotesView({ notes = [], userEmail }) {
                 {s.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setShowArchived((v) => !v)}
+              className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
+                showArchived
+                  ? 'bg-amber-600 text-white font-semibold shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {t('ia.archivedTab')}
+            </button>
           </div>
         </div>
 

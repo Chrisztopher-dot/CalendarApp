@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, Play, Pause, RotateCcw, Timer } from 'lucide-react';
-import { createItem } from '../../services/storage.js';
+import { X, Play, Pause, RotateCcw, Timer, Maximize2, Minimize2, BookOpen } from 'lucide-react';
+import { createItem, deleteItem } from '../../services/storage.js';
 import { getLocalTodayStr } from '../../utils/formatters.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from './FeedbackContext.jsx';
@@ -14,6 +14,8 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
   const [mode, setMode] = useState('focus'); // 'focus' | 'break'
   const [secondsLeft, setSecondsLeft] = useState(WORK_SECONDS);
   const [running, setRunning] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
+  const [quickNote, setQuickNote] = useState('');
   const endTimestampRef = useRef(null);
 
   const handleSessionComplete = useCallback(() => {
@@ -49,6 +51,8 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
   useEffect(() => {
     if (!isOpen) return;
     setRunning(false);
+    setZenMode(false);
+    setQuickNote('');
     endTimestampRef.current = null;
     setMode('focus');
     setSecondsLeft(WORK_SECONDS);
@@ -98,33 +102,74 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
     setSecondsLeft(nextMode === 'focus' ? WORK_SECONDS : BREAK_SECONDS);
   };
 
+  const handleLogFocusNote = (e) => {
+    e.preventDefault();
+    const content = quickNote.trim();
+    if (!content || !userEmail) return;
+    const todayStr = getLocalTodayStr();
+    const created = createItem(userEmail, 'notes', {
+      title: goalTitle ? `${t('focusTimer.title')}: ${goalTitle}` : `${t('focusTimer.title')} (${todayStr})`,
+      date: todayStr,
+      section,
+      content,
+    });
+    setQuickNote('');
+    toast(t('assistantExtra.savedJournal'), 'info', 6000, {
+      label: t('common.undo'),
+      onClick: () => deleteItem(userEmail, 'notes', created.id),
+    });
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
-      onClick={onClose}
+      className={`fixed inset-0 flex items-center justify-center p-4 transition-all ${
+        zenMode
+          ? 'z-[120] bg-slate-950/95 backdrop-blur-2xl'
+          : 'z-50 bg-slate-950/80 backdrop-blur-sm'
+      }`}
+      onClick={zenMode ? undefined : onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="loom-glass w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center space-y-5 animate-fade-in"
+        className={`w-full rounded-2xl p-6 text-center space-y-5 animate-fade-in transition-all ${
+          zenMode
+            ? 'max-w-lg bg-transparent border border-slate-800/50 py-10'
+            : 'loom-glass max-w-sm shadow-2xl'
+        }`}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold uppercase tracking-wider">
             <Timer className="w-4 h-4" />
-            <span>{t('focusTimer.title')}</span>
+            <span>{zenMode ? t('ia.zenModeActive') : t('focusTimer.title')}</span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close timer"
-            className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setZenMode((z) => !z)}
+              title={zenMode ? t('ia.exitZen') : t('ia.enterZen')}
+              aria-label={zenMode ? t('ia.exitZen') : t('ia.enterZen')}
+              className="p-1.5 text-slate-400 hover:text-sky-400 rounded-lg hover:bg-slate-800/80 transition"
+            >
+              {zenMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close timer"
+              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800/80"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        {goalTitle && <div className="text-xs font-medium text-slate-300 truncate">{goalTitle}</div>}
+        {goalTitle && (
+          <div className={`font-medium text-slate-300 truncate ${zenMode ? 'text-base' : 'text-xs'}`}>
+            {goalTitle}
+          </div>
+        )}
 
         <div className="inline-flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs">
           <button
@@ -143,7 +188,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
           </button>
         </div>
 
-        <div className="text-5xl font-bold font-mono text-white tracking-wider">
+        <div className={`font-bold font-mono text-white tracking-wider ${zenMode ? 'text-7xl sm:text-8xl py-4' : 'text-5xl'}`}>
           {mins}:{secs}
         </div>
 
@@ -164,7 +209,36 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
           >
             <RotateCcw className="w-4 h-4" />
           </button>
+          {running && !zenMode && (
+            <button
+              type="button"
+              onClick={() => setZenMode(true)}
+              className="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-sky-500/50 text-sky-300 text-xs font-medium transition"
+            >
+              Zen
+            </button>
+          )}
         </div>
+
+        {zenMode && (
+          <form onSubmit={handleLogFocusNote} className="pt-4 border-t border-slate-800/70 flex gap-2">
+            <input
+              type="text"
+              value={quickNote}
+              onChange={(e) => setQuickNote(e.target.value)}
+              placeholder={t('ia.zenNotePlaceholder')}
+              className="flex-1 px-3 py-2 text-xs bg-slate-900/80 border border-slate-800 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+            />
+            <button
+              type="submit"
+              disabled={!quickNote.trim()}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-medium text-white transition"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{t('ia.logNoteBtn')}</span>
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

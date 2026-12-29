@@ -27,6 +27,8 @@
     "src/services/analyticsEngine.js",
     "src/services/ritualUtils.js",
     "src/services/contextBuilder.ts",
-    "src/services/aiAssistant.js"
+    "src/services/aiAssistant.js",
+    "src/services/shortcuts.js",
+    "src/services/quickCaptureParser.js"
   ]
 }

@@ -455,6 +455,12 @@ html.light .text-cyan-200 {
   color: #0369a1;
 }
 
+html.light .text-sky-400,
+html.light .text-sky-300,
+html.light .text-sky-200 {
+  color: #0369a1;
+}
+
 html.light .text-blue-400,
 html.light .text-blue-300 {
   color: #1d4ed8;
@@ -530,9 +536,14 @@ html.light .bg-cyan-950\/30,
 html.light .bg-cyan-950\/40,
 html.light .bg-cyan-950\/60,
 html.light .bg-cyan-950\/70,
-html.light .bg-cyan-950\/80 {
+html.light .bg-cyan-950\/80,
+html.light .bg-sky-950,
+html.light .bg-sky-950\/30,
+html.light .bg-sky-950\/40,
+html.light .bg-sky-950\/50,
+html.light .bg-sky-950\/60 {
   background-color: #e0f2fe;
-  border-color: #bae6fd;
+  border-color: #7dd3fc;
 }
 
 html.light .bg-blue-950,
@@ -543,6 +554,8 @@ html.light .bg-blue-950\/60 {
 }
 
 html.light .bg-emerald-950,
+html.light .bg-emerald-950\/30,
+html.light .bg-emerald-950\/35,
 html.light .bg-emerald-950\/40,
 html.light .bg-emerald-950\/60,
 html.light .bg-emerald-950\/80,
@@ -568,6 +581,7 @@ html.light .bg-pink-950\/60 {
 
 html.light .bg-indigo-950,
 html.light .bg-indigo-950\/40,
+html.light .bg-indigo-950\/50,
 html.light .bg-indigo-950\/60 {
   background-color: #e0e7ff;
   border-color: #a5b4fc;

@@ -30,6 +30,8 @@ import {
   createLocalMockAdapter,
   createAssistantAdapter,
 } from '../src/services/aiAssistant.js';
+import { parseQuickCapture } from '../src/services/quickCaptureParser.js';
+import { createChordHandler, NAVIGATION_SHORTCUTS } from '../src/services/shortcuts.js';
 
 describe('Energy Budget calculator', () => {
   it('computes event duration and clamps capacity cleanly', () => {
@@ -337,5 +339,88 @@ describe('AI Assistant Context Builder, Local Fallback Adapter & Security', () =
     const focusReply = await adapter.respond('Find time for my active goal', context, 'en');
     expect(focusReply.text).toContain('Ship Loom');
     expect(focusReply.proposedActions.some((a) => a.type === 'start_pomodoro')).toBe(true);
+  });
+});
+
+describe('Quick Capture local parser', () => {
+  const now = new Date(2026, 11, 29, 10, 0); // Tuesday
+
+  it('detects Swedish/English relative dates, times, and #LifeArea tags for events', () => {
+    const parsedSv = parseQuickCapture('Löprunda imorgon 18:00 #hälsa', now);
+    expect(parsedSv.kind).toBe('event');
+    expect(parsedSv.date).toBe('2026-12-30');
+    expect(parsedSv.startTime).toBe('18:00');
+    expect(parsedSv.endTime).toBe('18:45');
+    expect(parsedSv.section).toBe('Health');
+    expect(parsedSv.title).toBe('Löprunda');
+
+    const parsedRange = parseQuickCapture('Design review today 14:00-15:30 #work', now);
+    expect(parsedRange.kind).toBe('event');
+    expect(parsedRange.date).toBe('2026-12-29');
+    expect(parsedRange.startTime).toBe('14:00');
+    expect(parsedRange.endTime).toBe('15:30');
+    expect(parsedRange.section).toBe('Work');
+  });
+
+  it('detects quick mood check-ins and defaults plain dumps to notes', () => {
+    const mood = parseQuickCapture('humör 5/5 bra morgonpromenad #health', now);
+    expect(mood.kind).toBe('mood');
+    expect(mood.moodScore).toBe(5);
+    expect(mood.section).toBe('Health');
+
+    const note = parseQuickCapture('Idea for portfolio architecture #production', now);
+    expect(note.kind).toBe('note');
+    expect(note.section).toBe('Production');
+    expect(note.title).toBe('Idea for portfolio architecture');
+  });
+});
+
+describe('G + <key> chord shortcut handler', () => {
+  it('dispatches navigation and assistant chords cleanly while ignoring inputs', () => {
+    const calls = [];
+    const timers = [];
+    const chord = createChordHandler({
+      onNavigate: (target) => calls.push(`nav:${target}`),
+      onOpenAssistant: () => calls.push('assistant'),
+      onQuickMood: () => calls.push('mood'),
+      setTimer: (fn) => {
+        timers.push(fn);
+        return timers.length - 1;
+      },
+      clearTimer: () => {},
+    });
+
+    expect(NAVIGATION_SHORTCUTS).toEqual({
+      t: 'today',
+      c: 'calendar',
+      j: 'journal',
+      i: 'insights',
+      g: 'goals',
+    });
+
+    // Ignored inside form fields
+    chord.handleKeyDown({ key: 'g', target: { tagName: 'INPUT' } });
+    expect(chord.isPending()).toBe(false);
+
+    // G -> C navigates to calendar
+    chord.handleKeyDown({ key: 'g', target: { tagName: 'BODY' } });
+    expect(chord.isPending()).toBe(true);
+    chord.handleKeyDown({ key: 'c', target: { tagName: 'BODY' }, preventDefault: () => {} });
+    expect(calls).toContain('nav:calendar');
+
+    // G -> A opens Loom Assistant
+    chord.handleKeyDown({ key: 'g', target: { tagName: 'BODY' } });
+    chord.handleKeyDown({ key: 'a', target: { tagName: 'BODY' }, preventDefault: () => {} });
+    expect(calls).toContain('assistant');
+
+    // Timeout clears armed chord
+    chord.handleKeyDown({ key: 'g', target: { tagName: 'BODY' } });
+    expect(chord.isPending()).toBe(true);
+    timers[timers.length - 1]();
+    expect(chord.isPending()).toBe(false);
+
+    // Standalone M opens mood check-in
+    chord.handleKeyDown({ key: 'm', target: { tagName: 'BODY' }, preventDefault: () => {} });
+    expect(calls).toContain('mood');
   });
 });

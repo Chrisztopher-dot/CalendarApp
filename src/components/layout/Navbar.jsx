@@ -1,22 +1,19 @@
 import React, { useState } from 'react';
-import { 
-  LayoutDashboard,
-  Calendar as CalendarIcon, 
-  Smile, 
-  Target, 
-  Layers, 
-  BookOpen, 
-  Image as ImageIcon, 
-  TrendingUp, 
-  LogOut, 
-  Download, 
+import {
+  Sun,
+  Moon,
+  Calendar as CalendarIcon,
+  BookOpen,
+  TrendingUp,
+  Target,
+  LogOut,
+  Download,
   RotateCcw,
   Menu,
   X,
-  Sun,
-  Moon,
   Search,
-  Sparkles
+  Sparkles,
+  Plus,
 } from 'lucide-react';
 import { logoutUser, resetDemoData } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -26,16 +23,17 @@ import LoomLogo from '../common/LoomLogo.jsx';
 import LanguageSwitcher from '../common/LanguageSwitcher.jsx';
 import NotificationBell from './NotificationBell';
 
-export default function Navbar({ 
-  activeTab, 
-  setActiveTab, 
-  currentUser, 
+export default function Navbar({
+  activeTab,
+  setActiveTab,
+  currentUser,
   onOpenBackup,
   onOpenAccount,
   onOpenCommandPalette,
   onOpenAssistant,
+  onOpenQuickCapture,
   userData,
-  onOpenMoodCheckIn
+  onOpenMoodCheckIn,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t } = useLanguage();
@@ -43,21 +41,18 @@ export default function Navbar({
   const { confirm, toast } = useFeedback();
 
   const navItems = [
-    { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-    { id: 'calendar', label: t('nav.calendar'), icon: CalendarIcon },
-    { id: 'mood', label: t('nav.mood'), icon: Smile },
-    { id: 'stats', label: t('nav.stats'), icon: TrendingUp },
-    { id: 'goals', label: t('nav.goals'), icon: Target },
-    { id: 'sections', label: t('nav.sections'), icon: Layers },
-    { id: 'notes', label: t('nav.notes'), icon: BookOpen },
-    { id: 'media', label: t('nav.media'), icon: ImageIcon },
+    { id: 'today', label: t('ia.navToday'), shortcut: 'G T', icon: Sun },
+    { id: 'calendar', label: t('ia.navCalendar'), shortcut: 'G C', icon: CalendarIcon },
+    { id: 'journal', label: t('ia.navJournal'), shortcut: 'G J', icon: BookOpen },
+    { id: 'insights', label: t('ia.navInsights'), shortcut: 'G I', icon: TrendingUp },
+    { id: 'goals', label: t('ia.navGoals'), shortcut: 'G G', icon: Target },
   ];
 
   const handleResetDemo = async () => {
     const confirmed = await confirm({
       message: t('nav.resetConfirm'),
       confirmLabel: t('nav.resetDemo'),
-      variant: 'danger'
+      variant: 'danger',
     });
     if (confirmed) {
       resetDemoData();
@@ -66,134 +61,195 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Top Row: Brand & User Actions */}
-        <div className="flex items-center justify-between h-14 py-2">
-          {/* Logo & Brand */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('dashboard')}
-            className="flex items-center space-x-3 text-left focus:outline-none group"
-          >
-            <div className="group-hover:scale-105 transition-transform flex-shrink-0">
-              <LoomLogo size={36} />
+    <>
+      {/* Desktop Left Sidebar (md+) — Linear / Things 3 personal OS shell */}
+      <aside
+        aria-label="Primary navigation"
+        className="hidden md:flex md:flex-col md:w-56 lg:w-60 flex-shrink-0 sticky top-0 h-screen z-40 bg-slate-900/80 backdrop-blur-md border-r border-slate-800 px-3 py-4"
+      >
+        {/* Brand */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('today')}
+          className="flex items-center gap-2.5 px-2 pb-4 mb-3 border-b border-slate-800/70 text-left focus:outline-none group"
+        >
+          <div className="group-hover:scale-105 transition-transform flex-shrink-0">
+            <LoomLogo size={32} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-base font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
+              {t('app.title')}
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="text-lg font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
-                  {t('app.title')}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 hidden lg:block whitespace-nowrap">{t('app.tagline')}</p>
-            </div>
-          </button>
+            <p className="text-[10px] text-slate-400 truncate">{t('app.tagline')}</p>
+          </div>
+        </button>
 
-          {/* Desktop & Tablet User Controls (md+) */}
-          <div className="hidden md:flex items-center space-x-2">
-            {/* Command Palette Shortcut Button */}
-            {onOpenCommandPalette && (
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                title="Command Palette (Cmd/Ctrl + K)"
-                className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs text-slate-400 hover:text-white transition"
-              >
+        {/* Global Quick Actions */}
+        <div className="space-y-1 mb-4">
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              title="Command Palette (Cmd/Ctrl + K)"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-slate-800 hover:border-slate-700 text-xs text-slate-400 hover:text-white transition"
+            >
+              <span className="inline-flex items-center gap-2">
                 <Search className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">⌘K</span>
-              </button>
-            )}
-
-            {/* Subtle Loom Assistant Button */}
-            {onOpenAssistant && (
-              <button
-                type="button"
-                onClick={onOpenAssistant}
-                aria-label={t('assistant.title')}
-                title={`${t('assistant.title')} (G → A)`}
-                className="p-2 text-sky-400 hover:text-sky-300 hover:bg-slate-800/80 rounded-lg transition"
-              >
-                <Sparkles className="w-4 h-4" />
-              </button>
-            )}
-
-            {/* Theme Toggle */}
+                <span>{t('ia.searchLabel')}</span>
+              </span>
+              <kbd className="text-[10px] font-mono text-slate-500">⌘K</kbd>
+            </button>
+          )}
+          {onOpenQuickCapture && (
             <button
               type="button"
-              onClick={toggleTheme}
-              title={isLight ? t('nav.darkMode') : t('nav.lightMode')}
-              aria-label={isLight ? t('nav.darkMode') : t('nav.lightMode')}
-              className="p-2 text-slate-400 hover:text-amber-400 hover:bg-slate-800/80 rounded-lg transition"
+              onClick={onOpenQuickCapture}
+              title={`${t('ia.quickCaptureTitle')} (Cmd/Ctrl + J)`}
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/25 hover:border-sky-500/50 text-xs text-sky-300 hover:text-white transition"
             >
-              {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              <span className="inline-flex items-center gap-2 font-medium">
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t('ia.quickCaptureShort')}</span>
+              </span>
+              <kbd className="text-[10px] font-mono text-sky-400/80">⌘J</kbd>
             </button>
+          )}
+        </div>
 
-            {/* Language Switcher Dropdown (8 languages) */}
-            <LanguageSwitcher />
-
-            {currentUser?.isDemo && (
+        {/* 5 Streamlined Top-Level Modules */}
+        <nav className="space-y-1 flex-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
               <button
+                key={item.id}
                 type="button"
-                onClick={handleResetDemo}
-                title={t('nav.resetDemo')}
-                className="flex items-center space-x-1.5 text-xs text-amber-300 hover:text-amber-200 bg-amber-950/40 hover:bg-amber-900/50 border border-amber-700/50 px-2.5 py-1.5 rounded-lg transition whitespace-nowrap"
+                onClick={() => setActiveTab(item.id)}
+                title={`${item.label} (${item.shortcut})`}
+                aria-current={isActive ? 'page' : undefined}
+                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition group ${
+                  isActive
+                    ? 'bg-sky-500/15 text-sky-400 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+                }`}
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{t('nav.resetDemo')}</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-400 group-hover:text-slate-200'}`} />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                <kbd className="text-[9px] font-mono text-slate-600 group-hover:text-slate-400 flex-shrink-0">
+                  {item.shortcut}
+                </kbd>
               </button>
-            )}
+            );
+          })}
 
-            {/* Notification Reminder Bell */}
-            <NotificationBell 
-              userData={userData}
-              onOpenMoodCheckIn={onOpenMoodCheckIn}
-              setActiveTab={setActiveTab}
-            />
-
+          {onOpenAssistant && (
             <button
               type="button"
-              onClick={onOpenBackup}
-              title={t('nav.backup')}
-              aria-label={t('nav.backup')}
-              className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition"
+              onClick={onOpenAssistant}
+              title={`${t('assistant.title')} (G A)`}
+              className="w-full flex items-center justify-between px-2.5 py-2 mt-3 rounded-xl text-xs font-medium text-sky-300 bg-sky-950/30 border border-sky-500/20 hover:border-sky-500/45 transition group"
             >
-              <Download className="w-4 h-4" />
+              <span className="flex items-center gap-2.5 min-w-0">
+                <Sparkles className="w-4 h-4 flex-shrink-0 text-sky-400" />
+                <span className="truncate">{t('assistant.title')}</span>
+              </span>
+              <kbd className="text-[9px] font-mono text-sky-400/70 flex-shrink-0">G A</kbd>
             </button>
+          )}
+        </nav>
 
-            {/* Profile badge */}
-            <div className="flex items-center space-x-2 pl-2 border-l border-slate-800">
+        {/* Utility Footer */}
+        <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-2.5">
+          {currentUser?.isDemo && (
+            <button
+              type="button"
+              onClick={handleResetDemo}
+              className="w-full flex items-center justify-center gap-1.5 text-[11px] text-amber-300 hover:text-amber-200 bg-amber-950/40 hover:bg-amber-900/50 border border-amber-700/50 px-2.5 py-1.5 rounded-lg transition"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>{t('nav.resetDemo')}</span>
+            </button>
+          )}
+
+          <div className="flex items-center justify-between gap-1 px-0.5">
+            <LanguageSwitcher align="left" />
+            <div className="flex items-center gap-0.5">
+              <NotificationBell
+                userData={userData}
+                onOpenMoodCheckIn={onOpenMoodCheckIn}
+                setActiveTab={setActiveTab}
+              />
               <button
                 type="button"
-                onClick={onOpenAccount}
-                title={t('account.title')}
-                className="flex items-center space-x-2 rounded-lg p-1 hover:bg-slate-800/70 transition"
+                onClick={toggleTheme}
+                title={isLight ? t('nav.darkMode') : t('nav.lightMode')}
+                aria-label={isLight ? t('nav.darkMode') : t('nav.lightMode')}
+                className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800/80 rounded-lg transition"
               >
-                <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-cyan-400 flex-shrink-0">
-                  {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-                </div>
-                <div className="text-left hidden lg:block">
-                  <div className="text-xs font-semibold text-slate-200 truncate max-w-[130px]">
-                    {currentUser?.name || t('app.user')}
-                  </div>
-                  <div className="text-[10px] text-slate-500 truncate max-w-[130px]">
-                    {currentUser?.isDemo ? t('app.demoActive') : currentUser?.email}
-                  </div>
-                </div>
+                {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </button>
               <button
                 type="button"
-                onClick={logoutUser}
-                title={t('nav.logout')}
-                aria-label={t('nav.logout')}
-                className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800/80 rounded-lg transition"
+                onClick={onOpenBackup}
+                title={t('nav.backup')}
+                aria-label={t('nav.backup')}
+                className="p-1.5 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition"
               >
-                <LogOut className="w-4 h-4" />
+                <Download className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Mobile menu hamburger button (< md) */}
-          <div className="flex items-center space-x-1.5 md:hidden">
+          <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-800/60">
+            <button
+              type="button"
+              onClick={onOpenAccount}
+              title={t('account.title')}
+              className="flex items-center gap-2 min-w-0 flex-1 rounded-lg p-1 hover:bg-slate-800/70 transition text-left"
+            >
+              <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[11px] font-bold text-cyan-400 flex-shrink-0">
+                {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold text-slate-200 truncate">
+                  {currentUser?.name || t('app.user')}
+                </div>
+                <div className="text-[10px] text-slate-500 truncate">
+                  {currentUser?.isDemo ? t('app.demoActive') : currentUser?.email}
+                </div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={logoutUser}
+              title={t('nav.logout')}
+              aria-label={t('nav.logout')}
+              className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-slate-800/80 rounded-lg transition flex-shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile Compact Header (< md) */}
+      <header className="md:hidden sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4">
+        <div className="flex items-center justify-between h-14">
+          <button
+            type="button"
+            onClick={() => setActiveTab('today')}
+            className="flex items-center space-x-2.5 text-left focus:outline-none"
+          >
+            <LoomLogo size={30} />
+            <span className="text-base font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
+              {t('app.title')}
+            </span>
+          </button>
+
+          <div className="flex items-center space-x-1">
             {onOpenAssistant && (
               <button
                 type="button"
@@ -214,7 +270,7 @@ export default function Navbar({
             >
               {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
-            <NotificationBell 
+            <NotificationBell
               userData={userData}
               onOpenMoodCheckIn={onOpenMoodCheckIn}
               setActiveTab={setActiveTab}
@@ -224,67 +280,16 @@ export default function Navbar({
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle navigation menu"
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Second Row (md+): Clean Navigation Tab Bar */}
-        <nav className="hidden md:flex flex-wrap items-center gap-1 py-1.5 border-t border-slate-800/60">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                  isActive
-                    ? 'bg-cyan-500/15 text-cyan-400 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? 'text-cyan-400' : 'text-slate-400'}`} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-800 bg-slate-900 px-4 pt-2 pb-4 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setMobileMenuOpen(false);
-                }}
-                className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
-                  isActive
-                    ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30'
-                    : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-
-          <div className="pt-4 mt-2 border-t border-slate-800 space-y-3">
-            <div className="text-xs text-slate-400">
-              {t('nav.loggedInAs')} <span className="text-white font-medium">{currentUser?.name}</span>
-            </div>
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="border-t border-slate-800 py-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <LanguageSwitcher align="left" />
               {currentUser?.isDemo && (
@@ -328,8 +333,8 @@ export default function Navbar({
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </header>
+        )}
+      </header>
+    </>
   );
 }

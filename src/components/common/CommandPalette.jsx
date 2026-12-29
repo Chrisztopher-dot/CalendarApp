@@ -1,21 +1,19 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
-  LayoutDashboard,
+  Sun,
   Calendar,
-  Smile,
+  BookOpen,
   TrendingUp,
   Target,
-  Layers,
-  BookOpen,
-  Image as ImageIcon,
+  Smile,
   Plus,
-  Sun,
   Moon,
   ArrowRight,
   X,
   Timer,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
@@ -34,6 +32,7 @@ export default function CommandPalette({
   onOpenRitual,
   onOpenWeeklyReview,
   onOpenAssistant,
+  onOpenQuickCapture,
 }) {
   const { t } = useLanguage();
   const { isLight, toggleTheme } = useTheme();
@@ -122,12 +121,25 @@ export default function CommandPalette({
             },
           ]
         : []),
+      ...(onOpenQuickCapture
+        ? [
+            {
+              id: 'act-quick-capture',
+              group: t('command.groupActions'),
+              label: t('ia.quickCaptureTitle'),
+              meta: '⌘J',
+              icon: Zap,
+              run: () => onOpenQuickCapture(),
+            },
+          ]
+        : []),
       ...(onOpenAssistant
         ? [
             {
               id: 'act-assistant',
               group: t('command.groupActions'),
               label: t('assistant.title'),
+              meta: 'G A',
               icon: Sparkles,
               run: () => onOpenAssistant(),
             },
@@ -143,14 +155,11 @@ export default function CommandPalette({
     ];
 
     const nav = [
-      { id: 'nav-dashboard', label: t('nav.dashboard'), tab: 'dashboard', icon: LayoutDashboard },
-      { id: 'nav-calendar', label: t('nav.calendar'), tab: 'calendar', icon: Calendar },
-      { id: 'nav-mood', label: t('nav.mood'), tab: 'mood', icon: Smile },
-      { id: 'nav-stats', label: t('nav.stats'), tab: 'stats', icon: TrendingUp },
-      { id: 'nav-goals', label: t('nav.goals'), tab: 'goals', icon: Target },
-      { id: 'nav-sections', label: t('nav.sections'), tab: 'sections', icon: Layers },
-      { id: 'nav-notes', label: t('nav.notes'), tab: 'notes', icon: BookOpen },
-      { id: 'nav-media', label: t('nav.media'), tab: 'media', icon: ImageIcon },
+      { id: 'nav-today', label: t('ia.navToday'), tab: 'today', meta: 'G T', icon: Sun },
+      { id: 'nav-calendar', label: t('ia.navCalendar'), tab: 'calendar', meta: 'G C', icon: Calendar },
+      { id: 'nav-journal', label: t('ia.navJournal'), tab: 'journal', meta: 'G J', icon: BookOpen },
+      { id: 'nav-insights', label: t('ia.navInsights'), tab: 'insights', meta: 'G I', icon: TrendingUp },
+      { id: 'nav-goals', label: t('ia.navGoals'), tab: 'goals', meta: 'G G', icon: Target },
     ].map((n) => ({
       ...n,
       group: t('command.groupNavigate'),
@@ -192,7 +201,7 @@ export default function CommandPalette({
             label: n.title,
             meta: n.date,
             icon: BookOpen,
-            run: () => setActiveTab('notes'),
+            run: () => setActiveTab('journal'),
           });
         }
       });
@@ -201,7 +210,7 @@ export default function CommandPalette({
     const filterFn = (item) => !q || item.label.toLowerCase().includes(q) || (item.group || '').toLowerCase().includes(q);
     list.push(...actions.filter(filterFn), ...nav.filter(filterFn), ...searchData.slice(0, 8));
     return list;
-  }, [query, userData, t, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote, onOpenFocusTimer, onOpenRitual, onOpenWeeklyReview, onOpenAssistant]);
+  }, [query, userData, t, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote, onOpenFocusTimer, onOpenRitual, onOpenWeeklyReview, onOpenAssistant, onOpenQuickCapture]);
 
   useEffect(() => {
     setActiveIndex(0);

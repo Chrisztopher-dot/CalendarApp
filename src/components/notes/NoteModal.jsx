@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Trash2,
+  Archive,
   BookOpen,
   Eye,
   Pencil,
@@ -25,7 +26,7 @@ import { getLocalTodayStr, getSectionLabel } from '../../utils/formatters.js';
 
 export default function NoteModal({ isOpen, onClose, existingNote, defaultSection, userEmail }) {
   const { t } = useLanguage();
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
   const textareaRef = useRef(null);
 
   const [title, setTitle] = useState('');
@@ -151,6 +152,16 @@ export default function NoteModal({ isOpen, onClose, existingNote, defaultSectio
     onClose();
   };
 
+  const handleArchive = () => {
+    if (!existingNote?.id) return;
+    updateItem(userEmail, 'notes', existingNote.id, { archived: true });
+    toast(t('ia.noteArchived'), 'info', 6000, {
+      label: t('common.undo'),
+      onClick: () => updateItem(userEmail, 'notes', existingNote.id, { archived: false }),
+    });
+    onClose();
+  };
+
   const handleDelete = async () => {
     if (!existingNote?.id) return;
     const confirmed = await confirm({
@@ -158,7 +169,12 @@ export default function NoteModal({ isOpen, onClose, existingNote, defaultSectio
       confirmLabel: t('notes.deleteNote'),
     });
     if (confirmed) {
+      const snapshot = { ...existingNote };
       deleteItem(userEmail, 'notes', existingNote.id);
+      toast(t('ia.noteDeleted'), 'info', 6000, {
+        label: t('common.undo'),
+        onClick: () => createItem(userEmail, 'notes', snapshot),
+      });
       onClose();
     }
   };
@@ -333,14 +349,24 @@ export default function NoteModal({ isOpen, onClose, existingNote, defaultSectio
 
             <div className="flex items-center justify-between pt-3 border-t border-slate-800">
               {existingNote ? (
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  className="text-xs font-medium text-red-400 hover:underline flex items-center space-x-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>{t('notes.deleteNote')}</span>
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleArchive}
+                    className="text-xs font-medium text-amber-300 hover:underline flex items-center space-x-1"
+                  >
+                    <Archive className="w-3.5 h-3.5" />
+                    <span>{t('ia.archiveBtn')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    className="text-xs font-medium text-red-400 hover:underline flex items-center space-x-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{t('notes.deleteNote')}</span>
+                  </button>
+                </div>
               ) : (
                 <div />
               )}

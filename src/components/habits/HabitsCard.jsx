@@ -3,6 +3,7 @@ import { format, subDays } from 'date-fns';
 import { CheckCircle2, Circle, Flame, Plus, Trash2 } from 'lucide-react';
 import { createItem, updateItem, deleteItem } from '../../services/storage.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useFeedback } from '../common/FeedbackContext.jsx';
 
 export function calculateHabitStreak(completedDates = []) {
   const set = new Set(completedDates || []);
@@ -23,6 +24,7 @@ export function calculateHabitStreak(completedDates = []) {
 
 export default function HabitsCard({ habits = [], userEmail }) {
   const { t } = useLanguage();
+  const { toast } = useFeedback();
   const [newHabitTitle, setNewHabitTitle] = useState('');
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
@@ -42,6 +44,15 @@ export default function HabitsCard({ habits = [], userEmail }) {
     const done = dates.includes(todayStr);
     const nextDates = done ? dates.filter((d) => d !== todayStr) : [...dates, todayStr];
     updateItem(userEmail, 'habits', habit.id, { completedDates: nextDates });
+    toast(
+      done ? t('ia.habitUnchecked', { title: habit.title }) : t('ia.habitChecked', { title: habit.title }),
+      'info',
+      5000,
+      {
+        label: t('common.undo'),
+        onClick: () => updateItem(userEmail, 'habits', habit.id, { completedDates: dates }),
+      }
+    );
   };
 
   const handleDelete = (habit) => {

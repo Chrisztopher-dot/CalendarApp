@@ -9,32 +9,31 @@ import {
   getStorageKey,
   hydrateUserData,
   invalidateUserCache,
-  subscribeCrossTabDataSync
+  subscribeCrossTabDataSync,
 } from './services/storage';
 import { getDayCalendarInfo } from './data/calendarHolidays.js';
 import { sendBrowserNotificationIfDue } from './services/reminderUtils.js';
+import { createChordHandler } from './services/shortcuts.js';
 import { format } from 'date-fns';
-import { Smile, Sparkles } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext.jsx';
 import { capitalizeFirst, getDefaultMoodSlot } from './utils/formatters.js';
 import SolarAmbientLayer from './components/dashboard/SolarAmbientLayer.jsx';
 import { runWithViewTransition } from './components/common/ViewTransition.js';
 
-// Lazy-loaded primary views to shrink initial bundle size
-const DashboardView = lazy(() => import('./components/dashboard/DashboardView'));
+// Lazy-loaded 5 top-level modules
+const TodayView = lazy(() => import('./components/today/TodayView'));
 const CalendarView = lazy(() => import('./components/calendar/CalendarView'));
-const MoodTracker = lazy(() => import('./components/mood/MoodTracker'));
-const StatisticsView = lazy(() => import('./components/stats/StatisticsView'));
-const GoalsView = lazy(() => import('./components/goals/GoalsView'));
-const LifeSectionsView = lazy(() => import('./components/sections/LifeSectionsView'));
-const NotesView = lazy(() => import('./components/notes/NotesView'));
-const MediaGallery = lazy(() => import('./components/media/MediaGallery'));
+const JournalHubView = lazy(() => import('./components/journal/JournalHubView'));
+const InsightsHubView = lazy(() => import('./components/insights/InsightsHubView'));
+const GoalsHubView = lazy(() => import('./components/goals/GoalsHubView'));
 
-// Lazy-loaded secondary modals
+// Lazy-loaded global modals & drawers
 const BackupModal = lazy(() => import('./components/settings/BackupModal'));
 const AccountModal = lazy(() => import('./components/settings/AccountModal'));
 const MoodCheckInModal = lazy(() => import('./components/mood/MoodCheckInModal'));
 const CommandPalette = lazy(() => import('./components/common/CommandPalette'));
+const QuickCaptureModal = lazy(() => import('./components/common/QuickCaptureModal'));
 const EventModal = lazy(() => import('./components/calendar/EventModal'));
 const GoalModal = lazy(() => import('./components/goals/GoalModal'));
 const NoteModal = lazy(() => import('./components/notes/NoteModal'));
@@ -57,21 +56,41 @@ function ViewSkeleton() {
   );
 }
 
-const VALID_TABS = new Set(['dashboard', 'calendar', 'mood', 'stats', 'goals', 'sections', 'notes', 'media']);
+const VALID_TABS = new Set(['today', 'calendar', 'journal', 'insights', 'goals']);
 
-function getInitialTab() {
-  const hash = window.location.hash.replace(/^#/, '');
-  return VALID_TABS.has(hash) ? hash : 'dashboard';
+function resolveRoute(rawHash) {
+  const hash = String(rawHash || '').replace(/^#/, '');
+  if (VALID_TABS.has(hash)) return { tab: hash, subTab: null };
+  // Preserve backward compatibility for legacy bookmarks / links
+  if (hash === 'dashboard') return { tab: 'today', subTab: null };
+  if (hash === 'notes') return { tab: 'journal', subTab: 'notes' };
+  if (hash === 'media') return { tab: 'journal', subTab: 'media' };
+  if (hash === 'stats') return { tab: 'insights', subTab: 'analytics' };
+  if (hash === 'mood') return { tab: 'insights', subTab: 'moodLog' };
+  if (hash === 'sections') return { tab: 'goals', subTab: 'areas' };
+  return { tab: 'today', subTab: null };
 }
 
 export default function App() {
   const { t, lang, dateLocale } = useLanguage();
   const [currentUser, setCurrentUser] = useState(getCurrentUser());
   const [userData, setUserData] = useState(null);
-  const [activeTab, setActiveTabState] = useState(getInitialTab);
+  const initialRoute = resolveRoute(window.location.hash);
+  const [activeTab, setActiveTabState] = useState(initialRoute.tab);
+  const [journalSubTab, setJournalSubTab] = useState(
+    initialRoute.tab === 'journal' && initialRoute.subTab ? initialRoute.subTab : 'notes'
+  );
+  const [insightsSubTab, setInsightsSubTab] = useState(
+    initialRoute.tab === 'insights' && initialRoute.subTab ? initialRoute.subTab : 'analytics'
+  );
+  const [goalsSubTab, setGoalsSubTab] = useState(
+    initialRoute.tab === 'goals' && initialRoute.subTab ? initialRoute.subTab : 'goals'
+  );
+
   const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isQuickCaptureOpen, setIsQuickCaptureOpen] = useState(false);
   const [isQuickEventOpen, setIsQuickEventOpen] = useState(false);
   const [isQuickGoalOpen, setIsQuickGoalOpen] = useState(false);
   const [isQuickNoteOpen, setIsQuickNoteOpen] = useState(false);
@@ -90,6 +109,7 @@ export default function App() {
     isBackupOpen ||
     isAccountOpen ||
     isCommandOpen ||
+    isQuickCaptureOpen ||
     isQuickEventOpen ||
     isQuickGoalOpen ||
     isQuickNoteOpen ||
@@ -99,83 +119,64 @@ export default function App() {
     isAssistantOpen ||
     isQuickMoodOpen;
 
-  // Global shortcuts: Cmd/Ctrl + K (Command Palette), 'M' (Mood check-in), 'G' then 'A' (Loom Assistant)
-  const gChordTimerRef = useRef(null);
-  const gChordActiveRef = useRef(false);
-
-  useEffect(() => {
-    const clearGChord = () => {
-      gChordActiveRef.current = false;
-      if (gChordTimerRef.current) {
-        window.clearTimeout(gChordTimerRef.current);
-        gChordTimerRef.current = null;
-      }
-    };
-
-    const handleGlobalKeyDown = (e) => {
-      if (!currentUser?.email) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        clearGChord();
-        setIsCommandOpen((prev) => !prev);
-        return;
-      }
-      const tag = (e.target?.tagName || '').toLowerCase();
-      if (
-        tag === 'input' ||
-        tag === 'textarea' ||
-        tag === 'select' ||
-        e.target?.isContentEditable ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey
-      ) {
-        return;
-      }
-      const key = e.key.toLowerCase();
-      if (key === 'g' && !hasAnyGlobalModalOpen && !document.querySelector('[role="dialog"]')) {
-        gChordActiveRef.current = true;
-        if (gChordTimerRef.current) window.clearTimeout(gChordTimerRef.current);
-        gChordTimerRef.current = window.setTimeout(() => {
-          gChordActiveRef.current = false;
-          gChordTimerRef.current = null;
-        }, 900);
-        return;
-      }
-      if (key === 'a' && gChordActiveRef.current && !hasAnyGlobalModalOpen && !document.querySelector('[role="dialog"]')) {
-        e.preventDefault();
-        clearGChord();
-        setIsAssistantOpen(true);
-        return;
-      }
-      clearGChord();
-      if (key === 'm' && !hasAnyGlobalModalOpen && !document.querySelector('[role="dialog"]')) {
-        e.preventDefault();
-        const targetDate = format(new Date(), 'yyyy-MM-dd');
-        setQuickMoodDate(targetDate);
-        setQuickMoodSlot(getDefaultMoodSlot(userData?.moods || [], targetDate));
-        setIsQuickMoodOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => {
-      clearGChord();
-      window.removeEventListener('keydown', handleGlobalKeyDown);
-    };
-  }, [currentUser?.email, userData?.moods, hasAnyGlobalModalOpen]);
-
-  const setActiveTab = (tab) => {
-    if (!VALID_TABS.has(tab)) return;
+  const setActiveTab = useCallback((rawTab) => {
+    const { tab, subTab } = resolveRoute(rawTab);
+    if (tab === 'journal' && subTab) setJournalSubTab(subTab);
+    if (tab === 'insights' && subTab) setInsightsSubTab(subTab);
+    if (tab === 'goals' && subTab) setGoalsSubTab(subTab);
     runWithViewTransition(() => setActiveTabState(tab));
     if (window.location.hash !== `#${tab}`) {
       window.history.pushState(null, '', `#${tab}`);
     }
-  };
+  }, []);
+
+  const openQuickMoodNow = useCallback(() => {
+    const targetDate = format(new Date(), 'yyyy-MM-dd');
+    setQuickMoodDate(targetDate);
+    setQuickMoodSlot(getDefaultMoodSlot(userData?.moods || [], targetDate));
+    setIsQuickMoodOpen(true);
+  }, [userData?.moods]);
+
+  // Global shortcuts: Cmd/Ctrl + K (Command Palette), Cmd/Ctrl + J (Quick Capture),
+  // G + T/C/J/I/G (5-module navigation), G + A (Loom Assistant), M (Quick Mood)
+  const chordRef = useRef(null);
+  useEffect(() => {
+    chordRef.current = createChordHandler({
+      onNavigate: setActiveTab,
+      onOpenAssistant: () => setIsAssistantOpen(true),
+      onQuickMood: openQuickMoodNow,
+    });
+    return () => chordRef.current?.reset();
+  }, [setActiveTab, openQuickMoodNow]);
+
+  useEffect(() => {
+    const handleGlobalKeyDown = (e) => {
+      if (!currentUser?.email) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        chordRef.current?.reset();
+        setIsCommandOpen((prev) => !prev);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        chordRef.current?.reset();
+        setIsQuickCaptureOpen((prev) => !prev);
+        return;
+      }
+      const blocked = hasAnyGlobalModalOpen || Boolean(document.querySelector('[role="dialog"]'));
+      chordRef.current?.handleKeyDown(e, blocked);
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [currentUser?.email, hasAnyGlobalModalOpen]);
 
   // Load / Reload user data
   const loadData = useCallback(() => {
     if (currentUser?.email) {
-      const data = getUserData(currentUser.email) || ensureUserData(currentUser.email, currentUser.isDemo, currentUser.name);
+      const data =
+        getUserData(currentUser.email) ||
+        ensureUserData(currentUser.email, currentUser.isDemo, currentUser.name);
       setUserData(data);
     } else {
       setUserData(null);
@@ -186,26 +187,20 @@ export default function App() {
     let cancelled = false;
     loadData();
 
-    // Hydrate / migrate user data from IndexedDB for large-capacity storage
     if (currentUser?.email) {
-      hydrateUserData(currentUser.email).then((hydrated) => {
-        if (!cancelled && hydrated) setUserData(hydrated);
-      }).catch(() => {});
+      hydrateUserData(currentUser.email)
+        .then((hydrated) => {
+          if (!cancelled && hydrated) setUserData(hydrated);
+        })
+        .catch(() => {});
     }
 
-    // Listen for storage / auth changes
-    const handleAuthChange = (e) => {
-      const user = e.detail?.user || null;
-      setCurrentUser(user);
-    };
-
+    const handleAuthChange = (e) => setCurrentUser(e.detail?.user || null);
     const handleDataChange = (e) => {
       if (currentUser?.email && (!e.detail?.email || e.detail.email === currentUser.email)) {
         loadData();
       }
     };
-
-    // Sync auth and user data across browser tabs (localStorage + BroadcastChannel)
     const handleStorageEvent = (e) => {
       if (e.key === 'organizer_active_user' || e.key === null) {
         setCurrentUser(getCurrentUser());
@@ -214,24 +209,25 @@ export default function App() {
         loadData();
       }
     };
-
     const unsubscribeBroadcast = subscribeCrossTabDataSync((email) => {
       if (currentUser?.email && email === currentUser.email) {
-        hydrateUserData(email).then((hydrated) => {
-          if (cancelled) return;
-          if (hydrated) setUserData(hydrated);
-          else loadData();
-        }).catch(() => {
-          if (!cancelled) loadData();
-        });
+        hydrateUserData(email)
+          .then((hydrated) => {
+            if (cancelled) return;
+            if (hydrated) setUserData(hydrated);
+            else loadData();
+          })
+          .catch(() => {
+            if (!cancelled) loadData();
+          });
       }
     });
-
     const handleHashChange = () => {
-      const hash = window.location.hash.replace(/^#/, '');
-      if (VALID_TABS.has(hash)) {
-        setActiveTabState(hash);
-      }
+      const { tab, subTab } = resolveRoute(window.location.hash);
+      setActiveTabState(tab);
+      if (tab === 'journal' && subTab) setJournalSubTab(subTab);
+      if (tab === 'insights' && subTab) setInsightsSubTab(subTab);
+      if (tab === 'goals' && subTab) setGoalsSubTab(subTab);
     };
 
     window.addEventListener('organizerAuthChanged', handleAuthChange);
@@ -249,7 +245,6 @@ export default function App() {
     };
   }, [currentUser?.email, loadData]);
 
-  // Optional browser notification check every 15 minutes when opted in
   useEffect(() => {
     if (!currentUser?.email || !userData?.settings?.browserNotifications) return;
     const check = () => sendBrowserNotificationIfDue(userData, t);
@@ -258,7 +253,6 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [currentUser?.email, userData, t]);
 
-  // Today info based on chosen language
   const todayInfo = getDayCalendarInfo(new Date(), lang);
 
   const handleOpenMoodCheckIn = (dateStr, slot) => {
@@ -269,16 +263,15 @@ export default function App() {
     setIsQuickMoodOpen(true);
   };
 
-  // If not logged in, show login modal
   if (!currentUser) {
     return <LoginModal onLoginSuccess={(user) => setCurrentUser(user)} />;
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-sky-500 selection:text-white relative">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row selection:bg-sky-500 selection:text-white relative">
       <SolarAmbientLayer />
-      <div className="relative z-10 flex flex-col min-h-screen">
-      {/* Top Navigation */}
+
+      {/* Desktop Left Sidebar & Mobile Top Bar */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -289,161 +282,163 @@ export default function App() {
         onOpenAccount={() => setIsAccountOpen(true)}
         onOpenCommandPalette={() => setIsCommandOpen(true)}
         onOpenAssistant={() => setIsAssistantOpen(true)}
+        onOpenQuickCapture={() => setIsQuickCaptureOpen(true)}
       />
 
-      {/* Subheader: Calendar Info Bar (hidden on Dashboard where the hero already shows it) */}
-      {activeTab !== 'dashboard' && (
-        <div className="bg-slate-900/50 border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2.5">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-300">
-              <span className="font-semibold text-white">
-                {capitalizeFirst(format(new Date(), 'EEEE d MMMM yyyy', { locale: dateLocale }))}
-              </span>
-              {todayInfo.nameDay && (
-                <>
-                  <span className="text-slate-600">•</span>
-                  <span className="text-slate-400">
-                    {t('app.namedayLabel')} <strong className="text-cyan-400 font-medium">{todayInfo.nameDay}</strong>
-                  </span>
-                </>
-              )}
-              {todayInfo.holiday && (
-                <>
-                  <span className="text-slate-600">•</span>
-                  <span className="text-red-400 font-semibold bg-red-950/60 px-2 py-0.5 rounded-full border border-red-900/50">
-                    {todayInfo.flag} {todayInfo.holiday}
-                  </span>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center space-x-3 text-slate-400">
-              <button
-                onClick={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
-                className="inline-flex items-center space-x-1 text-amber-300 hover:text-amber-200 transition"
-              >
-                <Smile className="w-3.5 h-3.5" />
-                <span>{t('app.quickMoodBtn')}</span>
-              </button>
-              <span className="hidden sm:inline">•</span>
+      {/* Right Content Shell */}
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 min-h-screen">
+        {/* Subheader: Compact Context Bar on non-Today views */}
+        {activeTab !== 'today' && (
+          <div className="bg-slate-900/50 border-b border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-300">
+                <span className="font-semibold text-white">
+                  {capitalizeFirst(format(new Date(), 'EEEE d MMMM yyyy', { locale: dateLocale }))}
+                </span>
+                {todayInfo.nameDay && (
+                  <>
+                    <span className="text-slate-600">•</span>
+                    <span className="text-slate-400">
+                      {t('app.namedayLabel')} <strong className="text-cyan-400 font-medium">{todayInfo.nameDay}</strong>
+                    </span>
+                  </>
+                )}
+                {todayInfo.holiday && (
+                  <>
+                    <span className="text-slate-600">•</span>
+                    <span className="text-red-400 font-semibold bg-red-950/60 px-2 py-0.5 rounded-full border border-red-900/50">
+                      {todayInfo.flag} {todayInfo.holiday}
+                    </span>
+                  </>
+                )}
+              </div>
               <span className="text-[11px] text-slate-500 hidden sm:inline">
                 {t('app.dataBadge')}
               </span>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Main Content Body */}
-      <main key={activeTab} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-6 animate-view-enter">
-        <Suspense fallback={<ViewSkeleton />}>
-        {activeTab === 'dashboard' && (
-          <DashboardView
-            userData={userData}
-            currentUser={currentUser}
-            onOpenMoodCheckIn={handleOpenMoodCheckIn}
-            onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
-            onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
-            setActiveTab={setActiveTab}
-            userEmail={currentUser.email}
-          />
         )}
 
-        {activeTab === 'calendar' && (
-          <CalendarView
-            events={userData?.events || []}
-            moods={userData?.moods || []}
-            goals={userData?.goals || []}
-            notes={userData?.notes || []}
-            calendarFeeds={userData?.calendarFeeds || []}
-            settings={userData?.settings || {}}
-            userEmail={currentUser.email}
-            onOpenMoodCheckIn={handleOpenMoodCheckIn}
-          />
-        )}
+        {/* Main Content Body */}
+        <main
+          key={activeTab}
+          className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-8 animate-view-enter"
+        >
+          <Suspense fallback={<ViewSkeleton />}>
+            {activeTab === 'today' && (
+              <TodayView
+                userData={userData}
+                currentUser={currentUser}
+                userEmail={currentUser.email}
+                onOpenMoodCheckIn={handleOpenMoodCheckIn}
+                onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
+                onStartPomodoro={(ctx) => {
+                  setFocusContext({ title: ctx?.title || '', section: ctx?.section || 'Work' });
+                  setIsQuickFocusOpen(true);
+                }}
+                onOpenQuickCapture={() => setIsQuickCaptureOpen(true)}
+                onOpenQuickEvent={() => setIsQuickEventOpen(true)}
+                setActiveTab={setActiveTab}
+              />
+            )}
 
-        {activeTab === 'mood' && (
-          <MoodTracker
-            moods={userData?.moods || []}
-            userEmail={currentUser.email}
-          />
-        )}
+            {activeTab === 'calendar' && (
+              <CalendarView
+                events={userData?.events || []}
+                moods={userData?.moods || []}
+                goals={userData?.goals || []}
+                notes={userData?.notes || []}
+                calendarFeeds={userData?.calendarFeeds || []}
+                settings={userData?.settings || {}}
+                userEmail={currentUser.email}
+                onOpenMoodCheckIn={handleOpenMoodCheckIn}
+              />
+            )}
 
-        {activeTab === 'stats' && (
-          <StatisticsView
-            moods={userData?.moods || []}
-            events={userData?.events || []}
-            goals={userData?.goals || []}
-            notes={userData?.notes || []}
-            media={userData?.media || []}
-            habits={userData?.habits || []}
-            settings={userData?.settings || {}}
-            onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
-          />
-        )}
+            {activeTab === 'journal' && (
+              <JournalHubView
+                notes={userData?.notes || []}
+                moods={userData?.moods || []}
+                media={userData?.media || []}
+                userEmail={currentUser.email}
+                initialSubTab={journalSubTab}
+              />
+            )}
 
-        {activeTab === 'goals' && (
-          <GoalsView
-            goals={userData?.goals || []}
-            userEmail={currentUser.email}
-          />
-        )}
+            {activeTab === 'insights' && (
+              <InsightsHubView
+                moods={userData?.moods || []}
+                events={userData?.events || []}
+                goals={userData?.goals || []}
+                notes={userData?.notes || []}
+                media={userData?.media || []}
+                habits={userData?.habits || []}
+                settings={userData?.settings || {}}
+                userEmail={currentUser.email}
+                onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
+                initialSubTab={insightsSubTab}
+              />
+            )}
 
-        {activeTab === 'sections' && (
-          <LifeSectionsView
-            events={userData?.events || []}
-            goals={userData?.goals || []}
-            notes={userData?.notes || []}
-            media={userData?.media || []}
-            userEmail={currentUser.email}
-          />
-        )}
+            {activeTab === 'goals' && (
+              <GoalsHubView
+                goals={userData?.goals || []}
+                events={userData?.events || []}
+                notes={userData?.notes || []}
+                media={userData?.media || []}
+                userEmail={currentUser.email}
+                initialSubTab={goalsSubTab}
+              />
+            )}
+          </Suspense>
+        </main>
 
-        {activeTab === 'notes' && (
-          <NotesView
-            notes={userData?.notes || []}
-            userEmail={currentUser.email}
-          />
-        )}
+        {/* Footer */}
+        <footer className="border-t border-slate-800/80 bg-slate-950/60 py-3.5 pb-24 md:pb-3.5 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
+          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>{t('app.footerLeft')}</span>
+            <span>{t('app.footerRight')}</span>
+          </div>
+        </footer>
+      </div>
 
-        {activeTab === 'media' && (
-          <MediaGallery
-            media={userData?.media || []}
-            userEmail={currentUser.email}
-          />
-        )}
-        </Suspense>
-      </main>
+      {/* Mobile 5-Module Bottom Navigation Bar */}
+      <MobileBottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800 bg-slate-950 py-4 pb-24 md:pb-4 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>{t('app.footerLeft')}</span>
-          <span>{t('app.footerRight')}</span>
-        </div>
-      </footer>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <MobileBottomNav
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        onQuickMood={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
-      />
-
-      {/* Subtle Corner Loom Assistant Trigger */}
-      <button
-        type="button"
-        onClick={() => setIsAssistantOpen(true)}
-        aria-label={t('assistant.trigger')}
-        title={`${t('assistant.title')} (G → A / Cmd+K)`}
-        className="loom-glass fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-30 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-sky-300 hover:text-white shadow-xl hover:scale-[1.03] active:scale-95 transition"
-      >
-        <Sparkles className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">{t('assistant.trigger')}</span>
-      </button>
+      {/* Floating Quick Capture (+) & Loom Assistant Corner Controls */}
+      <div className="fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-30 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setIsQuickCaptureOpen(true)}
+          aria-label={t('ia.quickCaptureTitle')}
+          title={`${t('ia.quickCaptureTitle')} (Cmd/Ctrl + J)`}
+          className="w-10 h-10 rounded-full bg-sky-600 hover:bg-sky-500 text-white shadow-xl flex items-center justify-center hover:scale-[1.05] active:scale-95 transition"
+        >
+          <Plus className="w-5 h-5" strokeWidth={2.4} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsAssistantOpen(true)}
+          aria-label={t('assistant.trigger')}
+          title={`${t('assistant.title')} (G → A / Cmd+K)`}
+          className="loom-glass inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full text-xs font-semibold text-sky-300 hover:text-white shadow-xl hover:scale-[1.03] active:scale-95 transition"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">{t('assistant.trigger')}</span>
+        </button>
+      </div>
 
       {/* Lazy-mounted Modals */}
       <Suspense fallback={null}>
+        {isQuickCaptureOpen && (
+          <QuickCaptureModal
+            isOpen={isQuickCaptureOpen}
+            onClose={() => setIsQuickCaptureOpen(false)}
+            userData={userData}
+            userEmail={currentUser.email}
+          />
+        )}
+
         {isQuickMoodOpen && (
           <MoodCheckInModal
             isOpen={isQuickMoodOpen}
@@ -483,6 +478,7 @@ export default function App() {
             onOpenQuickEvent={() => setIsQuickEventOpen(true)}
             onOpenQuickGoal={() => setIsQuickGoalOpen(true)}
             onOpenQuickNote={() => setIsQuickNoteOpen(true)}
+            onOpenQuickCapture={() => setIsQuickCaptureOpen(true)}
             onOpenFocusTimer={() => {
               setFocusContext({ title: '', section: 'Work' });
               setIsQuickFocusOpen(true);
@@ -561,7 +557,6 @@ export default function App() {
           />
         )}
       </Suspense>
-      </div>
     </div>
   );
 }
