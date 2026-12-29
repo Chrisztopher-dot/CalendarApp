@@ -47,7 +47,7 @@ export default function LanguageSwitcher({ compact = false, align = 'right' }) {
         <div
           role="listbox"
           aria-label="Select language"
-          className={`loom-glass absolute ${align === 'left' ? 'left-0' : 'right-0'} mt-1.5 w-44 rounded-xl shadow-2xl p-1 z-50 animate-fade-in`}
+          className={`loom-glass absolute ${align === 'left' ? 'left-0' : 'right-0'} mt-1.5 w-44 rounded-lg p-1 z-50 animate-fade-in`}
         >
           {supportedLanguages.map((item) => {
             const active = item.code === lang;

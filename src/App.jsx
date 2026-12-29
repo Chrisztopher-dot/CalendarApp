@@ -47,11 +47,11 @@ function ViewSkeleton() {
     <div className="space-y-4 animate-pulse py-2" aria-busy="true" aria-label="Loading view">
       <div className="h-8 w-52 rounded-xl bg-slate-800/70" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="h-32 rounded-2xl bg-slate-800/50 border border-slate-800/80" />
-        <div className="h-32 rounded-2xl bg-slate-800/50 border border-slate-800/80" />
-        <div className="h-32 rounded-2xl bg-slate-800/50 border border-slate-800/80" />
+        <div className="h-32 rounded-xl bg-slate-800/50 border border-slate-800/80" />
+        <div className="h-32 rounded-xl bg-slate-800/50 border border-slate-800/80" />
+        <div className="h-32 rounded-xl bg-slate-800/50 border border-slate-800/80" />
       </div>
-      <div className="h-72 rounded-2xl bg-slate-800/40 border border-slate-800/80" />
+      <div className="h-72 rounded-xl bg-slate-800/40 border border-slate-800/80" />
     </div>
   );
 }
@@ -412,18 +412,18 @@ export default function App() {
           onClick={() => setIsQuickCaptureOpen(true)}
           aria-label={t('ia.quickCaptureTitle')}
           title={`${t('ia.quickCaptureTitle')} (Cmd/Ctrl + J)`}
-          className="w-10 h-10 rounded-full bg-sky-600 hover:bg-sky-500 text-white shadow-xl flex items-center justify-center hover:scale-[1.05] active:scale-95 transition"
+          className="w-10 h-10 rounded-lg bg-sky-600 hover:bg-sky-500 text-white border border-white/10 flex items-center justify-center transition"
         >
-          <Plus className="w-5 h-5" strokeWidth={2.4} />
+          <Plus className="w-4 h-4" strokeWidth={1.85} />
         </button>
         <button
           type="button"
           onClick={() => setIsAssistantOpen(true)}
           aria-label={t('assistant.trigger')}
           title={`${t('assistant.title')} (G → A / Cmd+K)`}
-          className="loom-glass hidden md:inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full text-xs font-semibold text-sky-300 hover:text-white shadow-xl hover:scale-[1.03] active:scale-95 transition"
+          className="loom-glass hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition"
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <Sparkles className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.6} />
           <span>{t('assistant.trigger')}</span>
         </button>
       </div>

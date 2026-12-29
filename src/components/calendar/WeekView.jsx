@@ -1,7 +1,7 @@
 import React from 'react';
 import { startOfWeek, endOfWeek, eachDayOfInterval, format, isToday, getISOWeek } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
-import { Plus, Clock, Repeat } from 'lucide-react';
+import { Plus, Clock, Repeat, Zap, BatteryLow, Flag } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 const SECTION_STYLES = {
@@ -33,20 +33,30 @@ export default function WeekView({
   const drainingCount = weekEvents.filter((e) => e.energy === 'draining').length;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+    <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
       <div className="px-4 py-2 border-b border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
         <div className="flex items-center gap-3">
-          <span className="font-semibold text-cyan-400">
+          <span className="font-mono tabular-nums font-medium text-sky-400">
             {`${languageInfo.weekWord} ${isoWeek}`}
           </span>
           {(energizingCount > 0 || drainingCount > 0) && (
-            <span className="text-[11px] flex items-center gap-2">
-              {energizingCount > 0 && <span className="text-emerald-400">⚡ {energizingCount}</span>}
-              {drainingCount > 0 && <span className="text-rose-400">🔋 {drainingCount}</span>}
+            <span className="text-[11px] font-mono tabular-nums flex items-center gap-2.5">
+              {energizingCount > 0 && (
+                <span className="inline-flex items-center gap-1 text-emerald-400">
+                  <Zap className="w-3 h-3" strokeWidth={1.6} />
+                  {energizingCount}
+                </span>
+              )}
+              {drainingCount > 0 && (
+                <span className="inline-flex items-center gap-1 text-rose-400">
+                  <BatteryLow className="w-3 h-3" strokeWidth={1.6} />
+                  {drainingCount}
+                </span>
+              )}
             </span>
           )}
         </div>
-        <span>
+        <span className="font-mono tabular-nums text-[11px]">
           {format(weekStart, 'd MMM', { locale: dateLocale })} – {format(weekEnd, 'd MMM yyyy', { locale: dateLocale })}
         </span>
       </div>
@@ -83,8 +93,8 @@ export default function WeekView({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 min-w-0">
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider truncate">
-                    {format(day, 'EEEE', { locale: dateLocale })}
+                  <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider truncate">
+                    {format(day, 'EEE', { locale: dateLocale })}
                   </span>
                   <button
                     type="button"
@@ -101,8 +111,8 @@ export default function WeekView({
                 </div>
 
                 <div className="flex items-baseline space-x-2 mt-1">
-                  <span className={`text-xl font-bold ${
-                    isCurrentDay ? 'text-cyan-400' : dayInfo.isRedDay ? 'text-red-400' : 'text-slate-200'
+                  <span className={`text-lg font-mono tabular-nums font-medium ${
+                    isCurrentDay ? 'text-sky-400' : dayInfo.isRedDay ? 'text-red-400' : 'text-slate-200'
                   }`}>
                     {format(day, 'd MMM', { locale: dateLocale })}
                   </span>
@@ -111,13 +121,15 @@ export default function WeekView({
                 {/* Holiday Badge */}
                 {dayInfo.holiday && (
                   <div
-                    className={`mt-1 text-[11px] font-medium px-1.5 py-0.5 rounded truncate border ${
+                    title={dayInfo.holiday}
+                    className={`mt-1 flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md border min-w-0 ${
                       dayInfo.isRedDay
                         ? 'text-red-300 bg-red-950/50 border-red-900/50'
                         : 'text-amber-300 bg-amber-950/40 border-amber-900/40'
                     }`}
                   >
-                    {dayInfo.flag} {dayInfo.holiday}
+                    <Flag className="w-2.5 h-2.5 flex-shrink-0" strokeWidth={1.6} />
+                    <span className="truncate">{dayInfo.holiday}</span>
                   </div>
                 )}
 
@@ -130,14 +142,15 @@ export default function WeekView({
 
                 {/* Mood Snapshot */}
                 {dayMoods.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-slate-800/60 flex items-center space-x-1.5">
+                  <div className="mt-2 pt-2 border-t border-slate-800/60 flex flex-wrap items-center gap-1">
                     {dayMoods.map((m) => (
                       <span
                         key={m.id}
                         title={`${m.slot}: ${m.score}/5`}
-                        className="text-xs"
+                        className="inline-flex items-center gap-1 font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300"
                       >
-                        {m.score >= 5 ? '🤩' : m.score >= 4 ? '🙂' : m.score >= 3 ? '😐' : m.score >= 2 ? '🙁' : '😫'}
+                        <span className={`w-1.5 h-1.5 rounded-full ${m.score >= 4 ? 'bg-emerald-400' : m.score >= 3 ? 'bg-amber-400' : 'bg-rose-400'}`} />
+                        {m.score}
                       </span>
                     ))}
                   </div>

@@ -107,7 +107,7 @@ export default function NotificationBell({
 
         {/* Count Badge */}
         {count > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-lg ring-2 ring-slate-900 animate-pulse">
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-600 text-[10px] font-medium tabular-nums text-white ring-2 ring-slate-900">
             {count}
           </span>
         )}
@@ -115,18 +115,19 @@ export default function NotificationBell({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-fade-in">
+        <div className="loom-glass absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-xl z-50 overflow-hidden animate-fade-in">
           {/* Header */}
-          <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+          <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
             <div className="flex items-center space-x-2">
-              <span className="font-semibold text-sm text-white">{t('notifications.title')}</span>
+              <span className="font-medium text-sm text-white">{t('notifications.title')}</span>
               {count > 0 ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-950/80 text-rose-300 border border-rose-800/60">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-medium tabular-nums bg-rose-950/80 text-rose-300 border border-rose-800/60">
                   {count} {t('notifications.pendingCount')}
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">
-                  ✓ {t('notifications.allClear')}
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">
+                  <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
+                  <span>{t('notifications.allClear')}</span>
                 </span>
               )}
             </div>
@@ -189,10 +190,10 @@ export default function NotificationBell({
                     <button
                       type="button"
                       onClick={() => handleAction(reminder)}
-                      className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg text-xs font-semibold shadow-sm transition active:scale-[0.98] ${
+                      className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg text-xs font-medium transition ${
                         reminder.type === 'mood'
-                          ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-amber-500/20'
-                          : 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-cyan-500/20'
+                          ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                          : 'bg-sky-600 hover:bg-sky-500 text-white'
                       }`}
                     >
                       <span>{reminder.actionLabel}</span>

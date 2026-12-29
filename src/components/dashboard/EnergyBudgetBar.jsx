@@ -45,34 +45,35 @@ export default function EnergyBudgetBar({ budget, title, compact = false }) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {budget.isOverloaded ? (
-            <BatteryWarning className="w-4 h-4 text-rose-400 flex-shrink-0" />
+            <BatteryWarning className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" strokeWidth={1.6} />
           ) : (
-            <BatteryCharging className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <BatteryCharging className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" strokeWidth={1.6} />
           )}
-          <span className="text-xs font-semibold text-white truncate">
+          <span className="text-xs font-medium text-white truncate">
             {title || t('energy.title')}
           </span>
         </div>
-        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${style.pill}`}>
+        <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md border whitespace-nowrap ${style.pill}`}>
           {statusLabel}
         </span>
       </div>
 
       {/* Draining load vs configured capacity */}
       <div className="space-y-1">
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
+        <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono tabular-nums">
           <span>
-            {t('energy.draining')}: <strong className="text-white">{budget.drainingHours}h</strong> / {cap}h
+            <span className="font-sans">{t('energy.draining')}:</span>{' '}
+            <strong className="text-white font-medium">{budget.drainingHours}h</strong> / {cap}h
           </span>
           <span className="inline-flex items-center gap-1 text-emerald-400">
-            <Zap className="w-3 h-3" />
+            <Zap className="w-3 h-3" strokeWidth={1.6} />
             +{budget.energizingHours}h
           </span>
         </div>
 
-        <div className="h-2 rounded-full bg-slate-800/80 overflow-hidden">
+        <div className="h-1.5 rounded-full bg-slate-800/80 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
+            className={`h-full rounded-full transition-all duration-300 ${style.bar}`}
             style={{ width: `${Math.max(budget.drainingHours > 0 ? 6 : 0, drainPct)}%` }}
           />
         </div>

@@ -1,7 +1,7 @@
 export const da = {
   app: {
     title: 'Loom',
-    tagline: 'Lokalt operativsystem til hverdagen',
+    tagline: 'Tid, vaner og refleksion — helt lokalt.',
     subtitle: 'Kalender, vaner og refleksion — lokalt i din browser',
     footerLeft: 'Loom • Kalender, vaner og refleksion',
     footerRight: 'Local-first • Krypteringsklar • IndexedDB',

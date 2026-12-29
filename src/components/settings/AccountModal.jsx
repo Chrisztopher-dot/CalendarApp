@@ -219,7 +219,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="loom-glass w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-5 animate-fade-in"
+          className="loom-glass w-full max-w-md rounded-xl p-6 space-y-5 animate-fade-in"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -442,7 +442,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                 </div>
                 <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all"
+                    className="h-full rounded-full bg-sky-500 transition-all"
                     style={{ width: `${Math.max(1, Math.min(100, storageInfo.percentUsed))}%` }}
                   />
                 </div>

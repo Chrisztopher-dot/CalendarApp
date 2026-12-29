@@ -158,28 +158,28 @@ export default function LoginModal({ onLoginSuccess }) {
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm">
       <div className="min-h-full flex items-center justify-center p-4 py-8">
-        <div className="loom-glass w-full max-w-md rounded-3xl shadow-2xl p-6 sm:p-8 relative animate-fade-in">
+        <div className="loom-glass w-full max-w-md rounded-xl p-6 sm:p-8 relative animate-fade-in">
         {/* Language switch top-right in modal */}
         <div className="absolute top-4 right-4">
           <LanguageSwitcher />
         </div>
 
         {/* Header Icon */}
-        <div className="flex justify-center mb-6">
+        <div className="flex justify-center mb-5">
           {isForgot ? (
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-sky-500/20">
-              <KeyRound className="w-7 h-7 text-white" />
+            <div className="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sky-400">
+              <KeyRound className="w-5 h-5" strokeWidth={1.6} />
             </div>
           ) : (
-            <LoomLogo size={56} className="shadow-xl shadow-sky-500/15 rounded-2xl" />
+            <LoomLogo size={48} className="rounded-xl" />
           )}
         </div>
 
         {/* Modal Header Titles */}
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold text-white tracking-tight">
+          <h2 className="text-xl font-semibold text-white tracking-tight">
             {isForgot ? t('auth.resetPasswordTitle') : t('app.title')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
@@ -229,7 +229,7 @@ export default function LoginModal({ onLoginSuccess }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-semibold transition shadow-lg shadow-cyan-500/20"
+                  className="w-full py-2.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition"
                 >
                   {t('auth.resetStep1Btn')}
                 </button>
@@ -284,7 +284,7 @@ export default function LoginModal({ onLoginSuccess }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-semibold transition shadow-lg shadow-cyan-500/20"
+                  className="w-full py-2.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition"
                 >
                   {t('auth.saveNewPasswordBtn')}
                 </button>
@@ -307,22 +307,22 @@ export default function LoginModal({ onLoginSuccess }) {
           /* STANDARD LOGIN / REGISTER FLOW */
           <div>
             {/* Demo Mode Action Button */}
-            <div className="mb-6 p-4 rounded-xl bg-gradient-to-r from-cyan-950/60 via-slate-900 to-blue-950/60 border border-cyan-500/30">
-              <div className="flex items-center space-x-2 text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-1.5">
-                <Sparkles className="w-4 h-4 text-cyan-400" />
+            <div className="mb-6 p-4 rounded-xl bg-slate-950/60 border border-slate-800">
+              <div className="flex items-center space-x-2 text-sky-400 text-[11px] font-medium uppercase tracking-wider mb-1.5">
+                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>{t('auth.quickStartTitle')}</span>
               </div>
-              <p className="text-xs text-slate-300 mb-3">
+              <p className="text-xs text-slate-400 mb-3 leading-relaxed">
                 {t('auth.quickStartDesc')}
               </p>
               <button
                 type="button"
                 onClick={handleDemoLogin}
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-semibold flex items-center justify-center space-x-2 shadow-lg shadow-cyan-500/25 transition active:scale-[0.98]"
+                className="w-full py-2.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium flex items-center justify-center space-x-2 transition"
               >
                 <span>{t('auth.openDemoBtn')}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
 

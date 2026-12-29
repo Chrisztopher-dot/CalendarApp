@@ -103,8 +103,8 @@ export function FeedbackProvider({ children }) {
 
   const confirmBtnClass =
     confirmState?.variant === 'primary'
-      ? 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-cyan-600/20'
-      : 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-600/20';
+      ? 'bg-sky-600 hover:bg-sky-500 text-white'
+      : 'bg-rose-600 hover:bg-rose-500 text-white';
 
   const defaultConfirmLabel =
     confirmState?.variant === 'primary' ? t('calendar.save') : t('calendar.delete');
@@ -125,7 +125,7 @@ export function FeedbackProvider({ children }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 space-y-4"
+            className="loom-glass w-full max-w-sm rounded-xl p-5 space-y-4"
           >
             <div className="flex items-start space-x-3">
               <div
@@ -157,7 +157,7 @@ export function FeedbackProvider({ children }) {
                 type="button"
                 autoFocus
                 onClick={() => closeConfirm(true)}
-                className={`px-4 py-2 text-xs font-semibold rounded-lg shadow-lg transition ${confirmBtnClass}`}
+                className={`px-4 py-2 text-xs font-medium rounded-lg transition ${confirmBtnClass}`}
               >
                 {confirmState.confirmLabel || defaultConfirmLabel}
               </button>
@@ -178,7 +178,7 @@ export function FeedbackProvider({ children }) {
             return (
               <div
                 key={item.id}
-                className={`pointer-events-auto flex items-center space-x-2.5 px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium backdrop-blur-md ${
+                className={`loom-glass pointer-events-auto flex items-center space-x-2.5 px-4 py-3 rounded-lg border text-xs font-medium ${
                   isError
                     ? 'bg-rose-950/90 border-rose-700/70 text-rose-200'
                     : isInfo

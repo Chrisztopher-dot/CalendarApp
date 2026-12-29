@@ -48,7 +48,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
   };
 
   return (
-    <div className="bento-tile bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+    <div className="bento-tile bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-purple-400" />
@@ -139,7 +139,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
                 <Sparkles className="w-3 h-3 inline mr-1 text-amber-400" />
                 {m.date} ({m.slot})
               </span>
-              <span className="font-bold text-amber-300">★ {m.score}/5</span>
+              <span className="font-mono tabular-nums font-medium text-sky-400">{m.score}/5</span>
             </div>
           ))}
           {pastNotes.map((n) => (

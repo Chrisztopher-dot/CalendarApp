@@ -28,16 +28,16 @@ export default function MediaGallery({ media = [], userEmail }) {
     <>
       <div className="space-y-6">
         {/* Header & Controls */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="pb-5 border-b border-slate-800 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-2 text-pink-400 text-xs font-semibold uppercase tracking-wider mb-1">
-              <ImageIcon className="w-4 h-4" />
+            <div className="flex items-center space-x-2 text-slate-400 text-[11px] font-medium uppercase tracking-wider mb-1">
+              <ImageIcon className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.6} />
               <span>{t('media.title')}</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white">
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
               {t('media.subtitle')}
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs font-mono tabular-nums text-slate-500 mt-1">
               {filteredMedia.length} {t('media.savedCount')}
             </p>
           </div>
@@ -45,23 +45,23 @@ export default function MediaGallery({ media = [], userEmail }) {
           <button
             type="button"
             onClick={() => setIsUploadOpen(true)}
-            className="flex items-center space-x-1.5 px-4 py-2.5 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-pink-600/20 transition self-start md:self-auto"
+            className="flex items-center space-x-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium rounded-lg transition self-start md:self-auto"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" strokeWidth={1.75} />
             <span>{t('media.uploadBtn')}</span>
           </button>
         </div>
 
         {/* Section Filter */}
-        <div className="inline-flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+        <div className="inline-flex flex-wrap gap-0.5 bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs">
           {sections.map(s => (
             <button
               key={s.id}
               type="button"
               onClick={() => setSelectedSection(s.id)}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
+              className={`px-3 py-1.5 rounded-md whitespace-nowrap transition ${
                 selectedSection === s.id
-                  ? 'bg-pink-600 text-white font-semibold shadow-sm'
+                  ? 'bg-slate-800 text-white font-medium'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -72,8 +72,17 @@ export default function MediaGallery({ media = [], userEmail }) {
 
         {/* Media Grid */}
         {filteredMedia.length === 0 ? (
-          <div className="p-12 text-center bg-slate-900 border border-slate-800 rounded-2xl text-slate-500 text-xs">
-            {t('media.noMedia')}
+          <div className="py-12 px-4 text-center rounded-xl border border-dashed border-slate-800 space-y-3">
+            <ImageIcon className="w-5 h-5 text-slate-600 mx-auto" strokeWidth={1.4} />
+            <p className="text-xs text-slate-500">{t('media.noMedia')}</p>
+            <button
+              type="button"
+              onClick={() => setIsUploadOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-800 hover:bg-slate-800/60 text-xs font-medium text-slate-300 transition"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>{t('media.uploadBtn')}</span>
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -81,7 +90,7 @@ export default function MediaGallery({ media = [], userEmail }) {
               <div
                 key={item.id}
                 onClick={() => setActiveViewerItem(item)}
-                className="group relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-slate-700 shadow-xl transition cursor-pointer"
+                className="group relative rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-slate-700 transition cursor-pointer"
               >
                 <div className="aspect-square bg-slate-950 flex items-center justify-center overflow-hidden">
                   <img

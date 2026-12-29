@@ -1,15 +1,13 @@
-import { de } from './locales/de.js';
-import { es } from './locales/es.js';
-import { fr } from './locales/fr.js';
-import { nb } from './locales/nb.js';
-import { da } from './locales/da.js';
-import { fi } from './locales/fi.js';
-
+/**
+ * Core bundled translations (`sv`, `en`).
+ * Additional locales (`da`, `de`, `es`, `fi`, `fr`, `nb`) are lazy-loaded on demand
+ * via `loadLocaleTranslations(code)` to keep the initial bundle small.
+ */
 export const translations = {
   sv: {
     app: {
       title: 'Loom',
-      tagline: 'Lokalt operativsystem för vardagen',
+      tagline: 'Tid, vanor och reflektion — helt lokalt.',
       subtitle: 'Kalender, vanor & reflektion — lokalt i din webbläsare',
       footerLeft: 'Loom • Svenska helgdagar & namnsdagar',
       footerRight: 'Local-first • Krypteringsredo • IndexedDB',
@@ -30,7 +28,7 @@ export const translations = {
       media: 'Galleri',
       resetDemo: 'Nollställ demo',
       resetConfirm: 'Vill du återställa alla demolägesdata till ursprungligt skick?',
-      resetDone: 'Demodata har återställts!',
+      resetDone: 'Demodata återställd.',
       backup: 'Säkerhetskopia',
       logout: 'Logga ut',
       loggedInAs: 'Inloggad som',
@@ -125,7 +123,7 @@ export const translations = {
       topActivitiesTitle: 'Aktiviteter som gett dig mest energi nyligen:',
       recentHistory: 'Senaste humörhistorik',
       logMoodBtn: '+ Logga humör',
-      noMoodsYet: 'Inga humörloggar registrerade än. Börja checka in ovan!',
+      noMoodsYet: 'Inga incheckningar ännu.',
       modalTitleNew: 'Hur mår du just nu?',
       modalTitleEdit: 'Redigera humörlogg',
       slotLabel: 'Tid på dagen (3× per dag)',
@@ -142,7 +140,7 @@ export const translations = {
         2: { label: 'Nere', desc: 'Lite trött eller dämpad' },
         3: { label: 'Neutral', desc: 'Helt okej, balanserad dag' },
         4: { label: 'Bra', desc: 'Positiv, nöjd och pigg' },
-        5: { label: 'Toppen!', desc: 'Full av energi, eufori & flyt' }
+        5: { label: 'Mycket bra', desc: 'Full av energi, eufori & flyt' }
       },
       activities: {
         workout: 'Träning',
@@ -195,7 +193,7 @@ export const translations = {
       noDayGoals: 'Inga mål deadlines detta datum.',
       noDayNotes: 'Inga anteckningar sparade för denna dag.',
       noDayMedia: 'Inga bilder uppladdade för denna dag.',
-      noCurveData: 'Inga humörloggar under denna period ännu. Börja checka in för att se din kurva!'
+      noCurveData: 'Inga incheckningar under denna period ännu.'
     },
     goals: {
       title: 'Mål & Framsteg',
@@ -214,7 +212,7 @@ export const translations = {
         yearly: 'Årsmål'
       },
       allSections: 'Alla sektioner',
-      noGoalsMatch: 'Inga mål matchar valt filter. Klicka på "Skapa nytt mål" för att lägga till ett!',
+      noGoalsMatch: 'Inga mål matchar valt filter.',
       progress: 'Framsteg',
       targetDate: 'Måldatum:',
       editGoal: 'Redigera mål',
@@ -257,7 +255,7 @@ export const translations = {
       writeNote: 'Skriv anteckning',
       searchPlaceholder: 'Sök i anteckningar...',
       allSections: 'Alla sektioner',
-      noNotesFound: 'Inga anteckningar hittades. Klicka på "Skriv anteckning" för att skapa en!',
+      noNotesFound: 'Inga anteckningar här ännu.',
       clickToEdit: 'Klicka för att redigera',
       modalNew: 'Ny anteckning & journal',
       modalEdit: 'Redigera anteckning',
@@ -276,7 +274,7 @@ export const translations = {
       savedCount: 'sparade bilder i webbläsaren med automatisk komprimering.',
       uploadBtn: 'Ladda upp bild',
       allMedia: 'Alla minnen',
-      noMedia: 'Inga bilder uppladdade i denna sektion ännu. Klicka på "Ladda upp bild" för att spara ett minne!',
+      noMedia: 'Inga bilder i denna sektion ännu.',
       modalTitle: 'Ladda upp minne / bild',
       chooseImage: 'Välj bild',
       compressing: 'Optimerar och komprimerar bild för webblagring...',
@@ -335,7 +333,7 @@ export const translations = {
       exportDesc: 'Ladda ned en fullständig säkerhetskopia av dina data till datorn.',
       importBtn: 'Importera JSON',
       importDesc: 'Återställ eller flytta data från en tidigare sparad JSON-fil.',
-      importSuccess: 'Säkerhetskopian har lästs in och dina data har återställts framgångsrikt!',
+      importSuccess: 'Säkerhetskopian har lästs in.',
       importConfirm: 'Importering ersätter alla dina befintliga data för detta konto. Vill du fortsätta?',
       importInvalidError: 'Felaktig fil: Kunde inte tolka JSON-säkerhetskopian.',
       importReadError: 'Kunde inte läsa filen.',
@@ -388,7 +386,7 @@ export const translations = {
       browserNotifsLabel: 'Visa webbläsarnotiser vid check-in',
       browserNotifsDenied: 'Webbläsarnotiser nekades — du ser fortfarande påminnelser i appen.',
       saveRemindersBtn: 'Spara påminnelsetider',
-      remindersSaved: 'Påminnelseinställningar sparade!',
+      remindersSaved: 'Påminnelseinställningar sparade.',
       storageLabel: 'Lagring (IndexedDB)',
       changePasswordTitle: 'Byt lösenord',
       hide: 'Dölj',
@@ -398,7 +396,7 @@ export const translations = {
       confirmPasswordPlaceholder: 'Bekräfta nytt lösenord',
       updatePasswordBtn: 'Uppdatera lösenord',
       passwordUpdated: 'Lösenordet har uppdaterats.',
-      passwordUpdatedToast: 'Lösenord uppdaterat!',
+      passwordUpdatedToast: 'Lösenord uppdaterat.',
       passwordTooShort: 'Nytt lösenord måste vara minst 8 tecken.',
       passwordMismatch: 'Lösenorden matchar inte.',
       passwordUpdateError: 'Kunde inte uppdatera lösenordet.',
@@ -453,14 +451,14 @@ export const translations = {
       focusLabel: 'Dagens fokusintention',
       focusPlaceholder: 'Vad är det enskilt viktigaste att få gjort idag?',
       saveFocus: 'Spara intention',
-      focusSaved: 'Fokusintention sparad!',
+      focusSaved: 'Fokusintention sparad.',
       quickMood: 'Snabb humörcheck-in',
       pendingHabits: 'Återstående dagliga vanor',
-      allHabitsDone: 'Alla dagens vanor är avbockade!',
+      allHabitsDone: 'Alla dagens vanor är klara.',
       journalLabel: 'Kvällsreflektion',
       journalPlaceholder: 'Vad tog energi idag, och vad gav energi?',
       saveJournal: 'Spara i dagboken',
-      journalSaved: 'Kvällsanteckning sparad!',
+      journalSaved: 'Kvällsanteckning sparad.',
       rolloverTitle: 'Flytta oavslutade händelser till imorgon',
       rolloverBtn: 'Flytta till imorgon',
       rolloverAllBtn: 'Flytta alla till imorgon',
@@ -487,7 +485,7 @@ export const translations = {
       back: 'Tillbaka',
       next: 'Nästa',
       exportBtn: 'Spara i Anteckningar (Markdown)',
-      exportDone: 'Veckoreflektion sparad i Anteckningar!',
+      exportDone: 'Veckoreflektion sparad i Anteckningar.',
     },
     assistant: {
       title: 'Loom Assistant',
@@ -561,7 +559,7 @@ export const translations = {
       start: 'Starta',
       reset: 'Återställ',
       loggedDesc: 'Loggad från Fokustimer.',
-      doneToast: 'Fokuspass klart och loggat i kalendern!',
+      doneToast: 'Fokuspass loggat i kalendern.',
       startBtnTitle: 'Starta 25m fokustimer',
       timeBlockTitle: 'Lägg fokusblock i kalendern',
       timeBlock: 'Blockera tid',
@@ -642,9 +640,9 @@ export const translations = {
     },
     backupExtra: {
       passphraseShort: 'Lösenfrasen för kryptering måste vara minst {min} tecken lång.',
-      exportedEncGzip: 'Krypterad & gzip-komprimerad säkerhetskopia exporterad!',
-      exportedEnc: 'AES-GCM-krypterad säkerhetskopia exporterad!',
-      exportedGzip: 'Gzip-komprimerad säkerhetskopia exporterad!',
+      exportedEncGzip: 'Krypterad, komprimerad säkerhetskopia exporterad.',
+      exportedEnc: 'AES-GCM-krypterad säkerhetskopia exporterad.',
+      exportedGzip: 'Gzip-komprimerad säkerhetskopia exporterad.',
       exportFailed: 'Kunde inte exportera säkerhetskopian.',
       exportedIcs: 'Exporterade {count} händelser till .ics',
       icsTooLarge: 'Kalenderfilen är för stor (max 10 MB).',
@@ -699,8 +697,8 @@ export const translations = {
       noReply: 'Inget svar mottogs.',
       focusBlock: 'Fokusblock',
       createdFrom: 'Skapad från Loom Assistant.',
-      eventCreated: 'Händelse skapad i kalendern!',
-      savedJournal: 'Sparad i Anteckningar!',
+      eventCreated: 'Händelse skapad i kalendern.',
+      savedJournal: 'Sparad i Anteckningar.',
       actSaveJournal: 'Spara i dagboken',
       actStartPomodoro: 'Starta 25m Pomodoro',
       actOpenMorning: 'Öppna Morgonbrief',
@@ -742,7 +740,7 @@ export const translations = {
       typeReschedule: 'Flytta händelse',
       typeRitual: 'Ritual',
       typeReview: 'Veckoreflektion',
-      moodLogged: 'Humör loggat ({score}/5)!',
+      moodLogged: 'Humör loggat ({score}/5).',
       moodNoteDefault: 'Check-in via Loom Assistant',
       eventMissing: 'Händelsen finns inte längre i kalendern.',
       rescheduleReason: 'Balanserar energibudgeten',
@@ -800,7 +798,7 @@ export const translations = {
   en: {
     app: {
       title: 'Loom',
-      tagline: 'Local-first personal OS',
+      tagline: 'Time, habits & reflection — woven locally.',
       subtitle: 'Calendar, habits & reflection — strictly local in your browser',
       footerLeft: 'Loom • US Federal Holidays & Observances',
       footerRight: 'Local-first • Encryption-ready • IndexedDB',
@@ -821,7 +819,7 @@ export const translations = {
       media: 'Gallery',
       resetDemo: 'Reset Demo',
       resetConfirm: 'Do you want to reset all demo data to its initial state?',
-      resetDone: 'Demo data has been reset!',
+      resetDone: 'Demo data reset.',
       backup: 'Backup',
       logout: 'Log out',
       loggedInAs: 'Logged in as',
@@ -916,7 +914,7 @@ export const translations = {
       topActivitiesTitle: 'Activities that boosted your energy the most recently:',
       recentHistory: 'Recent Mood History',
       logMoodBtn: '+ Log Mood',
-      noMoodsYet: 'No mood entries recorded yet. Check in above!',
+      noMoodsYet: 'No check-ins yet.',
       modalTitleNew: 'How are you feeling right now?',
       modalTitleEdit: 'Edit Mood Entry',
       slotLabel: 'Time of day (3× per day)',
@@ -933,7 +931,7 @@ export const translations = {
         2: { label: 'Down', desc: 'Feeling low, tired or off' },
         3: { label: 'Neutral', desc: 'Balanced, okay day' },
         4: { label: 'Good', desc: 'Positive, energetic and clear-headed' },
-        5: { label: 'Awesome!', desc: 'Peak energy, flow state and happiness' }
+        5: { label: 'Great', desc: 'Peak energy, flow state and happiness' }
       },
       activities: {
         workout: 'Workout',
@@ -986,7 +984,7 @@ export const translations = {
       noDayGoals: 'No goal deadlines on this date.',
       noDayNotes: 'No notes saved for this date.',
       noDayMedia: 'No photos uploaded for this date.',
-      noCurveData: 'No mood entries in this period yet. Start checking in to build your curve!'
+      noCurveData: 'No check-ins in this period yet.'
     },
     goals: {
       title: 'Goals & Milestones',
@@ -1005,7 +1003,7 @@ export const translations = {
         yearly: 'Yearly'
       },
       allSections: 'All Life Areas',
-      noGoalsMatch: 'No goals match the selected filter. Click "Create New Goal" to add one!',
+      noGoalsMatch: 'No goals match the selected filter.',
       progress: 'Progress',
       targetDate: 'Target Date:',
       editGoal: 'Edit Goal',
@@ -1048,7 +1046,7 @@ export const translations = {
       writeNote: 'Write Note',
       searchPlaceholder: 'Search notes...',
       allSections: 'All areas',
-      noNotesFound: 'No notes found. Click "Write Note" to create one!',
+      noNotesFound: 'No notes here yet.',
       clickToEdit: 'Click to edit',
       modalNew: 'New Note & Journal',
       modalEdit: 'Edit Note',
@@ -1067,7 +1065,7 @@ export const translations = {
       savedCount: 'saved photos in browser storage with auto-compression.',
       uploadBtn: 'Upload Photo',
       allMedia: 'All memories',
-      noMedia: 'No photos uploaded in this area yet. Click "Upload Photo" to save one!',
+      noMedia: 'No photos in this area yet.',
       modalTitle: 'Upload Photo / Memory',
       chooseImage: 'Choose Image',
       compressing: 'Optimizing and compressing image for browser storage...',
@@ -1126,7 +1124,7 @@ export const translations = {
       exportDesc: 'Download a complete JSON backup file of your data to your computer.',
       importBtn: 'Import JSON',
       importDesc: 'Restore or transfer data from a previously saved JSON file.',
-      importSuccess: 'Backup loaded and your data has been restored successfully!',
+      importSuccess: 'Backup loaded.',
       importConfirm: 'Importing will overwrite all existing data for this account. Do you want to continue?',
       importInvalidError: 'Invalid file: Could not parse the JSON backup.',
       importReadError: 'Could not read the file.',
@@ -1179,7 +1177,7 @@ export const translations = {
       browserNotifsLabel: 'Show browser notifications for check-ins',
       browserNotifsDenied: 'Browser notifications denied — reminders remain visible in the app.',
       saveRemindersBtn: 'Save reminder preferences',
-      remindersSaved: 'Reminder settings saved!',
+      remindersSaved: 'Reminder settings saved.',
       storageLabel: 'Storage (IndexedDB)',
       changePasswordTitle: 'Change Password',
       hide: 'Hide',
@@ -1189,7 +1187,7 @@ export const translations = {
       confirmPasswordPlaceholder: 'Confirm new password',
       updatePasswordBtn: 'Update password',
       passwordUpdated: 'Password updated successfully.',
-      passwordUpdatedToast: 'Password updated!',
+      passwordUpdatedToast: 'Password updated.',
       passwordTooShort: 'New password must be at least 8 characters.',
       passwordMismatch: 'Passwords do not match.',
       passwordUpdateError: 'Could not update password.',
@@ -1244,14 +1242,14 @@ export const translations = {
       focusLabel: "Today's Focus Intention",
       focusPlaceholder: 'What is the single most meaningful thing to finish today?',
       saveFocus: 'Save intention',
-      focusSaved: 'Focus intention saved!',
+      focusSaved: 'Focus intention saved.',
       quickMood: 'Quick Mood Check-in',
       pendingHabits: 'Remaining Daily Habits',
-      allHabitsDone: 'Every habit for today is complete!',
+      allHabitsDone: 'All habits for today are done.',
       journalLabel: 'Evening Reflection',
       journalPlaceholder: 'What drained your energy today, and what gave you momentum?',
       saveJournal: 'Save to Journal',
-      journalSaved: 'Evening reflection saved!',
+      journalSaved: 'Evening reflection saved.',
       rolloverTitle: 'Roll Over Unfinished Events to Tomorrow',
       rolloverBtn: 'Move to tomorrow',
       rolloverAllBtn: 'Roll over all',
@@ -1278,7 +1276,7 @@ export const translations = {
       back: 'Back',
       next: 'Next',
       exportBtn: 'Save to Journal (Markdown)',
-      exportDone: 'Weekly review saved to Notes!',
+      exportDone: 'Weekly review saved to Notes.',
     },
     assistant: {
       title: 'Loom Assistant',
@@ -1352,7 +1350,7 @@ export const translations = {
       start: 'Start',
       reset: 'Reset',
       loggedDesc: 'Logged from Focus Timer.',
-      doneToast: 'Focus session complete and logged to calendar!',
+      doneToast: 'Focus session logged to calendar.',
       startBtnTitle: 'Start 25m focus timer',
       timeBlockTitle: 'Time-block on calendar',
       timeBlock: 'Time-block',
@@ -1433,9 +1431,9 @@ export const translations = {
     },
     backupExtra: {
       passphraseShort: 'Encryption passphrase must be at least {min} characters long.',
-      exportedEncGzip: 'Exported encrypted & gzip-compressed backup!',
-      exportedEnc: 'Exported AES-GCM encrypted backup!',
-      exportedGzip: 'Exported gzip-compressed backup!',
+      exportedEncGzip: 'Exported encrypted, compressed backup.',
+      exportedEnc: 'Exported AES-GCM encrypted backup.',
+      exportedGzip: 'Exported gzip-compressed backup.',
       exportFailed: 'Failed to export backup.',
       exportedIcs: 'Exported {count} events to .ics',
       icsTooLarge: 'Calendar file is too large (max 10 MB).',
@@ -1490,8 +1488,8 @@ export const translations = {
       noReply: 'No response received.',
       focusBlock: 'Focus Block',
       createdFrom: 'Created from Loom Assistant.',
-      eventCreated: 'Calendar event created!',
-      savedJournal: 'Saved to Journal!',
+      eventCreated: 'Calendar event created.',
+      savedJournal: 'Saved to Journal.',
       actSaveJournal: 'Save to Journal',
       actStartPomodoro: 'Start 25m Pomodoro',
       actOpenMorning: 'Open Morning Brief',
@@ -1533,7 +1531,7 @@ export const translations = {
       typeReschedule: 'Reschedule Event',
       typeRitual: 'Ritual',
       typeReview: 'Weekly Review',
-      moodLogged: 'Mood logged ({score}/5)!',
+      moodLogged: 'Mood logged ({score}/5).',
       moodNoteDefault: 'Check-in via Loom Assistant',
       eventMissing: 'That event no longer exists in your calendar.',
       rescheduleReason: 'Balances daily energy budget',
@@ -1587,10 +1585,20 @@ export const translations = {
       logNoteBtn: 'Log note',
     },
   },
-  de,
-  es,
-  fr,
-  nb,
-  da,
-  fi,
 };
+
+const LAZY_LOCALE_LOADERS = {
+  de: () => import('./locales/de.js').then((m) => m.de),
+  es: () => import('./locales/es.js').then((m) => m.es),
+  fr: () => import('./locales/fr.js').then((m) => m.fr),
+  nb: () => import('./locales/nb.js').then((m) => m.nb),
+  da: () => import('./locales/da.js').then((m) => m.da),
+  fi: () => import('./locales/fi.js').then((m) => m.fi),
+};
+
+export async function loadLocaleTranslations(code) {
+  if (translations[code]) return translations[code];
+  const loader = LAZY_LOCALE_LOADERS[code];
+  if (!loader) return null;
+  return loader();
+}

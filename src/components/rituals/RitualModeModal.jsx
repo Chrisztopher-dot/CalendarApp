@@ -212,7 +212,7 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
       <div className="min-h-full flex items-center justify-center p-4 sm:p-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="loom-glass w-full max-w-2xl rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-fade-in"
+          className="loom-glass w-full max-w-2xl rounded-xl p-6 sm:p-8 space-y-6 animate-fade-in"
         >
           {/* Header */}
           <div className="flex items-start justify-between gap-4">
@@ -298,8 +298,8 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
                             <span>{ev.startTime || '—'} – {ev.endTime || '—'}</span>
                           </div>
                         </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 whitespace-nowrap">
-                          {ev.energy === 'draining' ? '🔋' : ev.energy === 'energizing' ? '⚡' : '➖'}
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 whitespace-nowrap">
+                          {t(`energy.${ev.energy || 'neutral'}`)}
                         </span>
                       </div>
                     ))}

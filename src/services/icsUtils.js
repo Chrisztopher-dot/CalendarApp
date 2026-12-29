@@ -175,6 +175,7 @@ export function parseICS(icsText = '') {
   const lines = unfolded.split(/\r?\n/);
 
   const events = [];
+  /** @type {any} */
   let current = null;
 
   for (const rawLine of lines) {

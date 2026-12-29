@@ -86,6 +86,7 @@ export function parseQuickCapture(rawInput, now = new Date()) {
 
   let working = original;
   let section = 'Work';
+  /** @type {string | null} */
   let detectedTag = null;
 
   // 1. Extract `#LifeArea` hashtag
@@ -100,6 +101,7 @@ export function parseQuickCapture(rawInput, now = new Date()) {
   });
 
   // 2. Check for explicit quick mood pattern (e.g. "mood 4", "humör 5/5", "feeling 3")
+  /** @type {number | null} */
   let moodScore = null;
   const moodMatch = working.match(/\b(?:mood|humör|humor|feeling|känsla|stimmung|ánimo|humeur|humør|mieliala)\s*[:=]?\s*([1-5])(?:\s*\/\s*5)?\b/i);
   if (moodMatch) {

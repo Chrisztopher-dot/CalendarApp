@@ -1,10 +1,10 @@
 import React from 'react';
 
 /**
- * Geometric woven Loom brand emblem.
- * Uses crisp hairline rounding inspired by Linear, Things 3, and Raycast.
+ * Restrained geometric woven Loom brand emblem.
+ * Monochrome warp/weft with a single muted sage thread.
  */
-export default function LoomLogo({ size = 36, className = '' }) {
+export default function LoomLogo({ size = 32, className = '' }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -20,16 +20,16 @@ export default function LoomLogo({ size = 36, className = '' }) {
         y="2"
         width="60"
         height="60"
-        rx="16"
-        className="fill-[#0b1120] stroke-white/15"
+        rx="14"
+        className="fill-[#141417] stroke-white/12"
         strokeWidth="1.5"
       />
-      <path d="M16 24H48" stroke="#38bdf8" strokeWidth="5.2" strokeLinecap="round" />
-      <path d="M16 40H48" stroke="#2dd4bf" strokeWidth="5.2" strokeLinecap="round" />
-      <path d="M23 16V48" stroke="#e2e8f0" strokeWidth="5.2" strokeLinecap="round" />
-      <path d="M41 16V48" stroke="#818cf8" strokeWidth="5.2" strokeLinecap="round" />
-      <path d="M36 24H46" stroke="#38bdf8" strokeWidth="5.2" strokeLinecap="round" />
-      <path d="M18 40H28" stroke="#2dd4bf" strokeWidth="5.2" strokeLinecap="round" />
+      <path d="M17 24H47" stroke="#7ba895" strokeWidth="4.75" strokeLinecap="round" />
+      <path d="M17 40H47" stroke="#71717a" strokeWidth="4.75" strokeLinecap="round" />
+      <path d="M23 17V47" stroke="#e4e4e7" strokeWidth="4.75" strokeLinecap="round" />
+      <path d="M41 17V47" stroke="#a1a1aa" strokeWidth="4.75" strokeLinecap="round" />
+      <path d="M35 24H46" stroke="#7ba895" strokeWidth="4.75" strokeLinecap="round" />
+      <path d="M18 40H29" stroke="#71717a" strokeWidth="4.75" strokeLinecap="round" />
     </svg>
   );
 }

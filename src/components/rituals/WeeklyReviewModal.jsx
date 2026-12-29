@@ -63,7 +63,7 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="loom-glass w-full max-w-xl rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-fade-in"
+          className="loom-glass w-full max-w-xl rounded-xl p-6 sm:p-8 space-y-6 animate-fade-in"
         >
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
@@ -110,16 +110,16 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
           {step === 0 && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1">
                   <div className="flex items-center gap-1.5 text-[11px] text-amber-400 font-semibold">
                     <Smile className="w-3.5 h-3.5" />
                     <span>{t('weeklyReview.avgMood')}</span>
                   </div>
-                  <div className="text-2xl font-bold text-white">
-                    {summary.avgMood !== null ? `★ ${summary.avgMood}` : '—'}
+                  <div className="text-2xl font-mono tabular-nums font-semibold text-white">
+                    {summary.avgMood !== null ? `${summary.avgMood}/5` : '—'}
                     {summary.moodDelta !== null && (
                       <span
-                        className={`text-xs font-semibold ml-2 ${
+                        className={`text-xs font-medium ml-2 ${
                           summary.moodDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'
                         }`}
                       >
@@ -127,22 +127,22 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500">{summary.moodCount} {t('ritualExtra.mdCheckins')}</div>
+                  <div className="text-[11px] tabular-nums text-slate-500">{summary.moodCount} {t('ritualExtra.mdCheckins')}</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
-                  <div className="flex items-center gap-1.5 text-[11px] text-sky-400 font-semibold">
-                    <Timer className="w-3.5 h-3.5" />
+                <div className="p-4 rounded-xl bg-slate-950/50 border border-slate-800 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[11px] text-sky-400 font-medium">
+                    <Timer className="w-3.5 h-3.5" strokeWidth={1.6} />
                     <span>{t('weeklyReview.pomodoros')}</span>
                   </div>
-                  <div className="text-2xl font-bold text-white">{summary.pomodoroCount}</div>
-                  <div className="text-[11px] text-slate-500">
-                    ⚡ {summary.energizingEvents} / 🔋 {summary.drainingEvents}
+                  <div className="text-2xl font-mono tabular-nums font-semibold text-white">{summary.pomodoroCount}</div>
+                  <div className="text-[11px] font-mono tabular-nums text-slate-500">
+                    +{summary.energizingEvents} / −{summary.drainingEvents}
                   </div>
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+              <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {t('weeklyReview.topTags')}
                 </div>
@@ -168,7 +168,7 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
 
           {step === 1 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+              <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
                   <Flame className="w-4 h-4" />
                   <span>{t('weeklyReview.habits')}</span>
@@ -185,7 +185,7 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+              <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
                   <Target className="w-4 h-4" />
                   <span>{t('weeklyReview.goals')}</span>

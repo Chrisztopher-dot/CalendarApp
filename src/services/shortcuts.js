@@ -26,6 +26,13 @@ export function shouldIgnoreShortcutTarget(event) {
 /**
  * Create a stateful `G + <key>` chord dispatcher.
  * Returns `{ handleKeyDown(event, blocked), reset(), isPending() }`.
+ * @param {object} [options]
+ * @param {((tab: string) => void)} [options.onNavigate]
+ * @param {(() => void)} [options.onOpenAssistant]
+ * @param {(() => void)} [options.onQuickMood]
+ * @param {number} [options.timeoutMs]
+ * @param {(fn: () => void, ms: number) => any} [options.setTimer]
+ * @param {(id: any) => void} [options.clearTimer]
  */
 export function createChordHandler({
   onNavigate = undefined,
@@ -36,6 +43,7 @@ export function createChordHandler({
   clearTimer = (id) => window.clearTimeout(id),
 } = {}) {
   let pending = false;
+  /** @type {any} */
   let timerId = null;
 
   const reset = () => {

@@ -62,42 +62,42 @@ export default function Navbar({
 
   return (
     <>
-      {/* Desktop Left Sidebar (md+) — Linear / Things 3 personal OS shell */}
+      {/* Desktop Left Sidebar (md+) — solid neutral shell, hairline right rule */}
       <aside
         aria-label="Primary navigation"
-        className="hidden md:flex md:flex-col md:w-56 lg:w-60 flex-shrink-0 sticky top-0 h-screen z-40 bg-slate-900/80 backdrop-blur-md border-r border-slate-800 px-3 py-4"
+        className="hidden md:flex md:flex-col md:w-56 lg:w-60 flex-shrink-0 sticky top-0 h-screen z-40 bg-slate-900 border-r border-slate-800 px-3 py-4"
       >
         {/* Brand */}
         <button
           type="button"
           onClick={() => setActiveTab('today')}
-          className="flex items-center gap-2.5 px-2 pb-4 mb-3 border-b border-slate-800/70 text-left focus:outline-none group"
+          className="flex items-center gap-2.5 px-2 pb-4 mb-3 border-b border-slate-800/80 text-left focus:outline-none"
         >
-          <div className="group-hover:scale-105 transition-transform flex-shrink-0">
-            <LoomLogo size={32} />
+          <div className="flex-shrink-0">
+            <LoomLogo size={30} />
           </div>
           <div className="min-w-0">
-            <div className="text-base font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
+            <div className="text-[15px] font-semibold tracking-tight text-slate-100">
               {t('app.title')}
             </div>
-            <p className="text-[9.5px] leading-tight text-slate-400">{t('app.tagline')}</p>
+            <p className="text-[10.5px] leading-snug text-slate-500">{t('app.tagline')}</p>
           </div>
         </button>
 
         {/* Global Quick Actions */}
-        <div className="space-y-1 mb-4">
+        <div className="space-y-1.5 mb-5">
           {onOpenCommandPalette && (
             <button
               type="button"
               onClick={onOpenCommandPalette}
               title="Command Palette (Cmd/Ctrl + K)"
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-slate-800 hover:border-slate-700 text-xs text-slate-400 hover:text-white transition"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800 hover:bg-slate-800/60 text-xs text-slate-400 hover:text-slate-100 transition"
             >
               <span className="inline-flex items-center gap-2">
-                <Search className="w-3.5 h-3.5" />
+                <Search className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>{t('ia.searchLabel')}</span>
               </span>
-              <kbd className="text-[10px] font-mono text-slate-500">⌘K</kbd>
+              <kbd className="loom-kbd">⌘K</kbd>
             </button>
           )}
           {onOpenQuickCapture && (
@@ -105,19 +105,19 @@ export default function Navbar({
               type="button"
               onClick={onOpenQuickCapture}
               title={`${t('ia.quickCaptureTitle')} (Cmd/Ctrl + J)`}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/25 hover:border-sky-500/50 text-xs text-sky-300 hover:text-white transition"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/20 hover:bg-sky-500/15 text-xs text-sky-300 hover:text-sky-200 transition"
             >
               <span className="inline-flex items-center gap-2 font-medium">
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>{t('ia.quickCaptureShort')}</span>
               </span>
-              <kbd className="text-[10px] font-mono text-sky-400/80">⌘J</kbd>
+              <kbd className="loom-kbd">⌘J</kbd>
             </button>
           )}
         </div>
 
         {/* 5 Streamlined Top-Level Modules */}
-        <nav className="space-y-1 flex-1">
+        <nav className="space-y-0.5 flex-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -128,17 +128,20 @@ export default function Navbar({
                 onClick={() => setActiveTab(item.id)}
                 title={`${item.label} (${item.shortcut})`}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition group ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium transition group ${
                   isActive
-                    ? 'bg-sky-500/15 text-sky-400 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+                    ? 'bg-sky-500/12 text-sky-300'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-400 group-hover:text-slate-200'}`} />
+                  <Icon
+                    className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-sky-400' : 'text-slate-500 group-hover:text-slate-300'}`}
+                    strokeWidth={isActive ? 1.85 : 1.5}
+                  />
                   <span className="truncate">{item.label}</span>
                 </span>
-                <kbd className="text-[9px] font-mono text-slate-600 group-hover:text-slate-400 flex-shrink-0">
+                <kbd className="font-mono text-[10px] text-slate-600 group-hover:text-slate-400 flex-shrink-0">
                   {item.shortcut}
                 </kbd>
               </button>
@@ -150,13 +153,13 @@ export default function Navbar({
               type="button"
               onClick={onOpenAssistant}
               title={`${t('assistant.title')} (G A)`}
-              className="w-full flex items-center justify-between px-2.5 py-2 mt-3 rounded-xl text-xs font-medium text-sky-300 bg-sky-950/30 border border-sky-500/20 hover:border-sky-500/45 transition group"
+              className="w-full flex items-center justify-between px-2.5 py-2 mt-4 rounded-lg text-[13px] font-medium text-slate-300 border border-slate-800 hover:bg-slate-800/50 hover:text-white transition group"
             >
               <span className="flex items-center gap-2.5 min-w-0">
-                <Sparkles className="w-4 h-4 flex-shrink-0 text-sky-400" />
+                <Sparkles className="w-4 h-4 flex-shrink-0 text-sky-400" strokeWidth={1.6} />
                 <span className="truncate">{t('assistant.title')}</span>
               </span>
-              <kbd className="text-[9px] font-mono text-sky-400/70 flex-shrink-0">G A</kbd>
+              <kbd className="font-mono text-[10px] text-slate-600 group-hover:text-slate-400 flex-shrink-0">G A</kbd>
             </button>
           )}
         </nav>
@@ -236,15 +239,15 @@ export default function Navbar({
       </aside>
 
       {/* Mobile Compact Header (< md) */}
-      <header className="md:hidden sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4">
+      <header className="md:hidden sticky top-0 z-40 bg-slate-900 border-b border-slate-800 px-4">
         <div className="flex items-center justify-between h-14">
           <button
             type="button"
             onClick={() => setActiveTab('today')}
             className="flex items-center space-x-2.5 text-left focus:outline-none"
           >
-            <LoomLogo size={30} />
-            <span className="text-base font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
+            <LoomLogo size={28} />
+            <span className="text-[15px] font-semibold tracking-tight text-slate-100">
               {t('app.title')}
             </span>
           </button>

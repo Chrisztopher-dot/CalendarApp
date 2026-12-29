@@ -99,7 +99,7 @@ export default function MediaUploadModal({ isOpen, onClose, defaultSection, user
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="loom-glass w-full max-w-md rounded-2xl shadow-2xl p-6 relative animate-fade-in"
+          className="loom-glass w-full max-w-md rounded-xl p-6 relative animate-fade-in"
         >
           <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
             <div className="flex items-center space-x-2">
@@ -226,7 +226,7 @@ export default function MediaUploadModal({ isOpen, onClose, defaultSection, user
               <button
                 type="submit"
                 disabled={isCompressing || !previewUrl}
-                className="px-5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 disabled:opacity-50 rounded-lg shadow-lg shadow-pink-600/20 transition"
+                className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-50 rounded-lg transition"
               >
                 {t('media.uploadMemory')}
               </button>

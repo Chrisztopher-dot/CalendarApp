@@ -14,11 +14,13 @@ import {
   History,
   ArrowRight,
   Plus,
+  Calendar,
+  Trash2,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
-import { createItem, updateItem } from '../../services/storage.js';
+import { createItem, updateItem, deleteItem } from '../../services/storage.js';
 import { expandEventsForRange } from '../../utils/recurrence.js';
 import {
   calculateDailyEnergyBudget,
@@ -164,6 +166,16 @@ export default function TodayView({
     setQuickHabitTitle('');
   };
 
+  const handleDeleteHabit = (habit) => {
+    if (!userEmail || !habit?.id) return;
+    const snapshot = { ...habit };
+    deleteItem(userEmail, 'habits', habit.id);
+    toast(`${t('common.remove')}: ${habit.title}`, 'info', 5000, {
+      label: t('common.undo'),
+      onClick: () => createItem(userEmail, 'habits', snapshot),
+    });
+  };
+
   // Compute where to place the subtle "Now" indicator line along the vertical timeline
   const nowInsertIndex = useMemo(() => {
     const idx = todayEvents.findIndex((ev) => timeToMinutes(ev.startTime || '00:00') > currentMinutes);
@@ -174,28 +186,28 @@ export default function TodayView({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Tier 1: Calm Top Status Bar */}
-      <section className="loom-card rounded-2xl p-5 sm:p-6 bg-slate-900 border border-slate-800 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-              <span className="font-medium text-slate-200">{dateLine}</span>
+      {/* Tier 1: Open typographic status header (no floating card wrapper) */}
+      <header className="pb-5 border-b border-slate-800 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+              <span className="font-mono tabular-nums text-slate-300">{dateLine}</span>
               {solarText && (
                 <>
-                  <span className="text-slate-600">•</span>
-                  <span className="inline-flex items-center gap-1 text-amber-300">
-                    {isMorningMode ? <Sun className="w-3.5 h-3.5" /> : <Sunset className="w-3.5 h-3.5" />}
+                  <span className="text-slate-600">·</span>
+                  <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-amber-400">
+                    {isMorningMode ? <Sun className="w-3.5 h-3.5" strokeWidth={1.6} /> : <Sunset className="w-3.5 h-3.5" strokeWidth={1.6} />}
                     <span>{solarText}</span>
                   </span>
                 </>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              {greeting}, <span className="text-sky-400">{currentUser?.name?.split(' ')[0] || t('app.user')}</span>
+            <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-white">
+              {greeting}, {currentUser?.name?.split(' ')[0] || t('app.user')}
             </h1>
             {settings?.dailyFocus?.[todayStr] && (
               <p className="text-xs text-slate-400 break-words">
-                {t('ritual.focusLabel')}: <strong className="text-slate-200">{settings.dailyFocus[todayStr]}</strong>
+                {t('ritual.focusLabel')}: <span className="text-slate-200 font-medium">{settings.dailyFocus[todayStr]}</span>
               </p>
             )}
           </div>
@@ -204,102 +216,96 @@ export default function TodayView({
             <button
               type="button"
               onClick={() => onOpenRitual?.(isMorningMode ? 'morning' : 'evening')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
-                isMorningMode
-                  ? 'bg-amber-950/50 border-amber-500/35 text-amber-300 hover:bg-amber-900/50'
-                  : 'bg-indigo-950/50 border-indigo-500/35 text-indigo-300 hover:bg-indigo-900/50'
-              }`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 border border-slate-800 text-slate-200 hover:bg-slate-800/70 transition"
             >
-              {isMorningMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {isMorningMode ? <Sun className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.6} /> : <Moon className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.6} />}
               <span>{isMorningMode ? t('ritual.morningBtn') : t('ritual.eveningBtn')}</span>
             </button>
             <button
               type="button"
               onClick={() => onOpenQuickEvent?.()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-600 hover:bg-sky-500 text-white transition"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>{t('calendar.newEvent')}</span>
             </button>
           </div>
         </div>
 
-        {/* Compact Energy Budget bar */}
-        <div className="pt-3 border-t border-slate-800/80 max-w-md">
+        {/* Compact Energy Budget meter inline */}
+        <div className="max-w-sm">
           <EnergyBudgetBar budget={dailyBudget} compact />
         </div>
-      </section>
+      </header>
 
       {/* Tier 2: 2-Column Main Content (Action Timeline left, Active Mood Check-in right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (8 cols): Vertical Timeline + Habits */}
-        <div className="lg:col-span-8 min-w-0 space-y-5">
+        <div className="lg:col-span-8 min-w-0 space-y-6">
           {/* Today's Vertical Timeline */}
-          <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-white">{t('dashboard.todaySchedule')}</h2>
+              <h2 className="text-[13px] font-semibold tracking-tight text-white">{t('dashboard.todaySchedule')}</h2>
               <button
                 type="button"
                 onClick={() => setActiveTab('calendar')}
-                className="text-xs text-sky-400 hover:text-sky-300 inline-flex items-center gap-1"
+                className="text-xs text-slate-400 hover:text-sky-400 inline-flex items-center gap-1 transition"
               >
                 <span>{t('dashboard.openCalendar')}</span>
-                <ArrowRight className="w-3 h-3" />
+                <ArrowRight className="w-3 h-3" strokeWidth={1.6} />
               </button>
             </div>
 
             {todayEvents.length === 0 ? (
-              <div className="py-8 text-center space-y-3">
+              <div className="py-10 px-4 text-center rounded-xl border border-dashed border-slate-800 space-y-3">
+                <Calendar className="w-5 h-5 text-slate-600 mx-auto" strokeWidth={1.4} />
                 <p className="text-xs text-slate-500">{t('dashboard.noEventsToday')}</p>
                 <button
                   type="button"
                   onClick={() => onOpenQuickEvent?.()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 hover:bg-slate-800/60 text-slate-300 transition"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
                   <span>{t('dashboard.addEventQuick')}</span>
                 </button>
               </div>
             ) : (
-              <div className="space-y-1">
+              <div className="rounded-xl bg-slate-900 border border-slate-800 divide-y divide-slate-800/80 overflow-hidden">
                 {todayEvents.map((ev, idx) => {
                   const isPast = ev.endTime ? timeToMinutes(ev.endTime) < currentMinutes : false;
-                  const energyBadge =
+                  const energyDot =
                     ev.energy === 'draining'
-                      ? 'bg-rose-950/60 text-rose-300 border-rose-500/30'
+                      ? 'bg-rose-400'
                       : ev.energy === 'energizing'
-                      ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
-                      : 'bg-slate-800/70 text-slate-400 border-slate-700/60';
+                      ? 'bg-emerald-400'
+                      : 'bg-slate-600';
                   return (
                     <React.Fragment key={ev.id}>
                       {idx === nowInsertIndex && (
-                        <div className="flex items-center gap-2 py-1.5" aria-label={`Current time ${nowLabel}`}>
-                          <span className="text-[10px] font-mono font-bold text-sky-400 w-11 text-right flex-shrink-0">
+                        <div className="flex items-center gap-2.5 px-4 py-1.5 bg-slate-950/40" aria-label={`Current time ${nowLabel}`}>
+                          <span className="text-[10px] font-mono tabular-nums font-medium text-sky-400 w-11 text-right flex-shrink-0">
                             {nowLabel}
                           </span>
-                          <div className="w-2 h-2 rounded-full bg-sky-400 flex-shrink-0" />
-                          <div className="flex-1 h-px bg-sky-400/70" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-sky-400 flex-shrink-0" />
+                          <div className="flex-1 h-px bg-sky-400/50" />
                         </div>
                       )}
                       <div
-                        className={`flex items-center gap-3 p-3 rounded-xl border transition ${
-                          isPast
-                            ? 'bg-slate-950/30 border-slate-800/60 opacity-70'
-                            : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                        className={`flex items-center gap-3.5 px-4 py-3 transition hover:bg-slate-800/35 ${
+                          isPast ? 'opacity-55' : ''
                         }`}
                       >
                         <div className="w-11 text-right flex-shrink-0">
-                          <div className="text-xs font-mono font-semibold text-white">{ev.startTime || '—'}</div>
-                          {ev.endTime && <div className="text-[10px] font-mono text-slate-500">{ev.endTime}</div>}
+                          <div className="text-xs font-mono tabular-nums font-medium text-slate-200">{ev.startTime || '—'}</div>
+                          {ev.endTime && <div className="text-[10px] font-mono tabular-nums text-slate-500">{ev.endTime}</div>}
                         </div>
-                        <div className="w-0.5 self-stretch rounded-full bg-slate-700/80 flex-shrink-0" />
+                        <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${energyDot}`} title={t(`energy.${ev.energy || 'neutral'}`)} />
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-white truncate">{ev.title}</div>
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                            <span className="text-[10px] text-slate-400">{getSectionLabel(ev.section, t)}</span>
-                            <span className={`text-[9px] font-medium px-1.5 py-0.5 rounded-full border ${energyBadge}`}>
-                              {t(`energy.${ev.energy || 'neutral'}`)}
-                            </span>
+                          <div className="text-[13px] font-medium text-white truncate">{ev.title}</div>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
+                            <span>{getSectionLabel(ev.section, t)}</span>
+                            <span>·</span>
+                            <span>{t(`energy.${ev.energy || 'neutral'}`)}</span>
                           </div>
                         </div>
                         <button
@@ -307,47 +313,47 @@ export default function TodayView({
                           onClick={() => onStartPomodoro?.({ title: ev.title, section: ev.section || 'Work' })}
                           title={t('focusTimer.startBtnTitle')}
                           aria-label={t('focusTimer.startBtnTitle')}
-                          className="p-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-amber-400 transition flex-shrink-0"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-sky-400 hover:bg-slate-800/60 transition flex-shrink-0"
                         >
-                          <Timer className="w-3.5 h-3.5" />
+                          <Timer className="w-3.5 h-3.5" strokeWidth={1.6} />
                         </button>
                       </div>
                     </React.Fragment>
                   );
                 })}
                 {nowInsertIndex === todayEvents.length && (
-                  <div className="flex items-center gap-2 py-1.5" aria-label={`Current time ${nowLabel}`}>
-                    <span className="text-[10px] font-mono font-bold text-sky-400 w-11 text-right flex-shrink-0">
+                  <div className="flex items-center gap-2.5 px-4 py-1.5 bg-slate-950/40" aria-label={`Current time ${nowLabel}`}>
+                    <span className="text-[10px] font-mono tabular-nums font-medium text-sky-400 w-11 text-right flex-shrink-0">
                       {nowLabel}
                     </span>
-                    <div className="w-2 h-2 rounded-full bg-sky-400 flex-shrink-0" />
-                    <div className="flex-1 h-px bg-sky-400/70" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-sky-400 flex-shrink-0" />
+                    <div className="flex-1 h-px bg-sky-400/50" />
                   </div>
                 )}
               </div>
             )}
           </section>
 
-          {/* Compact Daily Habits Checklist (with Undo Toast) */}
-          <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          {/* Compact Daily Habits Checklist (hairline rows, no nested boxes) */}
+          <section className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Flame className="w-4 h-4 text-amber-400" />
-                <h2 className="text-sm font-bold text-white">{t('habits.title')}</h2>
+                <Flame className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.6} />
+                <h2 className="text-[13px] font-semibold tracking-tight text-white">{t('habits.title')}</h2>
               </div>
-              <span className="text-xs text-slate-400">
-                {habits.filter((h) => (h.completedDates || []).includes(todayStr)).length} / {habits.length} {t('habits.today')}
+              <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                {habits.filter((h) => (h.completedDates || []).includes(todayStr)).length}/{habits.length} {t('habits.today')}
               </span>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden divide-y divide-slate-800/80">
               {habits.map((habit) => {
                 const done = (habit.completedDates || []).includes(todayStr);
                 const streak = calculateHabitStreak(habit.completedDates || []);
                 return (
                   <div
                     key={habit.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/50 border border-slate-800"
+                    className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-slate-800/30 transition group"
                   >
                     <button
                       type="button"
@@ -355,47 +361,58 @@ export default function TodayView({
                       className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
                     >
                       {done ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-sky-400 flex-shrink-0" strokeWidth={1.75} />
                       ) : (
-                        <Circle className="w-4 h-4 text-slate-500 hover:text-emerald-400 flex-shrink-0 transition" />
+                        <Circle className="w-4 h-4 text-slate-600 hover:text-sky-400 flex-shrink-0 transition" strokeWidth={1.5} />
                       )}
-                      <span className={`text-xs font-medium truncate ${done ? 'line-through text-slate-500' : 'text-white'}`}>
+                      <span className={`text-[13px] truncate ${done ? 'line-through text-slate-500' : 'text-slate-100'}`}>
                         {habit.title}
                       </span>
                     </button>
-                    <span className="text-[11px] font-semibold text-amber-300 flex items-center gap-1 flex-shrink-0">
-                      <Flame className="w-3 h-3" />
-                      {streak}d
-                    </span>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className="text-[11px] font-mono tabular-nums text-slate-500 flex items-center gap-1">
+                        <Flame className="w-3 h-3 text-amber-400/80" strokeWidth={1.5} />
+                        {streak}d
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteHabit(habit)}
+                        aria-label={`${t('common.remove')}: ${habit.title}`}
+                        title={t('common.remove')}
+                        className="p-1 rounded-md text-slate-600 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-rose-400 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                    </div>
                   </div>
                 );
               })}
-            </div>
 
-            <form onSubmit={handleAddHabit} className="flex gap-2 pt-1">
-              <input
-                type="text"
-                value={quickHabitTitle}
-                onChange={(e) => setQuickHabitTitle(e.target.value)}
-                placeholder={t('habits.placeholder')}
-                className="flex-1 px-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
-              />
-              <button
-                type="submit"
-                className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition"
-              >
-                {t('common.add')}
-              </button>
-            </form>
+              <form onSubmit={handleAddHabit} className="flex gap-2 p-2.5 bg-slate-950/30">
+                <input
+                  type="text"
+                  value={quickHabitTitle}
+                  onChange={(e) => setQuickHabitTitle(e.target.value)}
+                  placeholder={t('habits.placeholder')}
+                  className="flex-1 px-3 py-1.5 text-xs bg-slate-900 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition"
+                >
+                  {t('common.add')}
+                </button>
+              </form>
+            </div>
           </section>
         </div>
 
-        {/* Right Column (4 cols): ONLY the Active Time-Slot Mood Check-in Card */}
+        {/* Right Column (4 cols): Active Time-Slot Mood Check-in */}
         <aside className="lg:col-span-4 min-w-0 space-y-4">
-          <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <section className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
-                <Smile className="w-4 h-4" />
+              <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                <Smile className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.6} />
                 <span>{t(`mood.${activeSlot}`)}</span>
               </div>
               <span className="text-[10px] text-slate-500">{t('mood.slotLabel')}</span>
@@ -403,41 +420,42 @@ export default function TodayView({
 
             {activeMoodEntry ? (
               <div className="space-y-3">
-                <div className="p-3.5 rounded-xl bg-emerald-950/35 border border-emerald-500/30 flex items-center justify-between gap-2">
+                <div className="p-3 rounded-lg bg-sky-950/40 border border-sky-500/25 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-2xl">{activeMoodMeta?.emoji || '🙂'}</span>
+                    <span className="text-xl leading-none">{activeMoodMeta?.emoji || '·'}</span>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-emerald-300">{t('dashboard.moodLogged')}</div>
-                      <div className="text-[11px] text-slate-300">
-                        ★ {activeMoodEntry.score} / 5
+                      <div className="text-xs font-medium text-sky-300">{t('dashboard.moodLogged')}</div>
+                      <div className="text-[11px] font-mono tabular-nums text-slate-400">
+                        {activeMoodEntry.score}/5
                       </div>
                     </div>
                   </div>
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-sky-400 flex-shrink-0" strokeWidth={1.75} />
                 </div>
 
                 {activeMoodEntry.note && (
-                  <p className="text-xs text-slate-400 italic px-1 line-clamp-3">
+                  <p className="text-xs text-slate-400 leading-relaxed px-0.5 line-clamp-3">
                     “{activeMoodEntry.note}”
                   </p>
                 )}
 
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5 pt-1">
                   <button
                     type="button"
                     onClick={() => onOpenMoodCheckIn?.(todayStr, activeSlot)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-800 hover:bg-slate-800/60 text-xs font-medium text-slate-200 transition"
                   >
-                    <Mic className="w-3.5 h-3.5 text-sky-400" />
+                    <Mic className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.6} />
                     <span>{t('ia.addVoiceOrNote')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenQuickCapture?.()}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-800 hover:border-slate-700 text-xs text-slate-400 hover:text-white transition"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-slate-800/40 transition"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{t('ia.quickCaptureTitle')} (⌘J)</span>
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <span>{t('ia.quickCaptureTitle')}</span>
+                    <kbd className="loom-kbd ml-1">⌘J</kbd>
                   </button>
                 </div>
               </div>
@@ -453,7 +471,7 @@ export default function TodayView({
                       type="button"
                       onClick={() => onOpenMoodCheckIn?.(todayStr, activeSlot)}
                       title={`${lvl.score}/5`}
-                      className="py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-sky-500/50 hover:scale-105 active:scale-95 text-lg transition"
+                      className="py-2 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-sky-500/40 text-base transition"
                     >
                       {lvl.emoji}
                     </button>
@@ -462,7 +480,7 @@ export default function TodayView({
                 <button
                   type="button"
                   onClick={() => onOpenMoodCheckIn?.(todayStr, activeSlot)}
-                  className="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition"
+                  className="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition"
                 >
                   {t('dashboard.logMoodBtn')}
                 </button>
@@ -472,28 +490,26 @@ export default function TodayView({
         </aside>
       </div>
 
-      {/* Tier 3: Compact Bottom Row (Top Active Weekly Goal + On This Day Memory) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <section className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-start justify-between gap-3">
+      {/* Tier 3: Calm bottom hairline split (Top Weekly Goal + On This Day) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5 border-t border-slate-800/80">
+        <section className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-xl bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-center text-emerald-400 flex-shrink-0">
-              <Target className="w-4 h-4" />
-            </div>
+            <Target className="w-4 h-4 text-sky-400 mt-0.5 flex-shrink-0" strokeWidth={1.6} />
             <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 {t('ia.topWeeklyGoal')}
               </div>
               {topGoal ? (
                 <>
-                  <div className="text-xs font-bold text-white truncate">{topGoal.title}</div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-1.5 flex-1 rounded-full bg-slate-800 overflow-hidden">
+                  <div className="text-[13px] font-medium text-white truncate">{topGoal.title}</div>
+                  <div className="flex items-center gap-2.5 max-w-xs">
+                    <div className="h-1 flex-1 rounded-full bg-slate-800 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-emerald-500"
+                        className="h-full rounded-full bg-sky-500"
                         style={{ width: `${topGoal.progress || 0}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-semibold text-emerald-400">{topGoal.progress || 0}%</span>
+                    <span className="text-[11px] font-mono tabular-nums text-slate-400">{topGoal.progress || 0}%</span>
                   </div>
                 </>
               ) : (
@@ -505,30 +521,35 @@ export default function TodayView({
             type="button"
             onClick={() => setActiveTab('goals')}
             aria-label={t('dashboard.viewAllGoals')}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition flex-shrink-0"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800/60 transition flex-shrink-0"
           >
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
         </section>
 
-        <section className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-start justify-between gap-3">
+        <section className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-purple-400 flex-shrink-0">
-              <History className="w-4 h-4" />
-            </div>
+            <History className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" strokeWidth={1.6} />
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 {t('capsules.title')}
               </div>
               {onThisDayMemory ? (
                 <>
-                  <div className="text-xs font-bold text-white truncate">
-                    {onThisDayMemory.type === 'mood'
-                      ? `★ ${onThisDayMemory.score}/5 (${onThisDayMemory.date})`
-                      : `${onThisDayMemory.title} (${onThisDayMemory.date})`}
+                  <div className="text-[13px] font-medium text-white truncate">
+                    {onThisDayMemory.type === 'mood' ? (
+                      <span className="font-mono tabular-nums">
+                        {onThisDayMemory.score}/5 · {onThisDayMemory.date}
+                      </span>
+                    ) : (
+                      <>
+                        {onThisDayMemory.title}{' '}
+                        <span className="font-mono tabular-nums text-slate-500 text-xs">{onThisDayMemory.date}</span>
+                      </>
+                    )}
                   </div>
                   {(onThisDayMemory.body || onThisDayMemory.note) && (
-                    <p className="text-[11px] text-slate-400 line-clamp-1">
+                    <p className="text-xs text-slate-400 line-clamp-1">
                       {onThisDayMemory.body || onThisDayMemory.note}
                     </p>
                   )}
@@ -542,9 +563,9 @@ export default function TodayView({
             type="button"
             onClick={() => setActiveTab('journal')}
             aria-label={t('ia.navJournal')}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition flex-shrink-0"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800/60 transition flex-shrink-0"
           >
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
         </section>
       </div>

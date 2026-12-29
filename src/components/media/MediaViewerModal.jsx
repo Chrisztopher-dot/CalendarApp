@@ -53,7 +53,7 @@ export default function MediaViewerModal({ mediaItem, onClose, userEmail }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-4xl w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+        className="max-w-4xl w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col"
       >
         {/* Header */}
         <div className="p-4 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-3">
@@ -102,7 +102,7 @@ export default function MediaViewerModal({ mediaItem, onClose, userEmail }) {
           <img
             src={mediaItem.dataUrl}
             alt={mediaItem.title}
-            className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain shadow-2xl"
+            className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain"
           />
         </div>
       </div>

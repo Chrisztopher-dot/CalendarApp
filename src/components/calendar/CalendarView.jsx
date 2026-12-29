@@ -178,23 +178,23 @@ export default function CalendarView({
     <>
       <div className="space-y-4">
         {/* Calendar Header Bar */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col lg:flex-row lg:flex-wrap items-start lg:items-center justify-between gap-3">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row lg:flex-wrap items-start lg:items-center justify-between gap-3">
           {/* Navigation & Title */}
           <div className="flex items-center gap-3 min-w-0 flex-wrap sm:flex-nowrap">
-            <div className="flex items-center space-x-1 bg-slate-950 border border-slate-800 rounded-xl p-1">
+            <div className="flex items-center space-x-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5">
               <button
                 type="button"
                 onClick={handlePrev}
                 title={t('calendar.prev')}
                 aria-label={t('calendar.prev')}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-slate-800 transition"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
               </button>
               <button
                 type="button"
                 onClick={handleToday}
-                className="px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                className="px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white rounded-md hover:bg-slate-800 transition"
               >
                 {t('calendar.today')}
               </button>
@@ -203,13 +203,13 @@ export default function CalendarView({
                 onClick={handleNext}
                 title={t('calendar.next')}
                 aria-label={t('calendar.next')}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-slate-800 transition"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
               </button>
             </div>
 
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="text-lg font-semibold tracking-tight text-white tabular-nums">
               {capitalizeFirst(format(currentDate, viewMode === 'day' ? 'd MMMM yyyy' : 'MMMM yyyy', { locale: dateLocale }))}
             </h2>
           </div>
@@ -217,12 +217,12 @@ export default function CalendarView({
         {/* View Switchers & Action Button */}
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
           {/* View Mode Buttons */}
-          <div className="inline-flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs font-medium flex-shrink-0">
+          <div className="inline-flex bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-xs font-medium flex-shrink-0">
             <button
               type="button"
               onClick={() => switchView('month')}
-              className={`px-3 py-1.5 rounded-lg transition ${
-                viewMode === 'month' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
+              className={`px-3 py-1.5 rounded-md transition ${
+                viewMode === 'month' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
               {t('calendar.month')}
@@ -230,8 +230,8 @@ export default function CalendarView({
             <button
               type="button"
               onClick={() => switchView('week')}
-              className={`px-3 py-1.5 rounded-lg transition ${
-                viewMode === 'week' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
+              className={`px-3 py-1.5 rounded-md transition ${
+                viewMode === 'week' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
               {t('calendar.week')}
@@ -239,8 +239,8 @@ export default function CalendarView({
             <button
               type="button"
               onClick={() => switchView('day')}
-              className={`px-3 py-1.5 rounded-lg transition ${
-                viewMode === 'day' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
+              className={`px-3 py-1.5 rounded-md transition ${
+                viewMode === 'day' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
               {t('calendar.day')}
@@ -252,9 +252,9 @@ export default function CalendarView({
             type="button"
             onClick={() => setIsSyncModalOpen(true)}
             title={t('calendarSync.title')}
-            className="flex items-center space-x-1.5 px-3 py-2 bg-slate-950 border border-slate-800 hover:border-cyan-500/40 text-slate-300 hover:text-cyan-400 text-xs font-medium rounded-xl transition flex-shrink-0"
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-950 border border-slate-800 hover:bg-slate-800/70 text-slate-300 hover:text-white text-xs font-medium rounded-lg transition flex-shrink-0"
           >
-            <Link2 className="w-3.5 h-3.5" />
+            <Link2 className="w-3.5 h-3.5" strokeWidth={1.6} />
             <span className="hidden sm:inline">{t('calendarSync.syncBtn')}</span>
           </button>
 
@@ -262,9 +262,9 @@ export default function CalendarView({
           <button
             type="button"
             onClick={() => handleAddEvent()}
-            className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-cyan-600/20 transition flex-shrink-0"
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium rounded-lg transition flex-shrink-0"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span className="hidden sm:inline">{t('calendar.newEvent')}</span>
           </button>
         </div>
@@ -324,7 +324,7 @@ export default function CalendarView({
       </div>
 
       {/* Energy Budget Bar (daily in Day view, weekly capacity otherwise) */}
-      <div className="bento-tile rounded-2xl px-4 py-3">
+      <div className="bento-tile rounded-xl px-4 py-3">
         <EnergyBudgetBar
           budget={calendarEnergyBudget}
           title={viewMode === 'day' ? t('energy.title') : t('energy.weekTitle')}

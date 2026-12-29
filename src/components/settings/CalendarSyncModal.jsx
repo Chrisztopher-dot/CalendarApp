@@ -152,7 +152,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="loom-glass w-full max-w-xl rounded-2xl shadow-2xl p-6 space-y-5 animate-fade-in"
+          className="loom-glass w-full max-w-xl rounded-xl p-6 space-y-5 animate-fade-in"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">

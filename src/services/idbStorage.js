@@ -10,6 +10,7 @@ const LEGACY_DB_NAME = 'lifeatlas_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'user_data';
 
+/** @type {Promise<IDBDatabase | null> | null} */
 let dbPromise = null;
 
 export function isIndexedDBAvailable() {

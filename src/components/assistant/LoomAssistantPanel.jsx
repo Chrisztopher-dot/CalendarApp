@@ -299,9 +299,9 @@ export default function LoomAssistantPanel({
     if (action.type === 'log_mood') {
       return (
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-          <span className="font-semibold text-amber-300">★ {p.score} / 5</span>
-          <span>{p.date} · {t(`mood.${p.slot}`)}</span>
-          {p.note && <span className="truncate max-w-full italic text-slate-400">“{p.note}”</span>}
+          <span className="font-mono tabular-nums font-medium text-sky-300">{p.score}/5</span>
+          <span className="font-mono tabular-nums">{p.date} · {t(`mood.${p.slot}`)}</span>
+          {p.note && <span className="truncate max-w-full text-slate-400">“{p.note}”</span>}
         </div>
       );
     }
@@ -337,7 +337,7 @@ export default function LoomAssistantPanel({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="loom-glass w-full max-w-md h-full border-l border-slate-800 shadow-2xl flex flex-col animate-fade-in"
+        className="loom-glass w-full max-w-md h-full border-l border-slate-800 flex flex-col animate-fade-in"
       >
         {/* Header */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
@@ -463,7 +463,7 @@ export default function LoomAssistantPanel({
                 className={msg.role === 'user' ? 'flex justify-end' : 'space-y-2.5'}
               >
                 <div
-                  className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                  className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
                     msg.role === 'user'
                       ? 'bg-sky-600 text-white max-w-[85%]'
                       : 'bg-slate-950/70 border border-slate-800 text-slate-200'

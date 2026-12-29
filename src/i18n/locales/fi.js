@@ -1,7 +1,7 @@
 export const fi = {
   app: {
     title: 'Loom',
-    tagline: 'Paikallinen arjen käyttöjärjestelmä',
+    tagline: 'Aika, tavat ja reflektio — täysin paikallisesti.',
     subtitle: 'Kalenteri, tavat & reflektio — paikallisesti selaimessasi',
     footerLeft: 'Loom • Kalenteri, tavat & reflektio',
     footerRight: 'Local-first • Salausvalmis • IndexedDB',

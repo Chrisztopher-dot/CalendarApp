@@ -1,13 +1,13 @@
 {
   "name": "Loom",
   "short_name": "Loom",
-  "description": "Local-first personal OS — Calendar, habits & reflection.",
+  "description": "Time, habits & reflection — woven locally.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#090b10",
-  "theme_color": "#0ea5e9",
+  "background_color": "#0e0e10",
+  "theme_color": "#0e0e10",
   "categories": ["productivity", "lifestyle", "health"],
   "icons": [
     {

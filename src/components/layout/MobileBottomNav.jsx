@@ -38,12 +38,12 @@ export default function MobileBottomNav({ activeTab, setActiveTab }) {
               type="button"
               onClick={() => setActiveTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center flex-1 py-1.5 px-1 rounded-xl transition-all active:scale-95 ${
-                isActive ? 'text-sky-400' : 'text-slate-400 hover:text-slate-200'
+              className={`flex flex-col items-center justify-center flex-1 py-1.5 px-1 rounded-lg transition-colors ${
+                isActive ? 'text-sky-400' : 'text-slate-500 hover:text-slate-200'
               }`}
             >
-              <div className={`p-1 rounded-lg transition-colors ${isActive ? 'bg-sky-500/15' : 'bg-transparent'}`}>
-                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 1.9} />
+              <div className={`p-1 rounded-md transition-colors ${isActive ? 'bg-sky-500/12' : 'bg-transparent'}`}>
+                <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 1.85 : 1.5} />
               </div>
               <span className="text-[10px] font-medium leading-tight mt-0.5 truncate max-w-[66px]">
                 {item.label}

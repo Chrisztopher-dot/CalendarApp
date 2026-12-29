@@ -1,22 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0b1120"/>
-      <stop offset="100%" stop-color="#13233c"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="45%" r="50%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#glow)"/>
-  <!-- Under/over woven Loom emblem -->
-  <path d="M16 24H48" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M16 40H48" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M23 16V48" stroke="#e2e8f0" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M41 16V48" stroke="#818cf8" stroke-width="5.5" stroke-linecap="round"/>
-  <!-- Over-weave crossing patches -->
-  <path d="M36 24H46" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M18 40H28" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#141417" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+  <!-- Woven Loom emblem: neutral charcoal warp/weft + single sage thread -->
+  <path d="M17 24H47" stroke="#7ba895" stroke-width="4.75" stroke-linecap="round"/>
+  <path d="M17 40H47" stroke="#71717a" stroke-width="4.75" stroke-linecap="round"/>
+  <path d="M23 17V47" stroke="#e4e4e7" stroke-width="4.75" stroke-linecap="round"/>
+  <path d="M41 17V47" stroke="#a1a1aa" stroke-width="4.75" stroke-linecap="round"/>
+  <path d="M35 24H46" stroke="#7ba895" stroke-width="4.75" stroke-linecap="round"/>
+  <path d="M18 40H29" stroke="#71717a" stroke-width="4.75" stroke-linecap="round"/>
 </svg>

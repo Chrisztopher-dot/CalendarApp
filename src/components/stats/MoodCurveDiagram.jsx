@@ -135,7 +135,7 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
   const lowestScore = recordedScores.length > 0 ? Math.min(...recordedScores) : '-';
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6">
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -178,9 +178,9 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
       <div className="grid grid-cols-3 gap-3">
         <div className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
           <div className="text-[10px] text-slate-500 uppercase font-semibold">{t('stats.periodAvg')}</div>
-          <div className="text-lg sm:text-xl font-bold text-cyan-400 mt-0.5 flex items-baseline space-x-1 whitespace-nowrap">
-            <span>★ {averageScore}</span>
-            <span className="text-xs text-slate-500 font-normal">/ 5</span>
+          <div className="text-lg sm:text-xl font-mono tabular-nums font-semibold text-sky-400 mt-0.5 flex items-baseline space-x-1 whitespace-nowrap">
+            <span>{averageScore}</span>
+            <span className="text-xs text-slate-500 font-normal">/5</span>
           </div>
         </div>
 
@@ -208,18 +208,17 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
           className="w-full h-auto min-w-[600px]"
         >
           <defs>
-            {/* Gradient under the curve */}
+            {/* Restrained sage fill under the curve */}
             <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.4" />
-              <stop offset="60%" stopColor="#0284c7" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#0f172a" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#7ba895" stopOpacity="0.24" />
+              <stop offset="65%" stopColor="#7ba895" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#141417" stopOpacity="0.0" />
             </linearGradient>
 
-            {/* Stroke gradient */}
+            {/* Single muted sage stroke */}
             <linearGradient id={strokeGradId} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="50%" stopColor="#06b6d4" />
-              <stop offset="100%" stopColor="#10b981" />
+              <stop offset="0%" stopColor="#7ba895" />
+              <stop offset="100%" stopColor="#588270" />
             </linearGradient>
           </defs>
 
@@ -234,19 +233,19 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
                   y1={y}
                   x2={svgWidth - paddingX}
                   y2={y}
-                  stroke={isNeutral ? '#334155' : '#1e293b'}
-                  strokeDasharray={isNeutral ? '4 4' : undefined}
+                  stroke={isNeutral ? '#3f3f46' : '#27272a'}
+                  strokeDasharray={isNeutral ? '3 4' : undefined}
                   strokeWidth="1"
                 />
                 <text
                   x={paddingX - 10}
                   y={y + 3}
                   textAnchor="end"
-                  fill={isNeutral ? '#94a3b8' : '#475569'}
+                  fill={isNeutral ? '#a1a1aa' : '#71717a'}
                   fontSize="10"
-                  fontFamily="sans-serif"
+                  fontFamily="JetBrains Mono, monospace"
                 >
-                  {level === 5 ? '🤩 5' : level === 4 ? '🙂 4' : level === 3 ? '😐 3' : level === 2 ? '🙁 2' : '😫 1'}
+                  {level}
                 </text>
               </g>
             );
@@ -298,21 +297,21 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
                     y1={paddingTop}
                     x2={pt.x}
                     y2={paddingTop + graphHeight}
-                    stroke="#06b6d4"
+                    stroke="#7ba895"
                     strokeWidth="1"
                     strokeDasharray="2 2"
-                    opacity="0.6"
+                    opacity="0.55"
                   />
                 )}
 
-                {/* Vertical tick marks along baseline for calendar events (sky) & completed habits (emerald) */}
+                {/* Vertical tick marks along baseline for calendar events (slate) & completed habits (sage) */}
                 {pt.eventCount > 0 && (
                   <line
                     x1={pt.x - (pt.habitCount > 0 ? 2.5 : 0)}
                     y1={paddingTop + graphHeight - Math.min(12, 4 + pt.eventCount * 2.5)}
                     x2={pt.x - (pt.habitCount > 0 ? 2.5 : 0)}
                     y2={paddingTop + graphHeight}
-                    stroke="#38bdf8"
+                    stroke="#8b9bb0"
                     strokeWidth="2"
                     strokeLinecap="round"
                     opacity="0.7"
@@ -324,10 +323,10 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
                     y1={paddingTop + graphHeight - Math.min(12, 4 + pt.habitCount * 2.5)}
                     x2={pt.x + (pt.eventCount > 0 ? 2.5 : 0)}
                     y2={paddingTop + graphHeight}
-                    stroke="#10b981"
+                    stroke="#7ba895"
                     strokeWidth="2"
                     strokeLinecap="round"
-                    opacity="0.75"
+                    opacity="0.8"
                   />
                 )}
 
@@ -335,10 +334,10 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
                 <circle
                   cx={pt.x}
                   cy={pt.y}
-                  r={isHovered ? 7 : hasData ? 5 : 3}
-                  fill={hasData ? (pt.score >= 4 ? '#10b981' : pt.score >= 2.5 ? '#06b6d4' : '#f43f5e') : '#1e293b'}
-                  stroke={hasData ? '#0f172a' : '#475569'}
-                  strokeWidth={hasData ? '2' : '1.5'}
+                  r={isHovered ? 6 : hasData ? 4.5 : 2.5}
+                  fill={hasData ? (pt.score >= 4 ? '#7ba895' : pt.score >= 2.5 ? '#c4a468' : '#b0625b') : '#27272a'}
+                  stroke={hasData ? '#141417' : '#52525b'}
+                  strokeWidth={hasData ? '2' : '1.25'}
                 />
 
                 {/* X-axis date labels */}
@@ -346,9 +345,10 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
                   x={pt.x}
                   y={paddingTop + graphHeight + 22}
                   textAnchor="middle"
-                  fill={isHovered ? '#38bdf8' : pt.dayInfo.isRedDay ? '#f87171' : '#64748b'}
-                  fontSize={daysCount > 14 ? '8.5' : '10'}
-                  fontWeight={isHovered || pt.dayInfo.isRedDay ? 'bold' : 'normal'}
+                  fill={isHovered ? '#9fc2b2' : pt.dayInfo.isRedDay ? '#c77d76' : '#71717a'}
+                  fontSize={daysCount > 14 ? '8.5' : '9.5'}
+                  fontFamily="JetBrains Mono, monospace"
+                  fontWeight={isHovered || pt.dayInfo.isRedDay ? '600' : '400'}
                 >
                   {format(pt.date, 'd/M')}
                 </text>
@@ -366,12 +366,12 @@ export default function MoodCurveDiagram({ moods = [], events = [], habits = [],
         {/* Hover Tooltip Overlay */}
         {hoveredPoint && (
           <div 
-            className="absolute top-4 right-4 bg-slate-900 border border-slate-700 shadow-2xl rounded-xl p-3 text-xs pointer-events-none z-20"
+            className="loom-glass absolute top-4 right-4 rounded-lg p-3 text-xs pointer-events-none z-20"
           >
-            <div className="font-bold text-white flex items-center justify-between space-x-3">
+            <div className="font-medium text-white flex items-center justify-between space-x-3">
               <span>{capitalizeFirst(format(hoveredPoint.date, 'EEEE d MMMM', { locale: dateLocale }))}</span>
               {hoveredPoint.score !== null && (
-                <span className="text-cyan-400">★ {hoveredPoint.score} / 5</span>
+                <span className="font-mono tabular-nums text-sky-400">{hoveredPoint.score}/5</span>
               )}
             </div>
 

@@ -29,23 +29,23 @@ const SECTIONS_BASE = [
     id: 'Work', 
     key: 'work',
     icon: Briefcase, 
-    gradient: 'from-blue-600 to-indigo-600',
-    border: 'border-blue-500/40',
-    text: 'text-blue-400'
+    dot: 'bg-[#7c8da6]',
+    border: 'border-slate-600',
+    text: 'text-slate-300'
   },
   { 
     id: 'Health', 
     key: 'health',
     icon: HeartPulse, 
-    gradient: 'from-emerald-600 to-teal-600',
-    border: 'border-emerald-500/40',
-    text: 'text-emerald-400'
+    dot: 'bg-[#7ba895]',
+    border: 'border-sky-500/40',
+    text: 'text-sky-400'
   },
   { 
     id: 'Activities', 
     key: 'activities',
     icon: Users, 
-    gradient: 'from-amber-600 to-orange-600',
+    dot: 'bg-[#c4a468]',
     border: 'border-amber-500/40',
     text: 'text-amber-400'
   },
@@ -53,17 +53,17 @@ const SECTIONS_BASE = [
     id: 'Hobbies', 
     key: 'hobbies',
     icon: Palette, 
-    gradient: 'from-purple-600 to-violet-600',
-    border: 'border-purple-500/40',
-    text: 'text-purple-400'
+    dot: 'bg-[#9b8ea8]',
+    border: 'border-slate-600',
+    text: 'text-slate-300'
   },
   { 
     id: 'Production', 
     key: 'production',
     icon: Hammer, 
-    gradient: 'from-pink-600 to-rose-600',
-    border: 'border-pink-500/40',
-    text: 'text-pink-400'
+    dot: 'bg-[#b08488]',
+    border: 'border-slate-600',
+    text: 'text-slate-300'
   },
 ];
 
@@ -134,35 +134,37 @@ export default function LifeSectionsView({
               key={sec.id}
               type="button"
               onClick={() => setSelectedSectionId(sec.id)}
-              className={`p-4 rounded-2xl border text-left transition-all ${
+              className={`p-4 rounded-xl border text-left transition ${
                 isSelected
-                  ? `bg-slate-900 ${sec.border} ring-2 ring-cyan-400/50 shadow-xl`
+                  ? `bg-slate-900 ${sec.border} ring-1 ring-sky-500/40`
                   : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <div className={`w-9 h-9 rounded-xl bg-gradient-to-tr ${sec.gradient} flex items-center justify-center shadow`}>
-                  <SecIcon className="w-4 h-4 text-white" />
+                <div className="w-8 h-8 rounded-lg bg-slate-800/70 border border-slate-700/60 flex items-center justify-center relative">
+                  <SecIcon className="w-4 h-4 text-slate-300" strokeWidth={1.6} />
+                  <span className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ${sec.dot}`} />
                 </div>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-950 text-slate-400">
+                <span className="text-[11px] font-mono tabular-nums font-medium px-2 py-0.5 rounded-md bg-slate-950 text-slate-400">
                   {count}
                 </span>
               </div>
-              <div className="font-bold text-xs text-white leading-tight">{sec.title}</div>
-              <div className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">{sec.desc}</div>
+              <div className="font-semibold text-xs text-white leading-tight">{sec.title}</div>
+              <div className="text-[10.5px] text-slate-500 line-clamp-1 mt-0.5">{sec.desc}</div>
             </button>
           );
         })}
       </div>
 
       {/* Selected Section Detail Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-        <div className="flex items-center space-x-3 mb-2">
-          <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${activeSection.gradient} flex items-center justify-center shadow-lg`}>
-            <Icon className="w-5 h-5 text-white" />
+      <div className="pb-4 border-b border-slate-800">
+        <div className="flex items-center space-x-3">
+          <div className="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center relative">
+            <Icon className="w-4 h-4 text-slate-200" strokeWidth={1.6} />
+            <span className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ${activeSection.dot}`} />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-white">{activeSection.title}</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-white">{activeSection.title}</h2>
             <p className="text-xs text-slate-400">{activeSection.desc}</p>
           </div>
         </div>
@@ -171,7 +173,7 @@ export default function LifeSectionsView({
       {/* 4 Quadrants for this section: Goals, Events, Notes, Media */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* 1. Goals in Section */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-white flex items-center space-x-2">
               <Target className="w-4 h-4 text-emerald-400" />
@@ -234,7 +236,7 @@ export default function LifeSectionsView({
         </div>
 
         {/* 2. Calendar Events in Section */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-white flex items-center space-x-2">
               <Calendar className="w-4 h-4 text-cyan-400" />
@@ -287,7 +289,7 @@ export default function LifeSectionsView({
         </div>
 
         {/* 3. Notes & Journals in Section */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-white flex items-center space-x-2">
               <BookOpen className="w-4 h-4 text-purple-400" />
@@ -329,7 +331,7 @@ export default function LifeSectionsView({
         </div>
 
         {/* 4. Media & Photos in Section */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-white flex items-center space-x-2">
               <ImageIcon className="w-4 h-4 text-pink-400" />

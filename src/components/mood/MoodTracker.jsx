@@ -66,22 +66,22 @@ export default function MoodTracker({ moods = [], userEmail }) {
     <>
       <div className="space-y-6">
         {/* Top Banner with Today's 3 Slots */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <div className="flex items-center space-x-2 text-amber-400 text-xs font-semibold uppercase tracking-wider mb-1">
-                <Smile className="w-4 h-4" />
+              <div className="flex items-center space-x-2 text-slate-400 text-[11px] font-medium uppercase tracking-wider mb-1">
+                <Smile className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.6} />
                 <span>{t('mood.headerBadge')}</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-white">
+              <h2 className="text-xl font-semibold tracking-tight text-white">
                 {t('mood.headerQuestion')}, {format(new Date(), 'd MMMM', { locale: dateLocale })}?
               </h2>
             </div>
 
             <div className="flex items-center space-x-4">
-              <div className="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-center">
-                <div className="text-[10px] text-slate-500 uppercase font-semibold">{t('mood.avg7Days')}</div>
-                <div className="text-lg font-bold text-cyan-400">★ {avg7DayScore} / 5</div>
+              <div className="bg-slate-950/60 border border-slate-800 rounded-lg px-4 py-2 text-center">
+                <div className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">{t('mood.avg7Days')}</div>
+                <div className="text-lg font-mono tabular-nums font-semibold text-sky-400">{avg7DayScore}/5</div>
               </div>
             </div>
           </div>
@@ -178,7 +178,7 @@ export default function MoodTracker({ moods = [], userEmail }) {
         </div>
 
         {/* Mood History Timeline */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-bold text-white flex items-center space-x-2">
               <TrendingUp className="w-4 h-4 text-cyan-400" />

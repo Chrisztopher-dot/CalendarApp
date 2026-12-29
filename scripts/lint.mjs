@@ -11,6 +11,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { translations } from '../src/i18n/translations.js';
+import { de } from '../src/i18n/locales/de.js';
+import { es } from '../src/i18n/locales/es.js';
+import { fr } from '../src/i18n/locales/fr.js';
+import { nb } from '../src/i18n/locales/nb.js';
+import { da } from '../src/i18n/locales/da.js';
+import { fi } from '../src/i18n/locales/fi.js';
+
+const ALL_LOCALES = { ...translations, de, es, fr, nb, da, fi };
 
 const ROOT = process.cwd();
 const errors = [];
@@ -68,11 +76,11 @@ function collectKeys(obj, prefix = '') {
   return keys;
 }
 
-const localeCodes = Object.keys(translations);
-const svKeys = collectKeys(translations.sv);
+const localeCodes = Object.keys(ALL_LOCALES);
+const svKeys = collectKeys(ALL_LOCALES.sv);
 for (const code of localeCodes) {
   if (code === 'sv') continue;
-  const keys = collectKeys(translations[code]);
+  const keys = collectKeys(ALL_LOCALES[code]);
   for (const k of svKeys) {
     if (!keys.has(k)) errors.push(`i18n: key "${k}" exists in sv but is missing in ${code}`);
   }

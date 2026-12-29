@@ -355,6 +355,11 @@ function trHelper(t) {
 /**
  * Safely parse structured JSON `{ text, proposedActions }` emitted by BYOK models,
  * falling back cleanly to plain Markdown text when the model responds without JSON.
+ * @param {any} rawText
+ * @param {any} context
+ * @param {string} [lang]
+ * @param {((key: string, params?: any) => any) | null} [t]
+ * @param {Set<string> | null} [knownEventIds]
  */
 export function parseAssistantResponse(rawText, context, lang = 'en', t = null, knownEventIds = null) {
   const tr = trHelper(t);
@@ -366,6 +371,7 @@ export function parseAssistantResponse(rawText, context, lang = 'en', t = null, 
     return { text: fallbackText, proposedActions: [] };
   }
 
+  /** @type {any} */
   let candidate = null;
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenced) {
@@ -425,6 +431,12 @@ export function createLocalMockAdapter() {
   return {
     id: 'local',
     isMock: true,
+    /**
+     * @param {string} prompt
+     * @param {any} context
+     * @param {string} [lang]
+     * @param {((key: string, params?: any) => any) | null} [t]
+     */
     async respond(prompt, context, lang = 'en', t = null) {
       const q = String(prompt || '').toLowerCase();
       const isSv = lang === 'sv';

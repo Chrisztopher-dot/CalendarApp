@@ -26,7 +26,7 @@ export default function GoalsHubView({
 
   return (
     <div className="space-y-5">
-      <div className="inline-flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+      <div className="inline-flex flex-wrap gap-0.5 bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = subTab === tab.id;
@@ -35,13 +35,13 @@ export default function GoalsHubView({
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition ${
                 active
-                  ? 'bg-sky-600 text-white shadow-sm'
+                  ? 'bg-slate-800 text-white'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>{tab.label}</span>
             </button>
           );

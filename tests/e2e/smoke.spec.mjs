@@ -1,20 +1,15 @@
-/**
- * Ready-to-run Playwright E2E smoke test spec.
- * Run after installing Playwright (`npm i -D @playwright/test && npx playwright install`):
- *   npx playwright test tests/e2e/smoke.spec.mjs
- */
 import { test, expect } from '@playwright/test';
 
-test('demo login, navigation, quick mood check-in, and Markdown note preview', async ({ page }) => {
-  await page.goto('http://localhost:3000');
+test('demo login, Journal navigation, and Markdown note preview', async ({ page }) => {
+  await page.goto('/');
 
   // Enter Demo Mode
   await page.getByRole('button', { name: /demo/i }).click();
   await expect(page.getByText(/Loom/i).first()).toBeVisible();
 
-  // Navigate to Notes and open Markdown preview
-  await page.getByRole('button', { name: /Anteckningar|Notes/i }).first().click();
-  await page.getByRole('button', { name: /Ny anteckning|New Note/i }).first().click();
+  // Navigate to Journal (Reflektion) and open Markdown preview
+  await page.getByRole('button', { name: /Reflektion|Journal/i }).first().click();
+  await page.getByRole('button', { name: /Skriv anteckning|Write Note/i }).first().click();
   await page.locator('textarea').fill('- [x] Ship improvements\n\n> Looking **great**');
   await page.getByRole('button', { name: /Förhandsgranska|Preview/i }).click();
   await expect(page.getByText('Ship improvements')).toBeVisible();

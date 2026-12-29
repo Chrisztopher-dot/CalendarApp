@@ -33,6 +33,22 @@ export default defineConfig({
   build: {
     // Keep self-hosted font files external so strict CSP `font-src 'self'` never blocks inlined data: URIs
     assetsInlineLimit: 0,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/,
+            },
+            {
+              name: 'vendor-dates',
+              test: /[\\/]node_modules[\\/]date-fns[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
   server: {
     port: 3000,

@@ -54,12 +54,14 @@ export function isPomodoroEvent(event) {
  */
 export function findBestPomodoroWindow(events = [], minSessions = 2) {
   const sessions = events
-    .filter((ev) => isPomodoroEvent(ev) && parseMinutes(ev.startTime) !== null)
-    .map((ev) => parseMinutes(ev.startTime));
+    .filter((ev) => isPomodoroEvent(ev))
+    .map((ev) => parseMinutes(ev.startTime))
+    .filter((m) => m !== null);
 
   if (sessions.length < minSessions) return null;
 
   const WINDOW_MIN = 150; // 2.5 hours
+  /** @type {number | null} */
   let bestStart = null;
   let bestCount = 0;
 
@@ -75,7 +77,8 @@ export function findBestPomodoroWindow(events = [], minSessions = 2) {
   if (bestStart === null || bestCount < minSessions) return null;
 
   // Snap window start to the earliest session inside the winning cluster (floored to 30m)
-  const matched = sessions.filter((m) => m >= bestStart && m < bestStart + WINDOW_MIN);
+  const endWin = bestStart + WINDOW_MIN;
+  const matched = sessions.filter((m) => m >= bestStart && m < endWin);
   const snappedStart = Math.floor(Math.min(...matched) / 30) * 30;
   const sharePct = Math.round((bestCount / sessions.length) * 100);
   return {

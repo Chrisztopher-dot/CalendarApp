@@ -249,10 +249,10 @@ export default function CommandPalette({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="loom-glass w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-fade-in"
+        className="loom-glass w-full max-w-lg rounded-xl overflow-hidden animate-fade-in"
       >
         <div className="flex items-center px-4 py-3 border-b border-slate-800 gap-3">
-          <Search className="w-4 h-4 text-slate-400 flex-shrink-0" />
+          <Search className="w-4 h-4 text-slate-500 flex-shrink-0" strokeWidth={1.6} />
           <input
             ref={inputRef}
             type="text"
@@ -267,11 +267,11 @@ export default function CommandPalette({
             aria-label="Close command palette"
             className="p-1 text-slate-500 hover:text-white rounded-md"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
+        <div className="max-h-[55vh] overflow-y-auto p-2 space-y-0.5">
           {items.length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-500">
               {t('command.empty')}
@@ -289,19 +289,23 @@ export default function CommandPalette({
                     item.run();
                     onClose();
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition ${
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition ${
                     isSelected
-                      ? 'bg-cyan-500/15 text-cyan-300'
-                      : 'text-slate-300 hover:bg-slate-800/70'
+                      ? 'bg-sky-500/12 text-sky-300'
+                      : 'text-slate-300 hover:bg-slate-800/50'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon className="w-4 h-4 flex-shrink-0 opacity-80" />
+                    <Icon className="w-4 h-4 flex-shrink-0 opacity-75" strokeWidth={1.6} />
                     <span className="truncate font-medium">{item.label}</span>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0 ml-2">
-                    <span className="text-[10px] text-slate-500">{item.meta || item.group}</span>
-                    {isSelected && <ArrowRight className="w-3.5 h-3.5" />}
+                    {item.meta ? (
+                      <kbd className="loom-kbd">{item.meta}</kbd>
+                    ) : (
+                      <span className="text-[11px] text-slate-500">{item.group}</span>
+                    )}
+                    {isSelected && <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.6} />}
                   </div>
                 </button>
               );
@@ -309,9 +313,9 @@ export default function CommandPalette({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-500">
-          <span>↑↓ {t('command.navHint')} · Enter {t('command.selectHint')}</span>
-          <span>Esc {t('command.closeHint')}</span>
+        <div className="px-4 py-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+          <span className="font-mono">↑↓ {t('command.navHint')} · Enter {t('command.selectHint')}</span>
+          <span className="font-mono">Esc {t('command.closeHint')}</span>
         </div>
       </div>
     </div>

@@ -2,19 +2,19 @@
 
 # Loom
 
-### Local-first personal OS — Calendar, habits & reflection
+### Time, habits & reflection — woven locally.
 
-A quiet-luxury, privacy-first personal operating system built with **React 19**, **Vite 8**, **Tailwind CSS 4**, **TypeScript**, and **IndexedDB** — weaving a focused 5-module workspace, energy-based scheduling, on-device correlation analytics, daily rituals, global Quick Capture, and a zero-cost **Loom Assistant** (with optional BYOK AI) into one fast, offline-ready web app.
+A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **Tailwind CSS 4**, **TypeScript**, and **IndexedDB** — weaving a focused 5-module layout, energy-based scheduling, on-device correlation analytics, daily rituals, global Quick Capture, and a zero-cost **Loom Assistant** (with optional BYOK AI) into one fast, offline-ready web app.
 
 <p>
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-38bdf8?style=flat-square&logo=react&logoColor=0b1120" />
-  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" />
-  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-0ea5e9?style=flat-square&logo=tailwindcss&logoColor=white" />
-  <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-loom--v1-6366f1?style=flat-square&logo=pwa&logoColor=white" />
-  <img alt="Local-First" src="https://img.shields.io/badge/Storage-IndexedDB-10b981?style=flat-square" />
-  <img alt="8 Languages" src="https://img.shields.io/badge/i18n-SV_%7C_EN_%7C_DE_%7C_ES_%7C_FR_%7C_NO_%7C_DA_%7C_FI-f59e0b?style=flat-square" />
-  <img alt="Tests Passing" src="https://img.shields.io/badge/Tests-37%2F37_passing-10b981?style=flat-square" />
-  <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker_%2F_EC2-2496ED?style=flat-square&logo=docker&logoColor=white" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-466a5b?style=flat-square&logo=react&logoColor=white" />
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-27272a?style=flat-square&logo=vite&logoColor=white" />
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-466a5b?style=flat-square&logo=tailwindcss&logoColor=white" />
+  <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-loom--v2-3f3f46?style=flat-square&logo=pwa&logoColor=white" />
+  <img alt="Local-First" src="https://img.shields.io/badge/Storage-IndexedDB-466a5b?style=flat-square" />
+  <img alt="8 Languages" src="https://img.shields.io/badge/i18n-SV_%7C_EN_%7C_DE_%7C_ES_%7C_FR_%7C_NO_%7C_DA_%7C_FI-8c6e38?style=flat-square" />
+  <img alt="Tests Passing" src="https://img.shields.io/badge/Tests-37%2F37_passing-466a5b?style=flat-square" />
+  <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker_%2F_EC2-27272a?style=flat-square&logo=docker&logoColor=white" />
 </p>
 
 <p>
@@ -36,7 +36,7 @@ A quiet-luxury, privacy-first personal operating system built with **React 19**,
 
 | Area | What Makes Loom Stand Out |
 | :--- | :--- |
-| **Quiet Luxury Design System** | Obsidian dark & warm parchment light modes using semantic Tailwind CSS 4 tokens, hairline `1px` borders, restrained glassmorphism (strictly on modals, Command Palette, floating mobile bar & Assistant), native **View Transitions API**, and **Dynamic Solar Ambient Tint** driven by real Nordic sunrise/sunset times (*Stockholm, Göteborg, Malmö, Umeå*). |
+| **Scandinavian Craft Design System** | Neutral charcoal dark (`#0E0E10`) & warm paper light (`#F7F6F3`) modes with one restrained sage accent (`#466A5B` / `#7BA895`), self-hosted **`Inter`** + **`JetBrains Mono`** (`tabular-nums`, CSP-safe `font-src 'self'`), hairline `1px` borders, flat solid panels, glassmorphism strictly on overlays, native **View Transitions API**, and an ultra-subtle **Solar Ambient Wash**. |
 | **5-Module Personal OS** | Focused Linear / Things 3–inspired desktop left sidebar and 5-tab mobile bottom bar: **Today** (`Idag`), **Calendar** (`Kalender`), **Journal** (`Reflektion`), **Insights** (`Mönster`), and **Goals** (`Riktning`) — with legacy hash redirects (`#dashboard`, `#notes`, `#media`, `#stats`, `#mood`, `#sections`) preserved. |
 | **Focused 3-Tier Today View** | Calm execution view featuring a top status bar (dynamic greeting, solar sunset/sunrise, compact **Energy Budget**, contextual *Morning Brief* / *Evening Shutdown*), a 2-column action area (vertical timeline with live **Now** line, Pomodoro buttons, habits with Undo & active time-slot Mood Check-in), and a compact bottom row (top active weekly goal + *On This Day* memory). |
 | **Global Quick Capture & Zen Mode** | Instant **`Cmd/Ctrl + J`** modal (or floating **`+`** button) with a deterministic zero-cost local parser (`src/services/quickCaptureParser.js`) detecting `today`/`idag`, `tomorrow`/`imorgon`, weekdays, times (`18:00`, `14:00-15:30`), `#LifeArea` tags, and quick moods (`humör 5/5`). Running a Pomodoro timer unlocks **Zen / Focus Lock Mode** with full-screen dimming and inline note logging. |
@@ -44,8 +44,8 @@ A quiet-luxury, privacy-first personal operating system built with **React 19**,
 | **Energy-Based Scheduling** | Aggregates event `energy` tags (`draining` / `neutral` / `energizing`) weighted by duration into daily and weekly capacity meters across Today, Calendar, and Assistant — flagging overloaded days and suggesting lighter days to reschedule to. |
 | **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.js`) surfacing real patterns from IndexedDB: activity tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
 | **Rituals & Weekly Review** | Distraction-free **Morning Brief** & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown directly into Journal. |
-| **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **713 symmetric keys** per language verified by CI, native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
-| **Offline PWA & Encrypted Backups** | Service worker (`loom-v1`, Web Push-ready), custom woven Loom PNG/SVG icons, **IndexedDB** (`loom_db` with seamless migration from legacy `lifeatlas_db`), gzip `.json.gz`, and **AES-GCM-256** encrypted backups (`schemaVersion: 2`). |
+| **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **713 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
+| **Offline PWA & Encrypted Backups** | Service worker (`loom-v2`, Web Push-ready), monochrome + sage woven Loom PNG/SVG icons, **IndexedDB** (`loom_db` with seamless migration from legacy `lifeatlas_db`), gzip `.json.gz`, and **AES-GCM-256** encrypted backups (`schemaVersion: 2`). |
 
 ---
 
@@ -74,7 +74,7 @@ flowchart LR
     AI["Loom Assistant\n(contextBuilder.ts • Schema Guard • HITL)"]
     Auth["Web Crypto API\n(PBKDF2-SHA256 + AES-GCM-256)"]
     Store["IndexedDB (loom_db)\n+ localStorage Mirror & BroadcastChannel"]
-    SW["Service Worker\n(loom-v1)"]
+    SW["Service Worker\n(loom-v2)"]
   end
 
   subgraph Proxy["SSRF-Hardened Sidecar (server/icsProxy.mjs)"]
@@ -180,9 +180,10 @@ Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (
 | `npm run dev` | Start Vite dev server with `/api/ics-proxy` middleware |
 | `npm run build` | Build production bundle into `dist/` (injects strict CSP meta tag) |
 | `npm run lint` | Run static security + 8-language i18n parity linter (713 keys) + ESLint 10 |
-| `npm run typecheck` | Run TypeScript checking (`tsc --noEmit`) across types, utils & core services |
+| `npm run typecheck` | Run **strict** TypeScript checking (`tsc --noEmit`, `strict: true`) across types, utils & core services |
 | `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**19** tests) |
 | `npm run test:vitest` | Run Vitest tests (`tests/loom.vitest.mjs`) |
+| `npm run test:e2e` | Run Playwright Chromium smoke test (`tests/e2e/smoke.spec.mjs`) against `vite preview` |
 
 ---
 
@@ -191,15 +192,16 @@ Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (
 ```text
 .
 ├── .dockerignore                    # Excludes .git, .env*, keys, node_modules & tests
-├── .github/workflows/ci.yml         # CI: lint, typecheck, node:test + Vitest & build
+├── .github/workflows/ci.yml         # CI: lint, strict typecheck, tests, build & Playwright E2E
 ├── .gitignore                       # Ignores env variants, *.pem/*.key/*.p12 & reports
 ├── .node-version                    # Node.js 26 version pin
+├── playwright.config.js             # Playwright E2E config (vite preview on :4173)
 ├── vitest.config.js                 # Vitest configuration
 ├── public/
-│   ├── favicon.svg                  # Woven Loom emblem
+│   ├── favicon.svg                  # Monochrome + sage woven Loom emblem
 │   ├── icons/                       # Anti-aliased PNG icons (180, 192, 512, maskable)
-│   ├── manifest.webmanifest         # PWA manifest (Loom)
-│   └── sw.js                        # Offline service worker (loom-v1, Web Push hooks)
+│   ├── manifest.webmanifest         # PWA manifest (Loom, #0e0e10)
+│   └── sw.js                        # Offline service worker (loom-v2, Web Push hooks)
 ├── server/
 │   └── icsProxy.mjs                 # SSRF/DNS/Content-Type/rate-limit hardened proxy
 ├── tests/
@@ -243,7 +245,7 @@ Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (
 │   │   ├── mediaUtils.js            # Client-side WebP/JPEG compression
 │   │   └── reminderUtils.js         # Smart daily reminders & Web Notifications
 │   ├── theme/ThemeContext.jsx       # Dark/Light theme + Nordic solar phase & ambient tint
-│   ├── i18n/                        # 8-language localization (SV, EN, DE, ES, FR, NO, DA, FI — 713 keys each)
+│   ├── i18n/                        # 8 languages (sv/en eager, 6 lazy-loaded on demand — 713 keys each)
 │   └── types/loom.d.ts              # Shared TypeScript definitions
 └── deployment/                      # Non-root Dockerfile, Compose, Nginx, security headers, Caddy & EC2
 ```
@@ -252,6 +254,6 @@ Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (
 
 <div align="center">
 
-<sub>**Loom** — Local-first personal OS. Quietly crafted for clarity, privacy, and resilience.</sub>
+<sub>**Loom** — Time, habits & reflection — woven locally.</sub>
 
 </div>

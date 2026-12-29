@@ -49,6 +49,10 @@ export function buildRitualSnapshot(userData = {}, now = new Date()) {
 
 /**
  * Compute 7-day Weekly Review Wizard summary and formatted Markdown export.
+ * @param {any} [userData]
+ * @param {Date} [now]
+ * @param {string} [lang]
+ * @param {((key: string, params?: any) => any) | null} [t]
  */
 export function buildWeeklyReviewSummary(userData = {}, now = new Date(), lang = 'en', t = null) {
   const endStr = format(now, 'yyyy-MM-dd');

@@ -145,7 +145,7 @@ export default function EventModal({ isOpen, onClose, selectedDate, existingEven
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="loom-glass w-full max-w-lg rounded-2xl shadow-2xl p-6 relative animate-fade-in"
+          className="loom-glass w-full max-w-lg rounded-xl p-6 relative animate-fade-in"
         >
           <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
             <h3 className="text-lg font-semibold text-white">

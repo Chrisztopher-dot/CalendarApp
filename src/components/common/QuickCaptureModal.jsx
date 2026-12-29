@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { X, Zap, CalendarPlus, BookOpen, Smile, CornerDownLeft } from 'lucide-react';
+import { X, Zap, CalendarPlus, BookOpen, Smile, CornerDownLeft, Calendar, Clock, Hash, CircleDot } from 'lucide-react';
 import { parseQuickCapture } from '../../services/quickCaptureParser.js';
 import { createItem, deleteItem, upsertMoodEntry } from '../../services/storage.js';
 import { getDefaultMoodSlot, getSectionLabel } from '../../utils/formatters.js';
@@ -107,11 +107,11 @@ export default function QuickCaptureModal({ isOpen, onClose, userData, userEmail
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="loom-glass w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-fade-in"
+        className="loom-glass w-full max-w-lg rounded-xl overflow-hidden animate-fade-in"
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-          <div className="flex items-center gap-2 text-xs font-bold text-sky-400">
-            <Zap className="w-4 h-4" />
+          <div className="flex items-center gap-2 text-xs font-medium text-sky-400">
+            <Zap className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>{t('ia.quickCaptureTitle')}</span>
           </div>
           <button
@@ -120,7 +120,7 @@ export default function QuickCaptureModal({ isOpen, onClose, userData, userEmail
             aria-label={t('backup.close')}
             className="p-1 text-slate-500 hover:text-white rounded-md"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </div>
 
@@ -131,7 +131,7 @@ export default function QuickCaptureModal({ isOpen, onClose, userData, userEmail
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={t('ia.quickCapturePlaceholder')}
-            className="w-full px-3.5 py-2.5 text-sm bg-slate-950 border border-slate-800 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+            className="w-full px-3.5 py-2.5 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
           />
 
           {/* Kind Selector */}
@@ -145,36 +145,40 @@ export default function QuickCaptureModal({ isOpen, onClose, userData, userEmail
                   type="button"
                   aria-pressed={active}
                   onClick={() => setOverrideKind(k.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
                     active
-                      ? 'bg-sky-500/15 border-sky-500/40 text-sky-300'
+                      ? 'bg-sky-500/12 border-sky-500/35 text-sky-300'
                       : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-3 h-3" />
+                  <Icon className="w-3 h-3" strokeWidth={1.6} />
                   <span>{k.label}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Live Parsed Preview Pills */}
+          {/* Live Parsed Preview Pills (outline icons, mono dates/times) */}
           {text.trim() && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400 pt-1">
-              <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
-                📅 {parsed.date}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400 pt-1">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 font-mono tabular-nums text-slate-300">
+                <Calendar className="w-3 h-3 text-slate-500" strokeWidth={1.6} />
+                {parsed.date}
               </span>
               {activeKind === 'event' && (
-                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-sky-300">
-                  ⏰ {parsed.startTime}–{parsed.endTime}
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 font-mono tabular-nums text-sky-300">
+                  <Clock className="w-3 h-3 text-sky-400" strokeWidth={1.6} />
+                  {parsed.startTime}–{parsed.endTime}
                 </span>
               )}
-              <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-emerald-300">
-                #{getSectionLabel(parsed.section, t)}
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
+                <Hash className="w-3 h-3 text-slate-500" strokeWidth={1.6} />
+                {getSectionLabel(parsed.section, t)}
               </span>
               {activeKind === 'mood' && (
-                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-amber-300">
-                  ★ {parsed.moodScore || 4}/5
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 font-mono tabular-nums text-amber-300">
+                  <CircleDot className="w-3 h-3 text-amber-400" strokeWidth={1.6} />
+                  {parsed.moodScore || 4}/5
                 </span>
               )}
             </div>

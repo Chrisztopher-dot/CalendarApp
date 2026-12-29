@@ -191,7 +191,7 @@ export default function MoodCheckInModal({
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="loom-glass w-full max-w-xl rounded-2xl shadow-2xl p-6 relative animate-fade-in"
+          className="loom-glass w-full max-w-xl rounded-xl p-6 relative animate-fade-in"
         >
           <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
             <div className="flex items-center space-x-2">
@@ -376,7 +376,7 @@ export default function MoodCheckInModal({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 rounded-lg shadow-lg shadow-cyan-600/25 transition"
+                  className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-lg transition"
                 >
                   {t('mood.saveMood')}
                 </button>

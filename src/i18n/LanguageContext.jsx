@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { translations } from './translations.js';
+import { translations, loadLocaleTranslations } from './translations.js';
 import { SUPPORTED_LANGUAGES, LANGUAGE_CODES, getLanguageInfo } from './languages.js';
 
 const LanguageContext = createContext();
@@ -20,15 +20,33 @@ export function LanguageProvider({ children }) {
     return 'sv';
   });
 
+  // `sv` and `en` are bundled eagerly; extra locales load on demand when selected
+  const [loadedDicts, setLoadedDicts] = useState(() => ({ ...translations }));
+
+  useEffect(() => {
+    if (loadedDicts[lang]) return undefined;
+    let cancelled = false;
+    loadLocaleTranslations(lang)
+      .then((dict) => {
+        if (!cancelled && dict) {
+          setLoadedDicts((prev) => (prev[lang] ? prev : { ...prev, [lang]: dict }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, loadedDicts]);
+
   const languageInfo = useMemo(() => getLanguageInfo(lang), [lang]);
 
   useEffect(() => {
     document.documentElement.lang = languageInfo.bcp47;
-    const current = translations[lang] || translations.sv;
+    const current = loadedDicts[lang] || loadedDicts.en || loadedDicts.sv;
     if (current?.app?.title && current?.app?.tagline) {
       document.title = `${current.app.title} | ${current.app.tagline}`;
     }
-  }, [lang, languageInfo.bcp47]);
+  }, [lang, languageInfo.bcp47, loadedDicts]);
 
   const setLang = useCallback((newLang) => {
     if (!LANGUAGE_CODES.has(newLang)) return;
@@ -63,17 +81,17 @@ export function LanguageProvider({ children }) {
       return val;
     };
 
-    const primary = lookup(translations[lang]);
+    const primary = lookup(loadedDicts[lang]);
     if (primary !== undefined) return resolve(primary);
 
-    const enFallback = lookup(translations.en);
+    const enFallback = lookup(loadedDicts.en);
     if (enFallback !== undefined) return resolve(enFallback);
 
-    const svFallback = lookup(translations.sv);
+    const svFallback = lookup(loadedDicts.sv);
     if (svFallback !== undefined) return resolve(svFallback);
 
     return path;
-  }, [lang]);
+  }, [lang, loadedDicts]);
 
   const dateLocale = languageInfo.dateLocale;
   const bcp47 = languageInfo.bcp47;

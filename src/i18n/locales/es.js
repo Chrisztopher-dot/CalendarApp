@@ -1,7 +1,7 @@
 export const es = {
   app: {
     title: 'Loom',
-    tagline: 'SO personal local-first',
+    tagline: 'Tiempo, hábitos y reflexión — todo en local.',
     subtitle: 'Calendario, hábitos y reflexión — local en tu navegador',
     footerLeft: 'Loom • Calendario, hábitos y reflexión',
     footerRight: 'Local-first • Listo para cifrado • IndexedDB',

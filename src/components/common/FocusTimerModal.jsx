@@ -133,10 +133,10 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full rounded-2xl p-6 text-center space-y-5 animate-fade-in transition-all ${
+        className={`w-full rounded-xl p-6 text-center space-y-5 animate-fade-in transition-all ${
           zenMode
             ? 'max-w-lg bg-transparent border border-slate-800/50 py-10'
-            : 'loom-glass max-w-sm shadow-2xl'
+            : 'loom-glass max-w-sm'
         }`}
       >
         <div className="flex items-center justify-between">
@@ -188,26 +188,26 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
           </button>
         </div>
 
-        <div className={`font-bold font-mono text-white tracking-wider ${zenMode ? 'text-7xl sm:text-8xl py-4' : 'text-5xl'}`}>
+        <div className={`font-semibold font-mono tabular-nums text-white tracking-tight ${zenMode ? 'text-7xl sm:text-8xl py-4' : 'text-5xl'}`}>
           {mins}:{secs}
         </div>
 
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => setRunning((r) => !r)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg transition"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition"
           >
-            {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            {running ? <Pause className="w-4 h-4" strokeWidth={1.6} /> : <Play className="w-4 h-4" strokeWidth={1.6} />}
             <span>{running ? t('focusTimer.pause') : t('focusTimer.start')}</span>
           </button>
           <button
             type="button"
             onClick={() => switchMode(mode)}
-            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+            className="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
             title={t('focusTimer.reset')}
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4" strokeWidth={1.6} />
           </button>
           {running && !zenMode && (
             <button

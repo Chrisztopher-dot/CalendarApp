@@ -75,7 +75,7 @@ export default function DayDetailDrawer({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="loom-glass w-full max-w-xl border-l border-slate-800 h-full overflow-y-auto shadow-2xl flex flex-col animate-fade-in"
+        className="loom-glass w-full max-w-xl border-l border-slate-800 h-full overflow-y-auto flex flex-col animate-fade-in"
       >
         {/* Drawer Header */}
         <div className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md p-5 border-b border-slate-800 flex items-start justify-between">
@@ -101,8 +101,8 @@ export default function DayDetailDrawer({
                 </span>
               )}
               {avgScore && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800">
-                  {t('stats.avgMoodScore')}: ★ {avgScore} / 5
+                <span className="text-xs font-mono tabular-nums px-2.5 py-0.5 rounded-md bg-sky-950/60 text-sky-300 border border-sky-800/60">
+                  {t('stats.avgMoodScore')}: {avgScore}/5
                 </span>
               )}
             </div>

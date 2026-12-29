@@ -11,7 +11,7 @@ import {
 } from 'date-fns';
 import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { getSwedishExtraMarkers } from '../../data/swedishCalendarExtras.js';
-import { Plus, Repeat } from 'lucide-react';
+import { Plus, Repeat, Flag } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 const SECTION_STYLES = {
@@ -44,14 +44,14 @@ export default function MonthView({
   const weekDays = t('calendar.weekDays');
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+    <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
       {/* Weekday Header */}
-      <div className="grid grid-cols-7 border-b border-slate-800 bg-slate-950/60 text-center py-2.5">
+      <div className="grid grid-cols-7 border-b border-slate-800 bg-slate-950/60 text-center py-2">
         {weekDays.map((dayName, idx) => (
           <div 
             key={dayName} 
-            className={`text-xs font-semibold tracking-wider uppercase ${
-              idx === 5 || idx === 6 ? 'text-red-400/90' : 'text-slate-400'
+            className={`text-[11px] font-medium tracking-wider uppercase ${
+              idx === 5 || idx === 6 ? 'text-red-400/90' : 'text-slate-500'
             }`}
           >
             {dayName}
@@ -101,11 +101,11 @@ export default function MonthView({
                 <div className="flex items-start justify-between gap-0.5">
                   <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-0.5 sm:gap-1.5 min-w-0">
                     <span
-                      className={`text-xs sm:text-sm font-semibold inline-flex items-center justify-center w-6 h-6 rounded-full ${
+                      className={`text-xs sm:text-[13px] font-mono tabular-nums font-medium inline-flex items-center justify-center w-6 h-6 rounded-full ${
                         isCurrentDay
-                          ? 'bg-cyan-500 text-white font-bold shadow-md shadow-cyan-500/30'
+                          ? 'bg-sky-600 text-white font-semibold'
                           : dayInfo.isRedDay
-                          ? 'text-red-400 font-bold'
+                          ? 'text-red-400 font-semibold'
                           : isCurrentMonth
                           ? 'text-slate-200'
                           : 'text-slate-600'
@@ -114,22 +114,23 @@ export default function MonthView({
                       {format(day, 'd', { locale: dateLocale })}
                     </span>
                     {isMonday && (
-                      <span className="text-[9px] font-semibold text-slate-500 bg-slate-800/60 px-1 rounded whitespace-nowrap">
+                      <span className="font-mono tabular-nums text-[9px] font-medium text-slate-500 bg-slate-800/60 px-1 rounded whitespace-nowrap">
                         {`${languageInfo.weekPrefix}${extras.isoWeek}`}
                       </span>
                     )}
 
-                    {/* Mood indicator icon */}
+                    {/* Mood indicator (numeric tabular score + dot) */}
                     {avgScore && (
                       <span 
                         title={`${t('calendar.daysMoodAvg')} ${avgScore}/5`}
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                          avgScore >= 4 ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/60' :
-                          avgScore >= 2.5 ? 'bg-amber-950 text-amber-400 border border-amber-800/60' :
-                          'bg-rose-950 text-rose-400 border border-rose-800/60'
+                        className={`inline-flex items-center gap-1 font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded-md font-medium ${
+                          avgScore >= 4 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/50' :
+                          avgScore >= 2.5 ? 'bg-amber-950 text-amber-300 border border-amber-800/50' :
+                          'bg-rose-950 text-rose-300 border border-rose-800/50'
                         }`}
                       >
-                        ★ {avgScore}
+                        <span className={`w-1.5 h-1.5 rounded-full ${avgScore >= 4 ? 'bg-emerald-400' : avgScore >= 2.5 ? 'bg-amber-400' : 'bg-rose-400'}`} />
+                        {avgScore}
                       </span>
                     )}
                   </div>
@@ -175,8 +176,9 @@ export default function MonthView({
 
                 {/* Flag day / Cultural day (Swedish mode, deduplicated against holiday label) */}
                 {extras.flagDay && extras.flagDay.label !== dayInfo.holiday && isCurrentMonth && (
-                  <div title={extras.flagDay.label} className="text-[9px] text-blue-300 truncate mt-0.5">
-                    🇸🇪 {extras.flagDay.label}
+                  <div title={extras.flagDay.label} className="flex items-center gap-1 text-[9px] text-slate-400 truncate mt-0.5">
+                    <Flag className="w-2.5 h-2.5 text-sky-400 flex-shrink-0" strokeWidth={1.6} />
+                    <span className="truncate">{extras.flagDay.label}</span>
                   </div>
                 )}
                 {extras.culturalDay && isCurrentMonth && (
@@ -210,7 +212,7 @@ export default function MonthView({
                         isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                       } ${style}`}
                     >
-                      <span className="font-medium opacity-75 flex-shrink-0">{event.startTime}</span>
+                      <span className="font-mono tabular-nums text-[10px] opacity-75 flex-shrink-0">{event.startTime}</span>
                       {event.recurrence && event.recurrence !== 'none' && (
                         <span title={t('calendar.recurringBadge')} className="inline-flex flex-shrink-0">
                           <Repeat className="w-2.5 h-2.5 opacity-80" />

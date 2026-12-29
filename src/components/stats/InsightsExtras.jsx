@@ -186,7 +186,7 @@ export default function InsightsExtras({
   return (
     <div className="space-y-6">
       {/* Year Mood Heatmap */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -220,8 +220,8 @@ export default function InsightsExtras({
                   key={dateStr}
                   type="button"
                   onClick={() => onSelectDay?.(dateStr)}
-                  title={avg !== null ? `${dateStr}: ★ ${avg}/5` : dateStr}
-                  className={`w-3 h-3 rounded-sm transition hover:ring-2 hover:ring-white/60 ${moodCellColor(avg)}`}
+                  title={avg !== null ? `${dateStr}: ${avg}/5` : dateStr}
+                  className={`w-3 h-3 rounded-sm transition hover:ring-1 hover:ring-white/50 ${moodCellColor(avg)}`}
                 />
               );
             })}
@@ -231,47 +231,47 @@ export default function InsightsExtras({
 
       {/* Energizers vs Energy Drains + Lag Correlation */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Flame className="w-4 h-4 text-amber-400" />
+            <h3 className="text-sm font-semibold tracking-tight text-white flex items-center gap-2">
+              <Flame className="w-4 h-4 text-amber-400" strokeWidth={1.6} />
               <span>{t('statsExtra.energizersTitle')}</span>
             </h3>
-            <span className="text-[11px] text-slate-500">
-              {t('statsExtra.baseline')} ★ {baseline || '—'}
+            <span className="text-[11px] font-mono tabular-nums text-slate-500">
+              {t('statsExtra.baseline')} {baseline || '—'}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold uppercase text-emerald-400 flex items-center gap-1">
-                <TrendingUp className="w-3.5 h-3.5" />
+              <div className="text-[11px] font-medium uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>{t('statsExtra.boostsMood')}</span>
               </div>
               {energizers.length === 0 ? (
                 <p className="text-xs text-slate-500">—</p>
               ) : (
                 energizers.map((item) => (
-                  <div key={item.id} className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-xs">
+                  <div key={item.id} className="p-2.5 rounded-lg bg-slate-950/50 border border-slate-800 flex items-center justify-between text-xs">
                     <span className="truncate">{item.emoji} {item.label}</span>
-                    <span className="font-bold text-emerald-400 ml-2">+{item.delta}</span>
+                    <span className="font-mono tabular-nums font-medium text-emerald-400 ml-2">+{item.delta}</span>
                   </div>
                 ))
               )}
             </div>
 
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold uppercase text-rose-400 flex items-center gap-1">
-                <TrendingDown className="w-3.5 h-3.5" />
+              <div className="text-[11px] font-medium uppercase tracking-wider text-rose-400 flex items-center gap-1">
+                <TrendingDown className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>{t('statsExtra.drainsMood')}</span>
               </div>
               {drains.length === 0 ? (
                 <p className="text-xs text-slate-500">—</p>
               ) : (
                 drains.map((item) => (
-                  <div key={item.id} className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-xs">
+                  <div key={item.id} className="p-2.5 rounded-lg bg-slate-950/50 border border-slate-800 flex items-center justify-between text-xs">
                     <span className="truncate">{item.emoji} {item.label}</span>
-                    <span className="font-bold text-rose-400 ml-2">{item.delta}</span>
+                    <span className="font-mono tabular-nums font-medium text-rose-400 ml-2">{item.delta}</span>
                   </div>
                 ))
               )}
@@ -280,14 +280,14 @@ export default function InsightsExtras({
 
           {lagInsights.length > 0 && (
             <div className="pt-3 border-t border-slate-800 space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase text-cyan-400">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-sky-400">
                 {t('statsExtra.morningEvening')}
               </div>
               {lagInsights.map((ins) => (
                 <p key={ins.id} className="text-xs text-slate-300">
-                  {ins.emoji} <strong>{ins.label}</strong>{' '}
+                  {ins.emoji} <strong className="font-medium text-white">{ins.label}</strong>{' '}
                   {t('statsExtra.morningEveningArrow')}{' '}
-                  <span className={ins.delta >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                  <span className={`font-mono tabular-nums font-medium ${ins.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {ins.delta >= 0 ? `+${ins.delta}` : ins.delta}
                   </span>
                 </p>
@@ -297,38 +297,38 @@ export default function InsightsExtras({
         </div>
 
         {/* Monthly "Wrapped" Recap Card */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-purple-400" />
+            <h3 className="text-sm font-semibold tracking-tight text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-sky-400" strokeWidth={1.6} />
               <span>{t('statsExtra.monthlyWrapped')}</span>
             </h3>
-            <span className="text-[11px] text-slate-400 capitalize">{wrapped.monthLabel}</span>
+            <span className="text-[11px] text-slate-500 capitalize">{wrapped.monthLabel}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-              <div className="text-[10px] uppercase text-slate-500">{t('statsExtra.bestDay')}</div>
-              <div className="font-bold text-white mt-0.5">{wrapped.bestDay || '—'}</div>
-              {wrapped.bestScore && <div className="text-emerald-400 text-[11px]">★ {wrapped.bestScore} / 5</div>}
+            <div className="p-3 rounded-lg bg-slate-950/50 border border-slate-800">
+              <div className="text-[10px] uppercase tracking-wider text-slate-500">{t('statsExtra.bestDay')}</div>
+              <div className="font-medium font-mono tabular-nums text-white mt-0.5">{wrapped.bestDay || '—'}</div>
+              {wrapped.bestScore && <div className="font-mono tabular-nums text-emerald-400 text-[11px]">{wrapped.bestScore}/5</div>}
             </div>
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-              <div className="text-[10px] uppercase text-slate-500">{t('statsExtra.topActivity')}</div>
-              <div className="font-bold text-white mt-0.5 truncate">{wrapped.topActivity}</div>
+            <div className="p-3 rounded-lg bg-slate-950/50 border border-slate-800">
+              <div className="text-[10px] uppercase tracking-wider text-slate-500">{t('statsExtra.topActivity')}</div>
+              <div className="font-medium text-white mt-0.5 truncate">{wrapped.topActivity}</div>
             </div>
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center gap-2">
-              <Target className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <div className="p-3 rounded-lg bg-slate-950/50 border border-slate-800 flex items-center gap-2">
+              <Target className="w-4 h-4 text-sky-400 flex-shrink-0" strokeWidth={1.6} />
               <div>
-                <div className="font-bold text-white">{wrapped.completedGoals}</div>
+                <div className="font-semibold font-mono tabular-nums text-white">{wrapped.completedGoals}</div>
                 <div className="text-[10px] text-slate-500">
                   {wrapped.completedGoals === 1 ? t('statsExtra.goalDoneOne') : t('statsExtra.goalDoneMany')}
                 </div>
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-blue-400 flex-shrink-0" />
+            <div className="p-3 rounded-lg bg-slate-950/50 border border-slate-800 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-slate-400 flex-shrink-0" strokeWidth={1.6} />
               <div>
-                <div className="font-bold text-white">{wrapped.noteCount}</div>
+                <div className="font-semibold font-mono tabular-nums text-white">{wrapped.noteCount}</div>
                 <div className="text-[10px] text-slate-500">
                   {wrapped.noteCount === 1 ? t('statsExtra.noteOne') : t('statsExtra.noteMany')}
                 </div>
