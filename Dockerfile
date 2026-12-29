@@ -14,8 +14,9 @@ RUN npm run build
 # Stage 2: Hardened non-root Nginx runtime on unprivileged port 8080
 FROM nginx:1.31-alpine AS runtime
 
-# Configure Nginx to run cleanly as non-root user `nginx` on port 8080
-RUN sed -i -E '/^user[[:space:]]+/d; s,(/var)?/run/nginx\.pid,/tmp/nginx.pid,' /etc/nginx/nginx.conf \
+# Patch Alpine packages and configure Nginx to run cleanly as non-root user `nginx` on port 8080
+RUN apk upgrade --no-cache \
+    && sed -i -E '/^user[[:space:]]+/d; s,(/var)?/run/nginx\.pid,/tmp/nginx.pid,' /etc/nginx/nginx.conf \
     && rm -rf /usr/share/nginx/html/* \
     && mkdir -p /var/cache/nginx /var/log/nginx \
     && chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /usr/share/nginx/html \
