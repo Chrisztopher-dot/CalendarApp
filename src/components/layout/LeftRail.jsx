@@ -46,11 +46,51 @@ export default function LeftRail({
   const { confirm, toast } = useFeedback();
 
   const navItems = [
-    { id: 'today', label: t('ia.navToday'), shortcut: 'G T', icon: Sun },
-    { id: 'calendar', label: t('ia.navCalendar'), shortcut: 'G C', icon: CalendarIcon },
-    { id: 'journal', label: t('ia.navJournal'), shortcut: 'G J', icon: BookOpen },
-    { id: 'insights', label: t('ia.navInsights'), shortcut: 'G I', icon: TrendingUp },
-    { id: 'goals', label: t('ia.navGoals'), shortcut: 'G G', icon: Target },
+    {
+      id: 'today',
+      label: t('ia.navToday'),
+      shortcut: 'G T',
+      icon: Sun,
+      activeBg: 'bg-amber-500/14 text-amber-300 ring-1 ring-amber-400/25',
+      activeIcon: 'text-amber-400',
+      hoverIcon: 'group-hover:text-amber-300',
+    },
+    {
+      id: 'calendar',
+      label: t('ia.navCalendar'),
+      shortcut: 'G C',
+      icon: CalendarIcon,
+      activeBg: 'bg-sky-500/14 text-sky-300 ring-1 ring-sky-400/25',
+      activeIcon: 'text-sky-400',
+      hoverIcon: 'group-hover:text-sky-300',
+    },
+    {
+      id: 'journal',
+      label: t('ia.navJournal'),
+      shortcut: 'G J',
+      icon: BookOpen,
+      activeBg: 'bg-purple-500/14 text-purple-300 ring-1 ring-purple-400/25',
+      activeIcon: 'text-purple-400',
+      hoverIcon: 'group-hover:text-purple-300',
+    },
+    {
+      id: 'insights',
+      label: t('ia.navInsights'),
+      shortcut: 'G I',
+      icon: TrendingUp,
+      activeBg: 'bg-emerald-500/14 text-emerald-300 ring-1 ring-emerald-400/25',
+      activeIcon: 'text-emerald-400',
+      hoverIcon: 'group-hover:text-emerald-300',
+    },
+    {
+      id: 'goals',
+      label: t('ia.navGoals'),
+      shortcut: 'G G',
+      icon: Target,
+      activeBg: 'bg-rose-500/14 text-rose-300 ring-1 ring-rose-400/25',
+      activeIcon: 'text-rose-400',
+      hoverIcon: 'group-hover:text-rose-300',
+    },
   ];
 
   const handleResetDemo = async () => {
@@ -156,25 +196,25 @@ export default function LeftRail({
                 onClick={() => setActiveTab(item.id)}
                 title={`${item.label} (${item.shortcut})`}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center rounded-lg text-[13px] font-medium transition group ${
-                  railCollapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-1.5'
+                className={`w-full flex items-center rounded-xl text-[13px] font-medium transition group ${
+                  railCollapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-2'
                 } ${
                   isActive
-                    ? 'bg-sky-500/12 text-sky-300'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/45'
+                    ? item.activeBg
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon
-                    className={`w-4 h-4 flex-shrink-0 ${
-                      isActive ? 'text-sky-400' : 'text-slate-500 group-hover:text-slate-300'
+                    className={`w-4 h-4 flex-shrink-0 transition ${
+                      isActive ? item.activeIcon : `text-slate-500 ${item.hoverIcon}`
                     }`}
-                    strokeWidth={1.5}
+                    strokeWidth={isActive ? 1.85 : 1.6}
                   />
                   {!railCollapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!railCollapsed && (
-                  <kbd className="font-mono text-[10px] text-slate-600 group-hover:text-slate-400 flex-shrink-0">
+                  <kbd className="font-mono text-[10px] text-slate-500 group-hover:text-slate-300 flex-shrink-0">
                     {item.shortcut}
                   </kbd>
                 )}
@@ -187,16 +227,16 @@ export default function LeftRail({
             type="button"
             onClick={openAssistantInspector}
             title={`${t('assistant.title')} (G A)`}
-            className={`w-full flex items-center mt-3 rounded-lg text-[13px] font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/45 transition group ${
-              railCollapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-1.5'
+            className={`w-full flex items-center mt-4 rounded-xl text-[13px] font-medium bg-gradient-to-r from-sky-500/12 via-cyan-500/10 to-emerald-500/12 border border-sky-400/20 text-sky-300 hover:from-sky-500/20 hover:to-emerald-500/20 transition group ${
+              railCollapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-2'
             }`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
-              <Sparkles className="w-4 h-4 flex-shrink-0 text-sky-400" strokeWidth={1.5} />
+              <Sparkles className="w-4 h-4 flex-shrink-0 text-cyan-400" strokeWidth={1.75} />
               {!railCollapsed && <span className="truncate">{t('workspace.assistantTab')}</span>}
             </span>
             {!railCollapsed && (
-              <kbd className="font-mono text-[10px] text-slate-600 group-hover:text-slate-400 flex-shrink-0">
+              <kbd className="font-mono text-[10px] text-sky-400/70 group-hover:text-sky-300 flex-shrink-0">
                 G A
               </kbd>
             )}

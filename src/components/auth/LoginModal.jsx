@@ -307,22 +307,22 @@ export default function LoginModal({ onLoginSuccess }) {
           /* STANDARD LOGIN / REGISTER FLOW */
           <div>
             {/* Demo Mode Action Button */}
-            <div className="mb-6 p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-              <div className="flex items-center space-x-2 text-sky-400 text-[11px] font-medium uppercase tracking-wider mb-1.5">
-                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.6} />
+            <div className="mb-6 p-4 rounded-2xl bg-gradient-to-br from-sky-500/12 via-cyan-500/8 to-emerald-500/12 border border-sky-400/25">
+              <div className="flex items-center space-x-2 text-sky-400 text-[11px] font-semibold uppercase tracking-wider mb-1.5">
+                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>{t('auth.quickStartTitle')}</span>
               </div>
-              <p className="text-xs text-slate-400 mb-3 leading-relaxed">
+              <p className="text-xs text-slate-300 mb-3 leading-relaxed">
                 {t('auth.quickStartDesc')}
               </p>
               <button
                 type="button"
                 onClick={handleDemoLogin}
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium flex items-center justify-center space-x-2 transition"
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 via-cyan-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-white text-sm font-semibold flex items-center justify-center space-x-2 transition shadow-md shadow-sky-500/20"
               >
                 <span>{t('auth.openDemoBtn')}</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                <ArrowRight className="w-4 h-4" strokeWidth={2} />
               </button>
             </div>
 

@@ -1,10 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#141417" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
-  <!-- Woven Loom emblem: neutral charcoal warp/weft + single sage thread -->
-  <path d="M17 24H47" stroke="#7ba895" stroke-width="4.75" stroke-linecap="round"/>
-  <path d="M17 40H47" stroke="#71717a" stroke-width="4.75" stroke-linecap="round"/>
-  <path d="M23 17V47" stroke="#e4e4e7" stroke-width="4.75" stroke-linecap="round"/>
-  <path d="M41 17V47" stroke="#a1a1aa" stroke-width="4.75" stroke-linecap="round"/>
-  <path d="M35 24H46" stroke="#7ba895" stroke-width="4.75" stroke-linecap="round"/>
-  <path d="M18 40H29" stroke="#71717a" stroke-width="4.75" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="loom-tile-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="55%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#loom-tile-grad)"/>
+  <path d="M17 24H47" stroke="#ffffff" stroke-width="4.75" stroke-linecap="round" stroke-opacity="0.95"/>
+  <path d="M17 40H47" stroke="#fde68a" stroke-width="4.75" stroke-linecap="round"/>
+  <path d="M23 17V47" stroke="#e0f2fe" stroke-width="4.75" stroke-linecap="round"/>
+  <path d="M41 17V47" stroke="#ffffff" stroke-width="4.75" stroke-linecap="round" stroke-opacity="0.92"/>
+  <path d="M35 24H46" stroke="#fde68a" stroke-width="4.75" stroke-linecap="round"/>
+  <path d="M18 40H29" stroke="#ffffff" stroke-width="4.75" stroke-linecap="round" stroke-opacity="0.95"/>
 </svg>

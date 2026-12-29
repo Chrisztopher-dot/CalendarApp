@@ -40,7 +40,7 @@ export default function WorkspaceShell({
           className="fixed top-0 inset-x-0 h-[2px] z-[130] bg-slate-800/80 pointer-events-auto cursor-pointer"
         >
           <div
-            className="h-full bg-sky-400 transition-[width] duration-300"
+            className="h-full bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 transition-[width] duration-300"
             style={{ width: `${focusPct}%` }}
           />
         </button>
@@ -83,10 +83,11 @@ export default function WorkspaceShell({
               onClick={onOpenQuickCapture}
               title={`${t('ia.quickCaptureTitle')} (Cmd/Ctrl + J)`}
               aria-label={t('ia.quickCaptureTitle')}
-              className="hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-800 hover:bg-slate-800/50 text-xs text-slate-400 hover:text-white transition"
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/12 border border-sky-400/25 hover:bg-sky-500/20 text-xs font-medium text-sky-300 transition"
             >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
-              <kbd className="font-mono text-[10px] text-slate-500">⌘J</kbd>
+              <Plus className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.85} />
+              <span className="hidden xl:inline">{t('ia.quickCaptureShort')}</span>
+              <kbd className="font-mono text-[10px] text-sky-400/70">⌘J</kbd>
             </button>
 
             <button

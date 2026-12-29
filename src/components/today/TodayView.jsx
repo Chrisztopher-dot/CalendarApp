@@ -36,6 +36,22 @@ function timeToMinutes(hhmm) {
   return h * 60 + m;
 }
 
+const SECTION_BARS = {
+  Work: 'bg-blue-400',
+  Health: 'bg-emerald-400',
+  Activities: 'bg-amber-400',
+  Hobbies: 'bg-purple-400',
+  Production: 'bg-rose-400',
+};
+
+const SECTION_TEXT = {
+  Work: 'text-blue-400',
+  Health: 'text-emerald-400',
+  Activities: 'text-amber-400',
+  Hobbies: 'text-purple-400',
+  Production: 'text-rose-400',
+};
+
 function EnergyDots({ energy }) {
   const filled = energy === 'draining' ? 3 : energy === 'neutral' ? 2 : 1;
   const color = energy === 'draining' ? 'bg-rose-400' : energy === 'energizing' ? 'bg-emerald-400' : 'bg-slate-500';
@@ -241,11 +257,46 @@ export default function TodayView({
           <button
             type="button"
             onClick={() => onOpenRitual?.(isMorningMode ? 'morning' : 'evening')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 text-slate-300 hover:bg-slate-800/50 hover:text-white transition self-start sm:self-auto"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition self-start sm:self-auto shadow-sm ${
+              isMorningMode
+                ? 'bg-gradient-to-r from-amber-500/15 to-orange-500/12 border-amber-400/30 text-amber-300 hover:from-amber-500/25 hover:to-orange-500/20'
+                : 'bg-gradient-to-r from-indigo-500/15 to-purple-500/12 border-indigo-400/30 text-indigo-300 hover:from-indigo-500/25 hover:to-purple-500/20'
+            }`}
           >
-            {isMorningMode ? <Sun className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.5} /> : <Moon className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />}
+            {isMorningMode ? <Sun className="w-3.5 h-3.5 text-amber-400" strokeWidth={1.75} /> : <Moon className="w-3.5 h-3.5 text-indigo-400" strokeWidth={1.75} />}
             <span>{isMorningMode ? t('ritual.morningBtn') : t('ritual.eveningBtn')}</span>
           </button>
+        </div>
+
+        {/* Friendly at-a-glance status pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('calendar')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-sky-500/12 border border-sky-400/25 text-sky-300 hover:bg-sky-500/20 transition"
+          >
+            <Calendar className="w-3 h-3 text-sky-400" strokeWidth={1.75} />
+            <span className="font-mono tabular-nums">{todayEvents.length}</span>
+            <span>{t('ia.navCalendar')}</span>
+          </button>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/12 border border-emerald-400/25 text-emerald-300">
+            <Flame className="w-3 h-3 text-emerald-400" strokeWidth={1.75} />
+            <span className="font-mono tabular-nums">
+              {habits.filter((h) => (h.completedDates || []).includes(todayStr)).length}/{habits.length}
+            </span>
+            <span>{t('habits.title')}</span>
+          </span>
+          {topGoal && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('goals')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/12 border border-rose-400/25 text-rose-300 hover:bg-rose-500/20 transition max-w-[240px]"
+            >
+              <Target className="w-3 h-3 text-rose-400 flex-shrink-0" strokeWidth={1.75} />
+              <span className="truncate">{topGoal.title}</span>
+              <span className="font-mono tabular-nums flex-shrink-0">{topGoal.progress || 0}%</span>
+            </button>
+          )}
         </div>
 
         <div className="max-w-sm">
@@ -312,27 +363,34 @@ export default function TodayView({
                     }}
                     className={`flex items-center gap-3.5 px-5 sm:px-8 py-3 transition group cursor-pointer ${
                       isSelected
-                        ? 'bg-sky-500/8'
-                        : 'hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
-                    } ${isPast && !isSelected ? 'opacity-55' : ''}`}
+                        ? 'bg-sky-500/10'
+                        : 'hover:bg-sky-500/[0.04]'
+                    } ${isPast && !isSelected ? 'opacity-60' : ''}`}
                   >
                     <div className="w-11 text-right flex-shrink-0 font-mono tabular-nums">
-                      <div className="text-xs font-medium text-slate-200">{ev.startTime || '—'}</div>
+                      <div className="text-xs font-semibold text-slate-200">{ev.startTime || '—'}</div>
                       {ev.endTime && <div className="text-[10px] text-slate-500">{ev.endTime}</div>}
                     </div>
+
+                    <div
+                      className={`w-1 self-stretch min-h-[28px] rounded-full flex-shrink-0 ${SECTION_BARS[ev.section] || 'bg-sky-400'}`}
+                      aria-hidden="true"
+                    />
 
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-medium text-white truncate">{ev.title}</div>
                       <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
-                        <span>{getSectionLabel(ev.section, t)}</span>
+                        <span className={`font-medium ${SECTION_TEXT[ev.section] || 'text-slate-400'}`}>
+                          {getSectionLabel(ev.section, t)}
+                        </span>
                         <span>·</span>
                         <EnergyDots energy={ev.energy} />
                         <span>{t(`energy.${ev.energy || 'neutral'}`)}</span>
                       </div>
                     </div>
 
-                    {/* Hover-reveal secondary actions */}
-                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition flex-shrink-0">
+                    {/* Accessible quick actions: Focus always subtly visible, secondary on hover/focus */}
+                    <div className="flex items-center gap-1 flex-shrink-0">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -341,30 +399,32 @@ export default function TodayView({
                         }}
                         title={t('workspace.startFocus25')}
                         aria-label={t('workspace.startFocus25')}
-                        className="p-1.5 rounded-md text-slate-400 hover:text-sky-400 hover:bg-slate-800/60 transition"
+                        className="p-1.5 rounded-lg text-sky-400/80 hover:text-sky-300 hover:bg-sky-500/15 transition"
                       >
-                        <Timer className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <Timer className="w-3.5 h-3.5" strokeWidth={1.7} />
                       </button>
-                      {!isRecurring && (
+                      <div className="flex items-center gap-0.5 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition">
+                        {!isRecurring && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleMoveTomorrow(ev, e)}
+                            title={t('workspace.moveTomorrow')}
+                            aria-label={t('workspace.moveTomorrow')}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-amber-500/15 transition"
+                          >
+                            <CalendarArrowUp className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={(e) => handleMoveTomorrow(ev, e)}
-                          title={t('workspace.moveTomorrow')}
-                          aria-label={t('workspace.moveTomorrow')}
-                          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
+                          onClick={(e) => handleDeleteEvent(ev, e)}
+                          title={t('common.remove')}
+                          aria-label={t('common.remove')}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition"
                         >
-                          <CalendarArrowUp className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={(e) => handleDeleteEvent(ev, e)}
-                        title={t('common.remove')}
-                        aria-label={t('common.remove')}
-                        className="p-1.5 rounded-md text-slate-400 hover:text-rose-400 hover:bg-slate-800/60 transition"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      </button>
+                      </div>
                     </div>
                   </div>
                 </React.Fragment>
@@ -410,9 +470,9 @@ export default function TodayView({
                   className="flex items-center gap-3 min-w-0 flex-1 text-left"
                 >
                   {done ? (
-                    <CheckCircle2 className="w-4 h-4 text-sky-400 flex-shrink-0" strokeWidth={1.6} />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" strokeWidth={1.85} />
                   ) : (
-                    <Circle className="w-4 h-4 text-slate-600 hover:text-sky-400 flex-shrink-0 transition" strokeWidth={1.5} />
+                    <Circle className="w-4 h-4 text-slate-500 hover:text-emerald-400 flex-shrink-0 transition" strokeWidth={1.6} />
                   )}
                   <span className={`text-[13px] truncate ${done ? 'line-through text-slate-500' : 'text-slate-100'}`}>
                     {habit.title}
@@ -459,9 +519,11 @@ export default function TodayView({
 
       {/* Bottom Hairline Split: Top Weekly Goal + On This Day */}
       <section className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-800/80">
-        <div className="px-5 sm:px-8 py-5 flex items-start justify-between gap-3">
+        <div className="px-5 sm:px-8 py-5 flex items-start justify-between gap-3 hover:bg-rose-500/[0.04] transition">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <Target className="w-4 h-4 text-sky-400 mt-0.5 flex-shrink-0" strokeWidth={1.5} />
+            <div className="p-2 rounded-xl bg-rose-500/12 border border-rose-400/20 flex-shrink-0">
+              <Target className="w-4 h-4 text-rose-400" strokeWidth={1.7} />
+            </div>
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 {t('ia.topWeeklyGoal')}
@@ -470,10 +532,10 @@ export default function TodayView({
                 <>
                   <div className="text-[13px] font-medium text-white truncate">{topGoal.title}</div>
                   <div className="flex items-center gap-2.5 max-w-xs">
-                    <div className="h-1 flex-1 rounded-full bg-slate-800 overflow-hidden">
-                      <div className="h-full rounded-full bg-sky-500" style={{ width: `${topGoal.progress || 0}%` }} />
+                    <div className="h-1.5 flex-1 rounded-full bg-slate-800 overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400" style={{ width: `${topGoal.progress || 0}%` }} />
                     </div>
-                    <span className="text-[11px] font-mono tabular-nums text-slate-400">{topGoal.progress || 0}%</span>
+                    <span className="text-[11px] font-mono tabular-nums text-rose-300">{topGoal.progress || 0}%</span>
                   </div>
                 </>
               ) : (
@@ -485,15 +547,17 @@ export default function TodayView({
             type="button"
             onClick={() => setActiveTab('goals')}
             aria-label={t('dashboard.viewAllGoals')}
-            className="p-1.5 rounded-md text-slate-500 hover:text-white hover:bg-slate-800/50 transition"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/12 transition"
           >
-            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
         </div>
 
-        <div className="px-5 sm:px-8 py-5 flex items-start justify-between gap-3">
+        <div className="px-5 sm:px-8 py-5 flex items-start justify-between gap-3 hover:bg-purple-500/[0.04] transition">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <History className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" strokeWidth={1.5} />
+            <div className="p-2 rounded-xl bg-purple-500/12 border border-purple-400/20 flex-shrink-0">
+              <History className="w-4 h-4 text-purple-400" strokeWidth={1.7} />
+            </div>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 {t('capsules.title')}

@@ -1,8 +1,8 @@
 import React from 'react';
 
 /**
- * Restrained geometric woven Loom brand emblem.
- * Monochrome warp/weft with a single muted sage thread.
+ * Modern joyful woven Loom brand emblem.
+ * Interlocking lagoon sky, mint emerald, sunlit amber, and soft violet threads.
  */
 export default function LoomLogo({ size = 32, className = '' }) {
   return (
@@ -15,21 +15,20 @@ export default function LoomLogo({ size = 32, className = '' }) {
       aria-hidden="true"
       className={className}
     >
-      <rect
-        x="2"
-        y="2"
-        width="60"
-        height="60"
-        rx="14"
-        className="fill-[#141417] stroke-white/12"
-        strokeWidth="1.5"
-      />
-      <path d="M17 24H47" stroke="#7ba895" strokeWidth="4.75" strokeLinecap="round" />
-      <path d="M17 40H47" stroke="#71717a" strokeWidth="4.75" strokeLinecap="round" />
-      <path d="M23 17V47" stroke="#e4e4e7" strokeWidth="4.75" strokeLinecap="round" />
-      <path d="M41 17V47" stroke="#a1a1aa" strokeWidth="4.75" strokeLinecap="round" />
-      <path d="M35 24H46" stroke="#7ba895" strokeWidth="4.75" strokeLinecap="round" />
-      <path d="M18 40H29" stroke="#71717a" strokeWidth="4.75" strokeLinecap="round" />
+      <defs>
+        <linearGradient id="loom-tile-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#0ea5e9" />
+          <stop offset="55%" stopColor="#06b6d4" />
+          <stop offset="100%" stopColor="#10b981" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#loom-tile-grad)" />
+      <path d="M17 24H47" stroke="#ffffff" strokeWidth="4.75" strokeLinecap="round" strokeOpacity="0.95" />
+      <path d="M17 40H47" stroke="#fde68a" strokeWidth="4.75" strokeLinecap="round" />
+      <path d="M23 17V47" stroke="#e0f2fe" strokeWidth="4.75" strokeLinecap="round" />
+      <path d="M41 17V47" stroke="#ffffff" strokeWidth="4.75" strokeLinecap="round" strokeOpacity="0.92" />
+      <path d="M35 24H46" stroke="#fde68a" strokeWidth="4.75" strokeLinecap="round" />
+      <path d="M18 40H29" stroke="#ffffff" strokeWidth="4.75" strokeLinecap="round" strokeOpacity="0.95" />
     </svg>
   );
 }

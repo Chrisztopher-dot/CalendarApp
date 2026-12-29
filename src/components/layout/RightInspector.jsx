@@ -16,6 +16,8 @@ import {
   ArrowLeft,
   Clock,
   BookOpen,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useWorkspace } from '../../contexts/WorkspaceContext.jsx';
@@ -28,11 +30,11 @@ import { getDefaultMoodSlot, getSectionLabel, isSealedCapsule } from '../../util
 const LoomAssistantPanel = lazy(() => import('../assistant/LoomAssistantPanel.jsx'));
 
 const SECTION_DOTS = {
-  Work: 'bg-[#7c8da6]',
-  Health: 'bg-[#7ba895]',
-  Activities: 'bg-[#c4a468]',
-  Hobbies: 'bg-[#9b8ea8]',
-  Production: 'bg-[#b08488]',
+  Work: 'bg-blue-400',
+  Health: 'bg-emerald-400',
+  Activities: 'bg-amber-400',
+  Hobbies: 'bg-purple-400',
+  Production: 'bg-rose-400',
 };
 
 function getActiveSlot(hour) {
@@ -531,7 +533,7 @@ export default function RightInspector({
                   )}
                 </div>
 
-                <div className="grid grid-cols-5 gap-1">
+                <div className="grid grid-cols-5 gap-1.5">
                   {MOOD_LEVELS.map((lvl) => {
                     const selected = activeMoodEntry?.score === lvl.score;
                     return (
@@ -541,10 +543,10 @@ export default function RightInspector({
                         onClick={() => handleQuickMoodScore(lvl.score)}
                         title={`${lvl.score}/5`}
                         aria-pressed={selected}
-                        className={`py-2 rounded-lg border text-sm transition ${
+                        className={`py-2 rounded-xl border text-base transition hover:scale-105 active:scale-95 ${
                           selected
-                            ? 'bg-sky-500/15 border-sky-500/40'
-                            : 'bg-slate-950/50 border-slate-800 hover:bg-slate-800/50'
+                            ? 'bg-sky-500/18 border-sky-400/50 shadow-sm mood-choice-active'
+                            : 'bg-slate-950/50 border-slate-800 hover:bg-slate-800/60'
                         }`}
                       >
                         {lvl.emoji}
@@ -593,18 +595,28 @@ export default function RightInspector({
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-mono tabular-nums text-slate-500 min-w-0 truncate">
-                        {scratchText.trim()
-                          ? `${parsedScratch.kind} · ${parsedScratch.date}${parsedScratch.kind === 'event' ? ` ${parsedScratch.startTime}` : ''}`
-                          : '⌘ Enter'}
-                      </span>
+                      {scratchText.trim() ? (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono tabular-nums font-medium border min-w-0 truncate ${
+                            parsedScratch.kind === 'event'
+                              ? 'bg-sky-500/12 border-sky-400/25 text-sky-300'
+                              : parsedScratch.kind === 'mood'
+                              ? 'bg-amber-500/12 border-amber-400/25 text-amber-300'
+                              : 'bg-purple-500/12 border-purple-400/25 text-purple-300'
+                          }`}
+                        >
+                          {`${parsedScratch.kind} · ${parsedScratch.date}${parsedScratch.kind === 'event' ? ` ${parsedScratch.startTime}` : ''}`}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-mono tabular-nums text-slate-500">⌘ Enter</span>
+                      )}
                       <button
                         type="submit"
                         disabled={!scratchText.trim()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 disabled:opacity-35 text-white text-[11px] font-medium transition whitespace-nowrap flex-shrink-0"
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 disabled:opacity-35 text-white text-[11px] font-semibold transition whitespace-nowrap flex-shrink-0 shadow-sm"
                       >
                         <span>{t('common.add')}</span>
-                        <CornerDownLeft className="w-3 h-3" strokeWidth={1.5} />
+                        <CornerDownLeft className="w-3 h-3" strokeWidth={1.75} />
                       </button>
                     </div>
                     {!scratchText.trim() && (
@@ -614,6 +626,36 @@ export default function RightInspector({
                     )}
                   </div>
                 </form>
+              </section>
+
+              {/* One-click access to rituals & weekly review */}
+              <section className="p-4 space-y-2">
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenRitual?.(new Date().getHours() < 15 ? 'morning' : 'evening')}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-medium transition ${
+                      new Date().getHours() < 15
+                        ? 'bg-amber-500/12 border-amber-400/25 hover:bg-amber-500/20 text-amber-300'
+                        : 'bg-indigo-500/12 border-indigo-400/25 hover:bg-indigo-500/20 text-indigo-300'
+                    }`}
+                  >
+                    {new Date().getHours() < 15 ? (
+                      <Sun className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" strokeWidth={1.7} />
+                    ) : (
+                      <Moon className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" strokeWidth={1.7} />
+                    )}
+                    <span className="truncate">{new Date().getHours() < 15 ? t('ritual.morningBtn') : t('ritual.eveningBtn')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenWeeklyReview?.()}
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-500/12 border border-emerald-400/25 hover:bg-emerald-500/20 text-[11px] font-medium text-emerald-300 transition"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" strokeWidth={1.7} />
+                    <span className="truncate">{t('weeklyReview.openBtn')}</span>
+                  </button>
+                </div>
               </section>
             </>
           )}

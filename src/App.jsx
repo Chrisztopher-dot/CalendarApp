@@ -310,7 +310,7 @@ export default function App() {
           setEditingEvent(null);
           setIsQuickEventOpen(true);
         }}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white text-xs font-semibold transition whitespace-nowrap shadow-sm shadow-sky-500/20"
       >
         <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
         <span className="hidden sm:inline">{t('calendar.newEvent')}</span>
