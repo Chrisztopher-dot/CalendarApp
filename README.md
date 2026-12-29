@@ -44,7 +44,7 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
 | **Energy-Based Scheduling** | Aggregates event `energy` tags (`draining` / `neutral` / `energizing`) weighted by duration into daily and weekly capacity meters across Today, Calendar, and Assistant — flagging overloaded days and suggesting lighter days to reschedule to. |
 | **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.js`) surfacing real patterns from IndexedDB: activity tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
 | **Rituals & Weekly Review** | Distraction-free **Morning Brief** & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown directly into Journal. |
-| **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **713 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
+| **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **732 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
 | **Offline PWA & Encrypted Backups** | Service worker (`loom-v2`, Web Push-ready), monochrome + sage woven Loom PNG/SVG icons, **IndexedDB** (`loom_db` with seamless migration from legacy `lifeatlas_db`), gzip `.json.gz`, and **AES-GCM-256** encrypted backups (`schemaVersion: 2`). |
 
 ---
@@ -87,7 +87,7 @@ flowchart LR
   end
 
   subgraph Deploy["Production (Docker / EC2)"]
-    Nginx["nginxinc/nginx-unprivileged\n(Non-root :8080 • Gzip • Rate Limit • CSP)"]
+    Nginx["nginx:1.27-alpine\n(Non-root :8080 • Gzip • Rate Limit • CSP)"]
   end
 
   Nav --> UX
@@ -113,11 +113,11 @@ flowchart LR
 | **BYOK AI Privacy** | Optional Gemini / OpenAI-compatible (or free local Ollama / LM Studio) API keys are stored solely inside a dedicated IndexedDB record (`loom_ai_config`) — never in `localStorage`, never included in backups/exports, never sent to `/api/ics-proxy`, never logged, and resettable via a 1-click **Clear Key** button in Settings. Default **Local Demo Mode** makes zero network requests. |
 | **Prompt Injection & HITL** | LLM outputs and imported data are treated as untrusted. `validateProposedActions()` enforces strict runtime schema validation (ISO dates, `HH:MM` ranges, enums, integer mood scores `1–5`, known `eventId` checks for `reschedule_event`, prototype-pollution guard), and every mutating Action Card requires explicit **Confirm / Apply** (with `Cmd/Ctrl + Z` Undo). |
 | **Context Scoping** | `src/services/contextBuilder.ts` strictly omits unchecked domains, caps payload sizes (with live `~tok` estimate), and never includes media blobs, data URLs, auth metadata, or sealed future-self time capsules. |
-| **XSS & CSP Hardening** | Markdown renders strictly as React elements (zero `dangerouslySetInnerHTML`), blocks `![alt](url)` image embedding, and validates links via `sanitizeMarkdownUrl()` (`http`/`https` only, no credentials, `rel="noopener noreferrer nofollow"`). Production builds inject a strict `<meta http-equiv="Content-Security-Policy">` tag via `vite.config.js`, paired with HTTP CSP, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(self), geolocation=()`, `X-Content-Type-Options: nosniff`, `COOP`, and `CORP` in `deployment/security-headers.conf`. |
+| **XSS & CSP Hardening** | Markdown renders strictly as React elements (zero `dangerouslySetInnerHTML`), blocks `![alt](url)` image embedding, and validates links via `sanitizeMarkdownUrl()` (`http`/`https` only, no credentials, `rel="noopener noreferrer nofollow"`). Production builds inject a strict `<meta http-equiv="Content-Security-Policy">` tag via `vite.config.js`, paired with HTTP CSP, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(self), geolocation=()`, `X-Content-Type-Options: nosniff`, `COOP`, and `CORP` in `nginx.conf` (and `deployment/security-headers.conf`). |
 | **Authentication & Backups** | Client-side **PBKDF2-SHA256** (310,000 iterations, random 16-byte salt, constant-time compare), rate-limited login, 30-day session expiry, and optional **AES-GCM-256** passphrase-encrypted backups (`schemaVersion: 2`, fresh random 16-byte salt & 12-byte IV per export, ≥ 100,000 PBKDF2 iterations enforced, non-leaking decryption errors) plus gzip (50 MB decompressed safety cap). |
 | **Upload & `.ics` Hardening** | Image uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (max 15 MB; SVG rejected). `.ics` imports strip ASCII control chars, enforce 5 MB / 5,000-event limits, and validate `URL:` properties (`http`/`https` only). |
 | **ICS Proxy SSRF Guard** | `server/icsProxy.mjs` allows only `GET`, validates IPv4/IPv6 addresses via `node:net` (blocking loopback, RFC1918, CGNAT, IMDS `169.254.169.254`, IPv4-mapped hex IPv6, `fe80::/10`, `fc00::/7`, NAT64) before and after DNS lookup, re-validates manual redirects (max 3), validates upstream `Content-Type` (`text/calendar` / `text/plain`), enforces streaming 5 MB limit + 10 s timeout, and applies in-memory rate limiting (20 req/min/IP) plus Nginx `limit_req`. |
-| **Container & Supply Chain** | Multi-stage `node:26-alpine` → `nginxinc/nginx-unprivileged:alpine` running non-root (`USER nginx` on `:8080`, `no-new-privileges:true`), non-root `node` ICS sidecar, hardened `.dockerignore` and `.gitignore`, and `0` known `npm audit` vulnerabilities. |
+| **Container & Supply Chain** | Multi-stage `node:26-alpine` → `nginx:1.27-alpine` running non-root (`USER nginx` on `:8080`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `/tmp` tmpfs), non-root `node` ICS sidecar (`read_only: true`, `cap_drop: [ALL]`), hardened `.dockerignore` and `.gitignore`, Dependabot weekly grouped updates, blocking Trivy `CRITICAL`/`HIGH` image scans in CI, and `0` known `npm audit` vulnerabilities. |
 
 > **Scope note:** Because authentication and storage are client-side, Loom is designed for personal single-device use, demos, and self-hosted personal deployments rather than a public multi-tenant service. Always terminate HTTPS (e.g., via `deployment/Caddyfile` or Certbot) when hosting publicly.
 
@@ -165,11 +165,10 @@ Open `http://127.0.0.1:3000` and click **Open Demo Mode Directly** (`demo@organi
 ### Docker & AWS EC2 Deployment
 
 ```bash
-cd deployment
 docker compose up -d --build
 ```
 
-Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (`:8080`, mapped to host `:80`) + SSRF-hardened `ics-proxy` sidecar (non-root `node` user, `no-new-privileges:true`, healthchecks, `.dockerignore`). See [deployment/AWS_DEPLOYMENT_GUIDE.md](deployment/AWS_DEPLOYMENT_GUIDE.md) and [deployment/Caddyfile](deployment/Caddyfile) for HTTPS setup.
+Multi-stage `node:26-alpine` → non-root `nginx:1.27-alpine` (`:8080`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `/health` check) + SSRF-hardened `ics-proxy` sidecar (non-root `node` user, `read_only: true`, `cap_drop: [ALL]`, `/healthz` check, `.dockerignore`). See [deployment/](deployment/) (including [deployment/AWS_DEPLOYMENT_GUIDE.md](deployment/AWS_DEPLOYMENT_GUIDE.md) and [deployment/Caddyfile](deployment/Caddyfile)) for TLS/HSTS termination and EC2 deployment.
 
 ---
 
@@ -179,7 +178,7 @@ Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (
 | :--- | :--- |
 | `npm run dev` | Start Vite dev server with `/api/ics-proxy` middleware |
 | `npm run build` | Build production bundle into `dist/` (injects strict CSP meta tag) |
-| `npm run lint` | Run static security + 8-language i18n parity linter (713 keys) + ESLint 10 |
+| `npm run lint` | Run static security + 8-language i18n parity linter (732 keys) + ESLint 10 |
 | `npm run typecheck` | Run **strict** TypeScript checking (`tsc --noEmit`, `strict: true`) across types, utils & core services |
 | `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**19** tests) |
 | `npm run test:vitest` | Run Vitest tests (`tests/loom.vitest.mjs`) |
@@ -192,9 +191,14 @@ Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (
 ```text
 .
 ├── .dockerignore                    # Excludes .git, .env*, keys, node_modules & tests
-├── .github/workflows/ci.yml         # CI: lint, strict typecheck, tests, build & Playwright E2E
+├── .github/
+│   ├── dependabot.yml               # Weekly grouped updates (npm, docker, github-actions)
+│   └── workflows/ci.yml             # CI: lint, strict typecheck, tests, build, E2E, Docker + Trivy
 ├── .gitignore                       # Ignores env variants, *.pem/*.key/*.p12 & reports
 ├── .node-version                    # Node.js 26 version pin
+├── Dockerfile                       # Multi-stage node:26-alpine → non-root nginx:1.27-alpine (:8080)
+├── docker-compose.yml               # Hardened Loom SPA (:8080) + SSRF-guarded ics-proxy sidecar
+├── nginx.conf                       # Hardened Nginx config (CSP, gzip, /health, /api/ics-proxy, SPA fallback)
 ├── playwright.config.js             # Playwright E2E config (vite preview on :4173)
 ├── vitest.config.js                 # Vitest configuration
 ├── public/
@@ -219,7 +223,7 @@ Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (
 │   │   ├── habits/                  # Daily habits & streak tracking (with Undo)
 │   │   ├── insights/                # InsightsHubView (Analytics + Mood History)
 │   │   ├── journal/                 # JournalHubView (Notes, Time Capsules & Media Gallery)
-│   │   ├── layout/                  # Desktop Sidebar + Mobile Header (Navbar), 5-tab MobileBottomNav, NotificationBell
+│   │   ├── layout/                  # 3-pane WorkspaceShell, LeftRail, RightInspector, MobileBottomNav & NotificationBell
 │   │   ├── media/                   # Media gallery, compression & lightbox viewer
 │   │   ├── mood/                    # Mood tracker & tactile 3×/day check-in modal
 │   │   ├── notes/                   # Markdown journal, Write/Preview & Archive w/ Undo
@@ -245,7 +249,7 @@ Multi-stage `node:26-alpine` → non-root `nginxinc/nginx-unprivileged:alpine` (
 │   │   ├── mediaUtils.js            # Client-side WebP/JPEG compression
 │   │   └── reminderUtils.js         # Smart daily reminders & Web Notifications
 │   ├── theme/ThemeContext.jsx       # Dark/Light theme + Nordic solar phase & ambient tint
-│   ├── i18n/                        # 8 languages (sv/en eager, 6 lazy-loaded on demand — 713 keys each)
+│   ├── i18n/                        # 8 languages (sv/en eager, 6 lazy-loaded on demand — 732 keys each)
 │   └── types/loom.d.ts              # Shared TypeScript definitions
 └── deployment/                      # Non-root Dockerfile, Compose, Nginx, security headers, Caddy & EC2
 ```

@@ -69,12 +69,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Validate Docker Compose config
+        run: docker compose config --quiet
+
       - name: Build Docker image
         run: docker build -t loom-app:ci -f Dockerfile .
 
       - name: Smoke test container /health endpoint
         run: |
-          docker run -d --name loom-smoke -p 8080:8080 loom-app:ci
+          docker run -d --name loom-smoke \
+            --read-only \
+            --tmpfs /tmp \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -p 8080:8080 \
+            loom-app:ci
           trap 'docker rm -f loom-smoke || true' EXIT
           for i in $(seq 1 15); do
             if body=$(curl -fsS http://127.0.0.1:8080/health 2>/dev/null); then
@@ -93,6 +102,6 @@ jobs:
         with:
           image-ref: loom-app:ci
           format: table
-          exit-code: "0"
+          exit-code: "1"
           ignore-unfixed: true
           severity: CRITICAL,HIGH

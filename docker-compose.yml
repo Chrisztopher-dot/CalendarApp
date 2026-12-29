@@ -15,8 +15,37 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    depends_on:
+      ics-proxy:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+  ics-proxy:
+    image: node:26-alpine
+    container_name: loom-ics-proxy
+    user: "node"
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    working_dir: /app
+    command: ["node", "server/icsProxy.mjs"]
+    volumes:
+      - ./server/icsProxy.mjs:/app/server/icsProxy.mjs:ro
+    environment:
+      - PORT=8081
+      - NODE_ENV=production
+    expose:
+      - "8081"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
       interval: 30s
       timeout: 3s
       start_period: 5s

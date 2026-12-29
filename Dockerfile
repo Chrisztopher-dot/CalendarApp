@@ -22,7 +22,8 @@ RUN sed -i -E '/^user[[:space:]]+/d; s,(/var)?/run/nginx\.pid,/tmp/nginx.pid,' /
     && touch /tmp/nginx.pid \
     && chown nginx:nginx /tmp/nginx.pid
 
-# Replace default server config with hardened SPA config
+# Register ICS proxy rate-limit zone (http context) and hardened SPA server config
+COPY --chown=nginx:nginx deployment/00-ratelimit.conf /etc/nginx/conf.d/00-ratelimit.conf
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
 
 # Copy Vite production bundle from builder stage
