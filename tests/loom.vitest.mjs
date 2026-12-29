@@ -18,9 +18,15 @@ import {
   buildWeeklyReviewSummary,
 } from '../src/services/ritualUtils.js';
 import {
-  isValidAiEndpoint,
+  DEFAULT_CONTEXT_SCOPES,
   buildAssistantContext,
+  estimateContextTokens,
+} from '../src/services/contextBuilder.ts';
+import {
+  isValidAiEndpoint,
+  validateProposedActions,
   sanitizeAssistantActions,
+  parseAssistantResponse,
   createLocalMockAdapter,
   createAssistantAdapter,
 } from '../src/services/aiAssistant.js';
@@ -176,7 +182,7 @@ describe('Ritual Mode & Weekly Review helpers', () => {
   });
 });
 
-describe('AI Assistant Local Fallback Adapter & Security', () => {
+describe('AI Assistant Context Builder, Local Fallback Adapter & Security', () => {
   it('validates BYOK endpoints strictly', () => {
     expect(isValidAiEndpoint('https://api.openai.com/v1/chat/completions')).toBe(true);
     expect(isValidAiEndpoint('http://localhost:11434/v1/chat/completions')).toBe(true);
@@ -184,33 +190,110 @@ describe('AI Assistant Local Fallback Adapter & Security', () => {
     expect(isValidAiEndpoint('javascript:alert(1)')).toBe(false);
   });
 
-  it('respects opt-in context scopes strictly', () => {
+  it('uses safe default scopes and strictly excludes unchecked domains, media, and sealed capsules', () => {
+    expect(DEFAULT_CONTEXT_SCOPES).toEqual({
+      includeCalendar: true,
+      includeEnergyAndHabits: true,
+      includeMood: false,
+      includeGoals: false,
+      includeJournal: false,
+    });
+
     const userData = {
       events: [{ id: 'e1', date: '2026-12-29', title: 'Secret Meeting', startTime: '10:00', endTime: '11:00', energy: 'draining' }],
+      habits: [{ id: 'h1', title: 'Walk', completedDates: ['2026-12-29'] }],
       moods: [{ date: '2026-12-29', slot: 'morning', score: 4, activities: ['outdoors'] }],
       goals: [{ id: 'g1', title: 'Launch Product', progress: 50, completed: false }],
+      notes: [
+        { id: 'n1', date: '2026-12-28', title: 'Public Reflection', section: 'Work', content: 'A'.repeat(400) },
+        { id: 'n2', date: '2026-12-20', title: 'Sealed Letter', section: 'Activities', unlockDate: '2027-06-01', content: 'TOP SECRET FUTURE' },
+      ],
+      media: [{ id: 'm1', title: 'Photo', dataUrl: 'data:image/png;base64,HUGE_BLOB' }],
+      settings: { energyCapacity: 4 },
     };
-    const scoped = buildAssistantContext(
+
+    const now = new Date(2026, 11, 29, 9, 0);
+    const defaultCtx = buildAssistantContext(userData, undefined, now);
+    expect(defaultCtx.includedScopes).toEqual(['calendar', 'energyAndHabits']);
+    expect(defaultCtx.calendar).toBeDefined();
+    expect(defaultCtx.energyAndHabits).toBeDefined();
+    expect(defaultCtx.mood).toBeUndefined();
+    expect(defaultCtx.goals).toBeUndefined();
+    expect(defaultCtx.journal).toBeUndefined();
+    expect(JSON.stringify(defaultCtx)).not.toContain('HUGE_BLOB');
+
+    const journalOnly = buildAssistantContext(
       userData,
-      { includeCalendar: true, includeMood: false, includeGoals: false },
-      new Date(2026, 11, 29, 9, 0)
+      {
+        includeCalendar: false,
+        includeEnergyAndHabits: false,
+        includeMood: false,
+        includeGoals: false,
+        includeJournal: true,
+      },
+      now
     );
-    expect(scoped.includedScopes).toEqual(['calendar']);
-    expect(scoped.calendar).toBeDefined();
-    expect(scoped.mood).toBeUndefined();
-    expect(scoped.goals).toBeUndefined();
+    expect(journalOnly.includedScopes).toEqual(['journal']);
+    expect(journalOnly.journal?.recentCount).toBe(1);
+    expect(journalOnly.journal?.excerpts[0].excerpt.length).toBeLessThanOrEqual(160);
+    expect(JSON.stringify(journalOnly)).not.toContain('TOP SECRET FUTURE');
+    expect(estimateContextTokens(journalOnly)).toBeGreaterThan(0);
   });
 
-  it('sanitizes assistant action cards against strict allowlist', () => {
-    const sanitized = sanitizeAssistantActions([
-      { type: 'create_event', label: 'Add Event', payload: { title: 'Walk', energy: 'energizing' } },
-      { type: 'delete_all_data', label: 'Malicious', payload: {} },
+  it('rejects malformed, unsafe, and unknown-ID proposed actions', () => {
+    const knownEventIds = new Set(['evt-valid']);
+    const malicious = JSON.parse('{"type":"create_event","label":"Bad","payload":{"title":"X","date":"2026-12-29","__proto__":{"polluted":true}}}');
+    const validated = validateProposedActions(
+      [
+        { type: 'delete_all_data', label: 'Malicious', payload: {} },
+        { type: 'create_event', label: 'Bad date', payload: { title: 'Test', date: '2026-02-30', startTime: '09:00', endTime: '10:00' } },
+        { type: 'create_event', label: 'Reversed time', payload: { title: 'Test', date: '2026-12-29', startTime: '12:00', endTime: '10:00' } },
+        { type: 'create_event', label: 'Empty title', payload: { title: '   ', date: '2026-12-29' } },
+        { type: 'log_mood', label: 'Out of range', payload: { date: '2026-12-29', slot: 'morning', score: 6 } },
+        { type: 'log_mood', label: 'Float score', payload: { date: '2026-12-29', slot: 'morning', score: 3.5 } },
+        { type: 'reschedule_event', label: 'Unknown ID', payload: { eventId: 'evt-ghost', fromDate: '2026-12-29', toDate: '2026-12-30' } },
+        { type: 'reschedule_event', label: 'Same day', payload: { eventId: 'evt-valid', fromDate: '2026-12-29', toDate: '2026-12-29' } },
+        { type: 'create_journal_note', label: 'Empty note', payload: { title: 'T', date: '2026-12-29', content: '   ' } },
+        malicious,
+        { type: 'create_event', label: 'Valid Event', payload: { title: 'Walk', date: '2026-12-29', startTime: '15:00', endTime: '15:30', energy: 'energizing', section: 'Health' } },
+        { type: 'save_journal', label: 'Legacy alias', payload: { title: 'Note', date: '2026-12-29', section: 'Work', content: 'Saved!' } },
+        { type: 'log_mood', label: 'Valid Mood', payload: { date: '2026-12-29', slot: 'afternoon', score: 4, activities: ['outdoors', 'evil_tag'] } },
+        { type: 'start_pomodoro', label: 'Clamped', payload: { title: 'Sprint', section: 'Work', durationMinutes: 999 } },
+        { type: 'reschedule_event', label: 'Valid Move', payload: { eventId: 'evt-valid', eventTitle: 'Heavy Block', fromDate: '2026-12-29', toDate: '2026-12-31', reason: 'Balance load' } },
+      ],
+      { todayStr: '2026-12-29', knownEventIds }
+    );
+
+    expect(validated).toHaveLength(5);
+    expect(validated.map((a) => a.type)).toEqual([
+      'create_event',
+      'create_journal_note',
+      'log_mood',
+      'start_pomodoro',
+      'reschedule_event',
     ]);
-    expect(sanitized).toHaveLength(1);
-    expect(sanitized[0].type).toBe('create_event');
+    expect(validated[2].payload.activities).toEqual(['outdoors']);
+    expect(validated[3].payload.durationMinutes).toBe(90);
+    expect(sanitizeAssistantActions([{ type: 'delete_all', payload: {} }])).toEqual([]);
   });
 
-  it('runs deterministic local mock fallback with zero external calls', async () => {
+  it('parses structured JSON, fenced JSON, and plain text fallback from BYOK models', () => {
+    const context = { date: '2026-12-29', calendar: { todayEvents: [{ id: 'e1', isRecurring: false }], upcomingEvents: [] } };
+    const fenced = parseAssistantResponse(
+      '```json\n{"text":"Plan updated.","proposedActions":[{"type":"create_event","label":"Walk","payload":{"title":"Walk","date":"2026-12-29","startTime":"12:00","endTime":"12:30","energy":"energizing","section":"Health"}}]}\n```',
+      context,
+      'en'
+    );
+    expect(fenced.text).toBe('Plan updated.');
+    expect(fenced.proposedActions).toHaveLength(1);
+    expect(fenced.proposedActions[0].type).toBe('create_event');
+
+    const plain = parseAssistantResponse('Take a short break.', context, 'en');
+    expect(plain.text).toBe('Take a short break.');
+    expect(plain.proposedActions.some((a) => a.type === 'create_journal_note')).toBe(true);
+  });
+
+  it('runs deterministic local mock fallback with intent detection and proposedActions[]', async () => {
     const adapter = createAssistantAdapter({ provider: 'local', apiKey: '' });
     expect(adapter.id).toBe('local');
     expect(adapter.isMock).toBe(true);
@@ -220,21 +303,39 @@ describe('AI Assistant Local Fallback Adapter & Security', () => {
         events: [
           { id: 'e1', date: '2026-12-29', title: 'Deep Work', startTime: '09:00', endTime: '14:00', energy: 'draining' },
         ],
-        moods: [{ date: '2026-12-29', slot: 'evening', score: 4, activities: ['outdoors'] }],
+        habits: [{ id: 'h1', title: 'Walk', completedDates: [] }],
+        moods: [{ date: '2026-12-29', slot: 'morning', score: 4, activities: ['outdoors'] }],
         goals: [{ id: 'g1', title: 'Ship Loom', progress: 75, completed: false, section: 'Work' }],
+        notes: [{ id: 'n1', date: '2026-12-28', title: 'Log', section: 'Work', content: 'Momentum is strong.' }],
         settings: { energyCapacity: 4 },
       },
-      { includeCalendar: true, includeMood: true, includeGoals: true },
+      {
+        includeCalendar: true,
+        includeEnergyAndHabits: true,
+        includeMood: true,
+        includeGoals: true,
+        includeJournal: true,
+      },
       new Date(2026, 11, 29, 10, 0)
     );
 
-    const energyReply = await createLocalMockAdapter().respond('Check my energy overload', context, 'en');
+    expect(context.energyAndHabits?.weeklyBudget.overloadedDays).toContain('2026-12-29');
+
+    const energyReply = await createLocalMockAdapter().respond('Am I overloaded this week?', context, 'en');
     expect(energyReply.mode).toBe('local');
     expect(energyReply.text).toMatch(/5h/);
-    expect(energyReply.actions.some((a) => a.type === 'create_event')).toBe(true);
+    expect(energyReply.text).not.toContain('****');
+    expect(energyReply.proposedActions.some((a) => a.type === 'reschedule_event')).toBe(true);
+    expect(energyReply.proposedActions.some((a) => a.type === 'create_event')).toBe(true);
 
-    const focusReply = await adapter.respond('Suggest focus goal', context, 'en');
+    const weekReply = await adapter.respond('Summarize my week', context, 'en');
+    expect(weekReply.proposedActions.some((a) => a.type === 'create_journal_note')).toBe(true);
+
+    const moodReply = await adapter.respond('What boosts my mood?', context, 'en');
+    expect(moodReply.proposedActions.some((a) => a.type === 'log_mood')).toBe(true);
+
+    const focusReply = await adapter.respond('Find time for my active goal', context, 'en');
     expect(focusReply.text).toContain('Ship Loom');
-    expect(focusReply.actions.some((a) => a.type === 'start_pomodoro')).toBe(true);
+    expect(focusReply.proposedActions.some((a) => a.type === 'start_pomodoro')).toBe(true);
   });
 });

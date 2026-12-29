@@ -12,6 +12,7 @@
     "noImplicitAny": false,
     "skipLibCheck": true,
     "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true
   },
   "include": [
@@ -25,6 +26,7 @@
     "src/services/energyBudget.js",
     "src/services/analyticsEngine.js",
     "src/services/ritualUtils.js",
+    "src/services/contextBuilder.ts",
     "src/services/aiAssistant.js"
   ]
 }

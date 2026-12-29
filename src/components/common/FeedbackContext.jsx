@@ -63,6 +63,32 @@ export function FeedbackProvider({ children }) {
     };
   }, []);
 
+  // Global Cmd/Ctrl + Z triggers the most recent active toast's undo action
+  useEffect(() => {
+    const handleUndoKey = (e) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+      if (e.key.toLowerCase() !== 'z') return;
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        e.target?.isContentEditable
+      ) {
+        return;
+      }
+      const undoable = [...toasts].reverse().find(
+        (item) => typeof item.action?.onClick === 'function'
+      );
+      if (!undoable) return;
+      e.preventDefault();
+      undoable.action.onClick();
+      dismissToast(undoable.id);
+    };
+    window.addEventListener('keydown', handleUndoKey);
+    return () => window.removeEventListener('keydown', handleUndoKey);
+  }, [toasts, dismissToast]);
+
   useEffect(() => {
     if (!confirmState) return;
     const handleKeyDown = (e) => {
@@ -175,9 +201,11 @@ export function FeedbackProvider({ children }) {
                       item.action.onClick();
                       dismissToast(item.id);
                     }}
-                    className="px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white font-semibold transition flex-shrink-0"
+                    title="Cmd/Ctrl + Z"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white font-semibold transition flex-shrink-0"
                   >
-                    {item.action.label}
+                    <span>{item.action.label}</span>
+                    <kbd className="hidden sm:inline text-[9px] opacity-75 font-mono">⌘Z</kbd>
                   </button>
                 )}
                 <button

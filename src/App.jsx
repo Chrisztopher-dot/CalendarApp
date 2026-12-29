@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import Navbar from './components/layout/Navbar';
 import MobileBottomNav from './components/layout/MobileBottomNav';
 import LoginModal from './components/auth/LoginModal';
@@ -99,12 +99,24 @@ export default function App() {
     isAssistantOpen ||
     isQuickMoodOpen;
 
-  // Global Cmd/Ctrl + K shortcut for Command Palette + 'M' for quick mood check-in
+  // Global shortcuts: Cmd/Ctrl + K (Command Palette), 'M' (Mood check-in), 'G' then 'A' (Loom Assistant)
+  const gChordTimerRef = useRef(null);
+  const gChordActiveRef = useRef(false);
+
   useEffect(() => {
+    const clearGChord = () => {
+      gChordActiveRef.current = false;
+      if (gChordTimerRef.current) {
+        window.clearTimeout(gChordTimerRef.current);
+        gChordTimerRef.current = null;
+      }
+    };
+
     const handleGlobalKeyDown = (e) => {
       if (!currentUser?.email) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        clearGChord();
         setIsCommandOpen((prev) => !prev);
         return;
       }
@@ -120,7 +132,24 @@ export default function App() {
       ) {
         return;
       }
-      if (e.key.toLowerCase() === 'm' && !hasAnyGlobalModalOpen && !document.querySelector('[role="dialog"]')) {
+      const key = e.key.toLowerCase();
+      if (key === 'g' && !hasAnyGlobalModalOpen && !document.querySelector('[role="dialog"]')) {
+        gChordActiveRef.current = true;
+        if (gChordTimerRef.current) window.clearTimeout(gChordTimerRef.current);
+        gChordTimerRef.current = window.setTimeout(() => {
+          gChordActiveRef.current = false;
+          gChordTimerRef.current = null;
+        }, 900);
+        return;
+      }
+      if (key === 'a' && gChordActiveRef.current && !hasAnyGlobalModalOpen && !document.querySelector('[role="dialog"]')) {
+        e.preventDefault();
+        clearGChord();
+        setIsAssistantOpen(true);
+        return;
+      }
+      clearGChord();
+      if (key === 'm' && !hasAnyGlobalModalOpen && !document.querySelector('[role="dialog"]')) {
         e.preventDefault();
         const targetDate = format(new Date(), 'yyyy-MM-dd');
         setQuickMoodDate(targetDate);
@@ -129,7 +158,10 @@ export default function App() {
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+    return () => {
+      clearGChord();
+      window.removeEventListener('keydown', handleGlobalKeyDown);
+    };
   }, [currentUser?.email, userData?.moods, hasAnyGlobalModalOpen]);
 
   const setActiveTab = (tab) => {
@@ -256,6 +288,7 @@ export default function App() {
         onOpenBackup={() => setIsBackupOpen(true)}
         onOpenAccount={() => setIsAccountOpen(true)}
         onOpenCommandPalette={() => setIsCommandOpen(true)}
+        onOpenAssistant={() => setIsAssistantOpen(true)}
       />
 
       {/* Subheader: Calendar Info Bar (hidden on Dashboard where the hero already shows it) */}
@@ -402,7 +435,7 @@ export default function App() {
         type="button"
         onClick={() => setIsAssistantOpen(true)}
         aria-label={t('assistant.trigger')}
-        title={`${t('assistant.title')} (Cmd/Ctrl + K)`}
+        title={`${t('assistant.title')} (G → A / Cmd+K)`}
         className="loom-glass fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-30 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-sky-300 hover:text-white shadow-xl hover:scale-[1.03] active:scale-95 transition"
       >
         <Sparkles className="w-3.5 h-3.5" />

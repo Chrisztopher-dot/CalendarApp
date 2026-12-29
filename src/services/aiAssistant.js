@@ -1,29 +1,47 @@
-import { format } from 'date-fns';
 import { idbGet, idbSet, idbDelete } from './idbStorage.js';
 import { getLanguageInfo } from '../i18n/languages.js';
-import { expandEventsForRange } from '../utils/recurrence.js';
-import { calculateDailyEnergyBudget, resolveEnergyCapacity } from './energyBudget.js';
-import { generateOnDeviceInsights } from './analyticsEngine.js';
+import { ACTIVITY_TAGS } from '../data/moodConstants.js';
+import {
+  DEFAULT_CONTEXT_SCOPES,
+  buildAssistantContext,
+  estimateContextTokens,
+} from './contextBuilder.ts';
+
+export { DEFAULT_CONTEXT_SCOPES, buildAssistantContext, estimateContextTokens };
 
 /**
  * Loom Assistant — Provider/Adapter Pattern with BYOK & Zero-Cost Local Demo Fallback.
  *
  * Security & Privacy guarantees:
  * 1. API keys are stored strictly in a dedicated IndexedDB record (`loom_ai_config`),
- *    NEVER in localStorage, NEVER in JSON/gzip/encrypted backups, and NEVER logged.
+ *    NEVER in localStorage, NEVER in JSON/gzip/encrypted backups, NEVER sent to `.ics` proxy,
+ *    and NEVER logged.
  * 2. When no API key is configured (default), prompts never leave the browser:
  *    responses are generated deterministically on-device over opted-in context only.
- * 3. Action cards emitted by any adapter pass through a strict allowlist validator.
+ * 3. Every proposed action from any adapter passes through strict schema validation
+ *    and requires explicit Human-in-the-Loop confirmation before mutating IndexedDB.
  */
 
 export const AI_CONFIG_IDB_KEY = 'loom_ai_config';
-const ALLOWED_ACTION_TYPES = new Set([
+
+export const ALLOWED_ACTION_TYPES = new Set([
   'create_event',
+  'create_journal_note',
+  'log_mood',
   'start_pomodoro',
-  'save_journal',
+  'reschedule_event',
   'open_ritual',
   'open_weekly_review',
 ]);
+
+const VALID_SECTIONS = new Set(['Work', 'Health', 'Activities', 'Hobbies', 'Production']);
+const VALID_ENERGY = new Set(['draining', 'neutral', 'energizing']);
+const VALID_SLOTS = new Set(['morning', 'afternoon', 'evening']);
+const VALID_ACTIVITIES = new Set(ACTIVITY_TAGS.map((tag) => tag.id));
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const MAX_PROPOSED_ACTIONS = 5;
 
 export const DEFAULT_AI_CONFIG = {
   provider: 'local', // 'local' | 'gemini' | 'openai'
@@ -48,6 +66,41 @@ export function isValidAiEndpoint(rawUrl) {
   } catch {
     return false;
   }
+}
+
+export function isValidIsoDate(str) {
+  if (typeof str !== 'string' || !ISO_DATE_RE.test(str)) return false;
+  const [y, m, d] = str.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+export function isValidTimeStr(str) {
+  return typeof str === 'string' && TIME_HHMM_RE.test(str);
+}
+
+function hasDangerousOwnKey(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  for (const key of Object.getOwnPropertyNames(obj)) {
+    if (DANGEROUS_KEYS.has(key)) return true;
+  }
+  return false;
+}
+
+function cleanStr(val, maxLen) {
+  if (typeof val !== 'string') return '';
+  return val.trim().slice(0, maxLen);
+}
+
+export function getSlotFromTime(hhmm = '09:00') {
+  const hour = Number(String(hhmm).split(':')[0]);
+  if (!Number.isFinite(hour) || hour < 12) return 'morning';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
 }
 
 export async function loadAiConfig() {
@@ -86,110 +139,283 @@ export async function clearAiConfig() {
 }
 
 /**
- * Strictly opt-in read-only context builder. Only includes sections toggled on by the user.
+ * Strict schema validator for proposed AI write/navigation actions.
+ * Rejects malformed payloads, invalid dates/times, unknown IDs, disallowed enums,
+ * and prototype-pollution keys so AI output can never corrupt IndexedDB.
  */
-export function buildAssistantContext(
-  userData = {},
-  { includeCalendar = true, includeMood = true, includeGoals = true } = {},
-  now = new Date()
-) {
-  const todayStr = format(now, 'yyyy-MM-dd');
-  const capacity = resolveEnergyCapacity(userData?.settings);
-  const ctx = {
-    date: todayStr,
-    time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
-    includedScopes: [],
+export function validateProposedActions(actions, options = {}) {
+  if (!Array.isArray(actions)) return [];
+  const todayStr = isValidIsoDate(options.todayStr) ? options.todayStr : null;
+  const knownEventIds = options.knownEventIds instanceof Set ? options.knownEventIds : null;
+
+  const clean = [];
+  for (let idx = 0; idx < actions.length; idx += 1) {
+    const raw = actions[idx];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    if (hasDangerousOwnKey(raw)) continue;
+
+    // Normalize legacy `save_journal` alias to canonical `create_journal_note`
+    const type = raw.type === 'save_journal' ? 'create_journal_note' : raw.type;
+    if (!ALLOWED_ACTION_TYPES.has(type)) continue;
+
+    const rawPayload = raw.payload;
+    if (rawPayload !== undefined && (!rawPayload || typeof rawPayload !== 'object' || Array.isArray(rawPayload))) {
+      continue;
+    }
+    const p = rawPayload || {};
+    if (hasDangerousOwnKey(p)) continue;
+
+    const label = cleanStr(raw.label, 72) || type;
+    const id = cleanStr(raw.id, 64) || `act-${idx}-${type}`;
+
+    if (type === 'create_event') {
+      const title = cleanStr(p.title, 120);
+      if (!title) continue;
+      const date = p.date !== undefined ? p.date : todayStr;
+      if (!date || !isValidIsoDate(date)) continue;
+
+      const startTime = p.startTime !== undefined ? p.startTime : '11:00';
+      const endTime = p.endTime !== undefined ? p.endTime : '11:45';
+      if (!isValidTimeStr(startTime) || !isValidTimeStr(endTime)) continue;
+      if (endTime < startTime) continue;
+
+      const section = VALID_SECTIONS.has(p.section) ? p.section : 'Work';
+      const energy = VALID_ENERGY.has(p.energy) ? p.energy : 'neutral';
+      const description = cleanStr(p.description, 400);
+
+      clean.push({
+        id,
+        type,
+        label,
+        payload: {
+          title,
+          date,
+          startTime,
+          endTime,
+          section,
+          energy,
+          ...(description ? { description } : {}),
+        },
+      });
+    } else if (type === 'create_journal_note') {
+      const content = cleanStr(p.content, 4000);
+      if (!content) continue;
+      const title = cleanStr(p.title, 120) || (todayStr ? `Loom Assistant (${todayStr})` : 'Loom Assistant Note');
+      const date = p.date !== undefined ? p.date : todayStr;
+      if (!date || !isValidIsoDate(date)) continue;
+      const section = VALID_SECTIONS.has(p.section) ? p.section : 'Work';
+
+      clean.push({
+        id,
+        type,
+        label,
+        payload: { title, date, section, content },
+      });
+    } else if (type === 'log_mood') {
+      const score = p.score;
+      if (typeof score !== 'number' || !Number.isInteger(score) || score < 1 || score > 5) {
+        continue;
+      }
+      const slot = VALID_SLOTS.has(p.slot) ? p.slot : null;
+      if (!slot) continue;
+      const date = p.date !== undefined ? p.date : todayStr;
+      if (!date || !isValidIsoDate(date)) continue;
+      const activities = Array.isArray(p.activities)
+        ? p.activities.filter((a) => typeof a === 'string' && VALID_ACTIVITIES.has(a)).slice(0, 6)
+        : [];
+      const note = cleanStr(p.note, 400);
+
+      clean.push({
+        id,
+        type,
+        label,
+        payload: {
+          date,
+          slot,
+          score,
+          activities,
+          ...(note ? { note } : {}),
+        },
+      });
+    } else if (type === 'start_pomodoro') {
+      const title = cleanStr(p.title, 120) || 'Focus Session';
+      const section = VALID_SECTIONS.has(p.section) ? p.section : 'Work';
+      let durationMinutes = 25;
+      if (p.durationMinutes !== undefined) {
+        if (typeof p.durationMinutes !== 'number' || !Number.isFinite(p.durationMinutes)) continue;
+        durationMinutes = Math.max(5, Math.min(90, Math.round(p.durationMinutes)));
+      }
+      clean.push({
+        id,
+        type,
+        label,
+        payload: { title, section, durationMinutes },
+      });
+    } else if (type === 'reschedule_event') {
+      const eventId = cleanStr(p.eventId, 120);
+      if (!eventId) continue;
+      if (knownEventIds && !knownEventIds.has(eventId)) continue;
+      const toDate = p.toDate;
+      if (!isValidIsoDate(toDate)) continue;
+      const fromDate = p.fromDate;
+      if (fromDate !== undefined && !isValidIsoDate(fromDate)) continue;
+      if (fromDate && fromDate === toDate) continue;
+      const eventTitle = cleanStr(p.eventTitle, 120);
+      const reason = cleanStr(p.reason, 240);
+
+      clean.push({
+        id,
+        type,
+        label,
+        payload: {
+          eventId,
+          ...(eventTitle ? { eventTitle } : {}),
+          ...(fromDate ? { fromDate } : {}),
+          toDate,
+          ...(reason ? { reason } : {}),
+        },
+      });
+    } else if (type === 'open_ritual') {
+      const mode = p.mode === 'evening' ? 'evening' : 'morning';
+      clean.push({ id, type, label, payload: { mode } });
+    } else if (type === 'open_weekly_review') {
+      clean.push({ id, type, label, payload: {} });
+    }
+
+    if (clean.length >= MAX_PROPOSED_ACTIONS) break;
+  }
+
+  return clean;
+}
+
+// Backward-compatible alias
+export const sanitizeAssistantActions = validateProposedActions;
+
+function collectKnownEventIds(context) {
+  const ids = new Set();
+  const list = [
+    ...(context?.calendar?.todayEvents || []),
+    ...(context?.calendar?.upcomingEvents || []),
+  ];
+  for (const ev of list) {
+    if (ev?.id && !ev.isRecurring) {
+      ids.add(ev.id);
+    }
+  }
+  return ids.size > 0 ? ids : null;
+}
+
+function findRescheduleCandidate(context) {
+  const eh = context?.energyAndHabits;
+  const cal = context?.calendar;
+  if (!eh || !cal) return null;
+
+  const lightestDay = eh.weeklyBudget?.lightestDay;
+  if (!lightestDay) return null;
+
+  // Prefer a non-recurring draining event from today when today is overloaded
+  if (eh.todayBudget?.isOverloaded) {
+    const ev = (cal.todayEvents || []).find(
+      (e) => e.energy === 'draining' && !e.isRecurring && e.id && e.date && e.date !== lightestDay
+    );
+    if (ev) {
+      return { event: ev, toDate: lightestDay };
+    }
+  }
+
+  // Otherwise check any overloaded upcoming day inside the calendar window
+  const overloadedSet = new Set(eh.weeklyBudget?.overloadedDays || []);
+  if (overloadedSet.size > 0) {
+    const ev = (cal.upcomingEvents || []).find(
+      (e) =>
+        overloadedSet.has(e.date) &&
+        e.energy === 'draining' &&
+        !e.isRecurring &&
+        e.id &&
+        e.date !== lightestDay
+    );
+    if (ev) {
+      return { event: ev, toDate: lightestDay };
+    }
+  }
+
+  return null;
+}
+
+function trHelper(t) {
+  return (key, vars, fallback) => {
+    if (typeof t === 'function') {
+      const val = t(key, vars);
+      if (val && val !== key) return val;
+    }
+    return fallback;
   };
-
-  if (includeCalendar) {
-    const todayEvents = expandEventsForRange(userData?.events || [], todayStr, todayStr)
-      .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''))
-      .map((e) => ({
-        title: e.title,
-        startTime: e.startTime || '',
-        endTime: e.endTime || '',
-        section: e.section || 'Work',
-        energy: e.energy || 'neutral',
-      }));
-    const energyBudget = calculateDailyEnergyBudget(todayEvents, capacity, todayStr);
-    ctx.calendar = {
-      todayEvents,
-      energyBudget,
-    };
-    ctx.includedScopes.push('calendar');
-  }
-
-  if (includeMood) {
-    const recentMoods = (userData?.moods || [])
-      .slice()
-      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-      .slice(0, 21);
-    const avgScore =
-      recentMoods.length > 0
-        ? Number((recentMoods.reduce((s, m) => s + (Number(m.score) || 0), 0) / recentMoods.length).toFixed(2))
-        : null;
-    const insights = generateOnDeviceInsights(userData);
-    ctx.mood = {
-      recentLogCount: recentMoods.length,
-      averageScore: avgScore,
-      topInsights: insights.slice(0, 3).map((ins) => ({
-        id: ins.id,
-        titleEn: ins.titleEn,
-        detailEn: ins.detailEn,
-        titleSv: ins.titleSv,
-        detailSv: ins.detailSv,
-        metric: ins.metric,
-      })),
-    };
-    ctx.includedScopes.push('mood');
-  }
-
-  if (includeGoals) {
-    const activeGoals = (userData?.goals || [])
-      .filter((g) => !g.completed)
-      .slice(0, 6)
-      .map((g) => ({
-        title: g.title,
-        period: g.period || 'weekly',
-        section: g.section || 'Work',
-        progress: Number(g.progress) || 0,
-        targetDate: g.targetDate || '',
-      }));
-    ctx.goals = {
-      activeCount: activeGoals.length,
-      activeGoals,
-    };
-    ctx.includedScopes.push('goals');
-  }
-
-  return ctx;
 }
 
 /**
- * Validate and sanitize structured action cards returned by any AI adapter.
+ * Safely parse structured JSON `{ text, proposedActions }` emitted by BYOK models,
+ * falling back cleanly to plain Markdown text when the model responds without JSON.
  */
-export function sanitizeAssistantActions(actions) {
-  if (!Array.isArray(actions)) return [];
-  const clean = [];
-  for (const act of actions) {
-    if (!act || typeof act !== 'object') continue;
-    if (!ALLOWED_ACTION_TYPES.has(act.type)) continue;
-    const label = typeof act.label === 'string' && act.label.trim() ? act.label.trim().slice(0, 64) : act.type;
-    const payload = act.payload && typeof act.payload === 'object' && !Array.isArray(act.payload)
-      ? {
-          title: typeof act.payload.title === 'string' ? act.payload.title.slice(0, 120) : undefined,
-          startTime: typeof act.payload.startTime === 'string' ? act.payload.startTime.slice(0, 5) : undefined,
-          endTime: typeof act.payload.endTime === 'string' ? act.payload.endTime.slice(0, 5) : undefined,
-          section: typeof act.payload.section === 'string' ? act.payload.section : undefined,
-          energy: ['draining', 'neutral', 'energizing'].includes(act.payload.energy) ? act.payload.energy : undefined,
-          content: typeof act.payload.content === 'string' ? act.payload.content.slice(0, 2000) : undefined,
-          mode: act.payload.mode === 'evening' ? 'evening' : act.payload.mode === 'morning' ? 'morning' : undefined,
-        }
-      : {};
-    clean.push({ type: act.type, label, payload });
-    if (clean.length >= 4) break;
+export function parseAssistantResponse(rawText, context, lang = 'en', t = null, knownEventIds = null) {
+  const tr = trHelper(t);
+  const isSv = lang === 'sv';
+  const trimmed = String(rawText || '').trim();
+  const fallbackText = tr('assistantExtra.noReply', null, isSv ? 'Inget svar mottogs.' : 'No response received.');
+
+  if (!trimmed) {
+    return { text: fallbackText, proposedActions: [] };
   }
-  return clean;
+
+  let candidate = null;
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) {
+    try {
+      candidate = JSON.parse(fenced[1].trim());
+    } catch {
+      candidate = null;
+    }
+  } else if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    try {
+      candidate = JSON.parse(trimmed);
+    } catch {
+      candidate = null;
+    }
+  }
+
+  if (candidate && typeof candidate === 'object' && typeof candidate.text === 'string') {
+    const proposedActions = validateProposedActions(candidate.proposedActions, {
+      todayStr: context?.date,
+      knownEventIds: knownEventIds || collectKnownEventIds(context),
+    });
+    return {
+      text: candidate.text.trim() || fallbackText,
+      proposedActions,
+    };
+  }
+
+  // Plain Markdown fallback with safe confirmation cards
+  const defaultActions = validateProposedActions(
+    [
+      {
+        type: 'create_journal_note',
+        label: tr('assistantExtra.actSaveJournal', null, isSv ? 'Spara i dagboken' : 'Save to Journal'),
+        payload: {
+          title: `Loom Assistant (${context?.date || ''})`.trim(),
+          date: context?.date,
+          section: 'Work',
+          content: trimmed,
+        },
+      },
+      {
+        type: 'start_pomodoro',
+        label: tr('assistantExtra.actStartPomodoro', null, isSv ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
+        payload: { title: 'Focus Session', section: 'Work', durationMinutes: 25 },
+      },
+    ],
+    { todayStr: context?.date }
+  );
+
+  return { text: trimmed, proposedActions: defaultActions };
 }
 
 /**
@@ -202,20 +428,22 @@ export function createLocalMockAdapter() {
     async respond(prompt, context, lang = 'en', t = null) {
       const q = String(prompt || '').toLowerCase();
       const isSv = lang === 'sv';
-      const tr = (key, vars, fallback) => {
-        if (typeof t === 'function') {
-          const val = t(key, vars);
-          if (val && val !== key) return val;
-        }
-        return fallback;
-      };
+      const tr = trHelper(t);
       const lines = [];
-      const actions = [];
+      const rawActions = [];
+      const currentSlot = getSlotFromTime(context?.time);
+      const knownEventIds = collectKnownEventIds(context);
 
-      const wantsEnergy = /energ|load|overload|tired|break|paus|trött|kapacitet|belast|ermüd|carga|épuis|sliten|kuormit/i.test(q);
-      const wantsMood = /mood|correlat|insight|pattern|feel|humör|mönster|insikt|känsl|stimmung|ánimo|humeur|humør|mieliala/i.test(q);
-      const wantsFocus = /focus|pomodoro|goal|mål|fokus|plan|priorit|enfoque|objectif|tavoite|ziel/i.test(q);
-      const wantsReview = /review|week|ritual|brief|shutdown|vecka|morgon|kväll|woche|semana|semaine|viikko/i.test(q);
+      const wantsWeeklySummary =
+        /summar.*week|weekly.*review|week.*summary|sammanfatt.*veck|veckoreflekt|wochenrück|resum.*seman|résum.*semain|ukeoppsumm|ugeopsumm|viikkokatsaus|viikko.*yhteenveto/i.test(q);
+      const wantsMood =
+        /mood|correlat|insight|pattern|feel|check-?in|boost|humör|mönster|insikt|känsl|stimmung|ánimo|humeur|humør|mieliala/i.test(q);
+      const wantsEnergy =
+        /energ|load|overload|tired|break|resched|move|plan.*day|dag.*energi|paus|trött|kapacitet|belast|ermüd|carga|épuis|sliten|kuormit|flytta|planera/i.test(q);
+      const wantsFocus =
+        /focus|pomodoro|goal|time for|find time|mål|fokus|priorit|enfoque|objectif|tavoite|ziel/i.test(q);
+      const wantsReview =
+        /ritual|brief|shutdown|morgon|kväll|morning|evening/i.test(q);
 
       if (wantsReview) {
         lines.push(
@@ -227,7 +455,7 @@ export function createLocalMockAdapter() {
               : 'Here are your reflection rituals — computed strictly on-device from your IndexedDB data.'
           )
         );
-        actions.push(
+        rawActions.push(
           {
             type: 'open_ritual',
             label: tr('assistantExtra.actOpenMorning', null, isSv ? 'Öppna Morgonbrief' : 'Open Morning Brief'),
@@ -239,64 +467,261 @@ export function createLocalMockAdapter() {
             payload: {},
           }
         );
-      } else if (wantsMood && context.mood) {
-        const avg = context.mood.averageScore;
-        const avgLabel = avg !== null ? `${avg}/5` : '—';
+      } else if (wantsWeeklySummary) {
         lines.push(
           tr(
-            'assistantExtra.replyMoodAvg',
-            { count: context.mood.recentLogCount, avg: avgLabel },
-            isSv
-              ? `Ditt snitthumör över de senaste ${context.mood.recentLogCount} registreringarna är **${avgLabel}**.`
-              : `Your recent average mood across ${context.mood.recentLogCount} check-ins is **${avgLabel}**.`
+            'assistantExtra.replyWeekSummaryTitle',
+            { date: context.date },
+            isSv ? `### Veckosammanfattning (${context.date})` : `### Weekly Summary (${context.date})`
           )
         );
-        if (context.mood.topInsights.length > 0) {
-          lines.push('');
-          context.mood.topInsights.forEach((ins) => {
-            const title = ins.titleKey && typeof t === 'function' ? t(ins.titleKey, ins.params) : (isSv ? ins.titleSv : ins.titleEn);
-            const detail = ins.detailKey && typeof t === 'function' ? t(ins.detailKey, ins.params) : (isSv ? ins.detailSv : ins.detailEn);
-            lines.push(`- **${title}** — ${detail}`);
-          });
-        }
-        actions.push({
-          type: 'save_journal',
-          label: tr('assistantExtra.actSaveInsights', null, isSv ? 'Spara insikter i dagboken' : 'Save Insights to Journal'),
-          payload: {
-            title: tr('assistantExtra.actInsightsTitle', { date: context.date }, isSv ? `Humörinsikter (${context.date})` : `Mood Insights (${context.date})`),
-            section: 'Health',
-            content: lines.join('\n'),
-          },
-        });
-      } else if (wantsEnergy && context.calendar) {
-        const eb = context.calendar.energyBudget;
-        if (eb.isOverloaded) {
+        if (context.calendar) {
+          const totalEvs = (context.calendar.todayEvents?.length || 0) + (context.calendar.upcomingEvents?.length || 0);
           lines.push(
             tr(
-              'assistantExtra.replyEnergyOver',
-              { hours: eb.drainingHours, capacity: eb.capacity },
+              'assistantExtra.replyWeekCal',
+              { count: totalEvs },
+              isSv ? `- **Kalender:** ${totalEvs} händelser idag och närmaste 6 dagarna.` : `- **Calendar:** ${totalEvs} events across today and the next 6 days.`
+            )
+          );
+        }
+        if (context.energyAndHabits) {
+          const wb = context.energyAndHabits.weeklyBudget;
+          const eh = context.energyAndHabits;
+          lines.push(
+            tr(
+              'assistantExtra.replyWeekEnergy',
+              {
+                draining: wb.drainingHours,
+                energizing: wb.energizingHours,
+                done: eh.habitsCompletedToday,
+                total: eh.habitsTotal,
+              },
               isSv
-                ? `⚠️ Dagens schema har **${eb.drainingHours}h** krävande händelser (över din kapacitet på ${eb.capacity}h). Överväg att lägga in en återhämtningspaus eller flytta ett möte till imorgon.`
-                : `⚠️ Today carries **${eb.drainingHours}h** of draining load (over your ${eb.capacity}h capacity). Consider inserting a recovery break or rolling a low-priority block to tomorrow.`
+                ? `- **Energi & vanor:** ${wb.drainingHours}h krävande / ${wb.energizingHours}h energigivande · ${eh.habitsCompletedToday}/${eh.habitsTotal} vanor klara idag.`
+                : `- **Energy & habits:** ${wb.drainingHours}h draining / ${wb.energizingHours}h energizing · ${eh.habitsCompletedToday}/${eh.habitsTotal} habits done today.`
+            )
+          );
+        }
+        if (context.mood) {
+          lines.push(
+            tr(
+              'assistantExtra.replyBriefMood',
+              { avg: context.mood.averageScore ?? '—', extra: '' },
+              isSv
+                ? `- **Humör:** snitt ${context.mood.averageScore ?? '—'}/5.`
+                : `- **Mood:** avg ${context.mood.averageScore ?? '—'}/5.`
+            )
+          );
+        }
+        if (context.goals) {
+          lines.push(
+            tr(
+              'assistantExtra.replyBriefGoals',
+              { count: context.goals.activeCount, extra: '' },
+              isSv
+                ? `- **Aktiva mål:** ${context.goals.activeCount} st.`
+                : `- **Active goals:** ${context.goals.activeCount}.`
+            )
+          );
+        }
+        if (context.journal) {
+          lines.push(
+            tr(
+              'assistantExtra.replyWeekJournal',
+              { count: context.journal.recentCount },
+              isSv
+                ? `- **Dagbok:** ${context.journal.recentCount} olåsta anteckningar.`
+                : `- **Journal:** ${context.journal.recentCount} unlocked entries available.`
+            )
+          );
+        }
+        if (context.includedScopes.length === 0) {
+          lines.push(
+            tr(
+              'assistantExtra.replyNoScopes',
+              null,
+              isSv
+                ? '_Inga datakällor är valda ovan — slå på minst en växlare för personliga insikter._'
+                : '_No context scopes are enabled above — toggle one on for tailored on-device insights._'
+            )
+          );
+        }
+
+        rawActions.push(
+          {
+            type: 'create_journal_note',
+            label: tr('assistantExtra.actSaveJournal', null, isSv ? 'Spara i dagboken' : 'Save to Journal'),
+            payload: {
+              title: tr('assistantExtra.actWeekSummaryTitle', { date: context.date }, isSv ? `Veckosammanfattning (${context.date})` : `Weekly Summary (${context.date})`),
+              date: context.date,
+              section: 'Work',
+              content: lines.join('\n'),
+            },
+          },
+          {
+            type: 'open_weekly_review',
+            label: tr('assistantExtra.actStartReview', null, isSv ? 'Starta Veckoreflektion' : 'Start Weekly Review'),
+            payload: {},
+          }
+        );
+      } else if (wantsMood) {
+        if (context.mood) {
+          const avg = context.mood.averageScore;
+          const avgLabel = avg !== null ? `${avg}/5` : '—';
+          lines.push(
+            tr(
+              'assistantExtra.replyMoodAvg',
+              { count: context.mood.recentLogCount, avg: avgLabel },
+              isSv
+                ? `Ditt snitthumör över de senaste ${context.mood.recentLogCount} registreringarna är **${avgLabel}**.`
+                : `Your recent average mood across ${context.mood.recentLogCount} check-ins is **${avgLabel}**.`
+            )
+          );
+          if (context.mood.topInsights.length > 0) {
+            lines.push('');
+            context.mood.topInsights.forEach((ins) => {
+              const title = ins.titleKey && typeof t === 'function' ? t(ins.titleKey, ins.params) : (isSv ? ins.titleSv : ins.titleEn);
+              const detail = ins.detailKey && typeof t === 'function' ? t(ins.detailKey, ins.params) : (isSv ? ins.detailSv : ins.detailEn);
+              lines.push(`- **${title}** — ${detail}`);
+            });
+          }
+          const suggestedScore = avg !== null ? Math.max(1, Math.min(5, Math.round(avg))) : 4;
+          rawActions.push(
+            {
+              type: 'log_mood',
+              label: tr('assistantExtra.actLogMood', null, isSv ? 'Logga humörcheck-in' : 'Log Mood Check-in'),
+              payload: {
+                date: context.date,
+                slot: currentSlot,
+                score: suggestedScore,
+                activities: [],
+                note: tr('assistantExtra.moodNoteDefault', null, isSv ? 'Check-in via Loom Assistant' : 'Check-in via Loom Assistant'),
+              },
+            },
+            {
+              type: 'create_journal_note',
+              label: tr('assistantExtra.actSaveInsights', null, isSv ? 'Spara insikter i dagboken' : 'Save Insights to Journal'),
+              payload: {
+                title: tr('assistantExtra.actInsightsTitle', { date: context.date }, isSv ? `Humörinsikter (${context.date})` : `Mood Insights (${context.date})`),
+                date: context.date,
+                section: 'Health',
+                content: lines.join('\n'),
+              },
+            }
+          );
+        } else {
+          lines.push(
+            tr(
+              'assistantExtra.replyEnableMood',
+              null,
+              isSv
+                ? 'Aktivera **Humörtrender & insikter** ovan för att se korrelationer. Du kan ändå registrera en snabb check-in direkt:'
+                : 'Toggle **Mood Trends & Correlation Insights** on above to see patterns. You can still log a quick check-in now:'
+            )
+          );
+          rawActions.push({
+            type: 'log_mood',
+            label: tr('assistantExtra.actLogMood', null, isSv ? 'Logga humörcheck-in' : 'Log Mood Check-in'),
+            payload: {
+              date: context.date,
+              slot: currentSlot,
+              score: 4,
+              activities: [],
+              note: '',
+            },
+          });
+        }
+      } else if (wantsEnergy) {
+        const eh = context.energyAndHabits;
+        const candidate = findRescheduleCandidate(context);
+        if (eh?.todayBudget?.isOverloaded || eh?.weeklyBudget?.isOverloaded) {
+          if (eh.todayBudget.isOverloaded) {
+            lines.push(
+              tr(
+                'assistantExtra.replyEnergyOver',
+                { hours: eh.todayBudget.drainingHours, capacity: eh.capacityHours },
+                isSv
+                  ? `⚠️ Dagens schema har **${eh.todayBudget.drainingHours}h** krävande händelser (över din kapacitet på ${eh.capacityHours}h).`
+                  : `⚠️ Today carries **${eh.todayBudget.drainingHours}h** of draining load (over your ${eh.capacityHours}h capacity).`
+              )
+            );
+          } else if (eh.weeklyBudget.overloadedDays.length > 0) {
+            lines.push(
+              tr(
+                'assistantExtra.replyWeekOverload',
+                { days: eh.weeklyBudget.overloadedDays.join(', ') },
+                isSv
+                  ? `⚠️ Veckan har överbelastade dagar: **${eh.weeklyBudget.overloadedDays.join(', ')}**.`
+                  : `⚠️ Your week has overloaded day(s): **${eh.weeklyBudget.overloadedDays.join(', ')}**.`
+              )
+            );
+          } else {
+            lines.push(
+              tr(
+                'assistantExtra.replyEnergyOver',
+                { hours: eh.weeklyBudget.drainingHours, capacity: eh.capacityHours * 5 },
+                isSv
+                  ? `⚠️ Veckan har **${eh.weeklyBudget.drainingHours}h** krävande händelser (över veckokapaciteten på ${eh.capacityHours * 5}h).`
+                  : `⚠️ Your week carries **${eh.weeklyBudget.drainingHours}h** of draining load (over your ${eh.capacityHours * 5}h weekly capacity).`
+              )
+            );
+          }
+          if (candidate) {
+            lines.push(
+              tr(
+                'assistantExtra.replySuggestReschedule',
+                { title: candidate.event.title, from: candidate.event.date, to: candidate.toDate },
+                isSv
+                  ? `Förslag: flytta **${candidate.event.title}** från ${candidate.event.date} till den lättare dagen **${candidate.toDate}**.`
+                  : `Suggestion: reschedule **${candidate.event.title}** from ${candidate.event.date} to lighter day **${candidate.toDate}**.`
+              )
+            );
+            rawActions.push({
+              type: 'reschedule_event',
+              label: tr('assistantExtra.actReschedule', null, isSv ? 'Flytta till lättare dag' : 'Reschedule to Lighter Day'),
+              payload: {
+                eventId: candidate.event.id,
+                eventTitle: candidate.event.title,
+                fromDate: candidate.event.date,
+                toDate: candidate.toDate,
+                reason: tr('assistantExtra.rescheduleReason', null, isSv ? 'Balanserar energibudgeten' : 'Balances daily energy budget'),
+              },
+            });
+          }
+        } else if (eh) {
+          lines.push(
+            tr(
+              'assistantExtra.replyEnergyOk',
+              {
+                draining: eh.todayBudget.drainingHours,
+                capacity: eh.capacityHours,
+                energizing: eh.todayBudget.energizingHours,
+              },
+              isSv
+                ? `Din energibudget idag ser balanserad ut: **${eh.todayBudget.drainingHours}h / ${eh.capacityHours}h** krävande och **${eh.todayBudget.energizingHours}h** energigivande.`
+                : `Your energy budget today looks sustainable: **${eh.todayBudget.drainingHours}h / ${eh.capacityHours}h** draining load and **${eh.todayBudget.energizingHours}h** energizing recovery.`
             )
           );
         } else {
           lines.push(
             tr(
-              'assistantExtra.replyEnergyOk',
-              { draining: eb.drainingHours, capacity: eb.capacity, energizing: eb.energizingHours },
+              'assistantExtra.replyEnableEnergy',
+              null,
               isSv
-                ? `Din energibudget idag ser balanserad ut: **${eb.drainingHours}h / ${eb.capacity}h** krävande och **${eb.energizingHours}h** energigivande.`
-                : `Your energy budget today looks sustainable: **${eb.drainingHours}h / ${eb.capacity}h** draining load and **${eb.energizingHours}h** energizing recovery.`
+                ? 'Aktivera **Energibudget & vanor** ovan för en detaljerad kapacitetsanalys.'
+                : 'Enable **Energy Budget & Habits** above for a detailed capacity breakdown.'
             )
           );
         }
-        actions.push(
+
+        rawActions.push(
           {
             type: 'create_event',
             label: tr('assistantExtra.actRecoveryWalk', null, isSv ? 'Lägg in 20 min återhämtning' : 'Schedule 20m Recovery Walk'),
             payload: {
               title: tr('assistantExtra.actRecoveryTitle', null, isSv ? 'Återhämtningspromenad' : 'Recovery Walk'),
+              date: context.date,
               startTime: '15:30',
               endTime: '15:50',
               section: 'Health',
@@ -306,11 +731,11 @@ export function createLocalMockAdapter() {
           {
             type: 'start_pomodoro',
             label: tr('assistantExtra.actStartPomodoro', null, isSv ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
-            payload: { title: tr('assistantExtra.focusBlock', null, isSv ? 'Fokuspass' : 'Deep Work Session'), section: 'Work' },
+            payload: { title: tr('assistantExtra.focusBlock', null, isSv ? 'Fokuspass' : 'Deep Work Session'), section: 'Work', durationMinutes: 25 },
           }
         );
-      } else if (wantsFocus && context.goals) {
-        const topGoal = context.goals.activeGoals[0];
+      } else if (wantsFocus) {
+        const topGoal = context.goals?.activeGoals?.[0];
         if (topGoal) {
           lines.push(
             tr(
@@ -321,17 +746,18 @@ export function createLocalMockAdapter() {
                 : `Your top active goal is **${topGoal.title}** (${topGoal.progress}% complete). A single 25-minute Pomodoro sprint builds momentum without overloading your day.`
             )
           );
-          actions.push(
+          rawActions.push(
             {
               type: 'start_pomodoro',
-              label: tr('assistantExtra.actStartPomodoro', null, isSv ? `Starta 25m på "${topGoal.title.slice(0, 22)}"` : `Start 25m Pomodoro`),
-              payload: { title: topGoal.title, section: topGoal.section },
+              label: tr('assistantExtra.actStartPomodoro', null, isSv ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
+              payload: { title: topGoal.title, section: topGoal.section, durationMinutes: 25 },
             },
             {
               type: 'create_event',
-              label: tr('assistantExtra.actBlockFocus', null, isSv ? 'Blockera 60 min fokus' : 'Create Calendar Event'),
+              label: tr('assistantExtra.actBlockFocus', null, isSv ? 'Blockera 60 min fokus' : 'Block 60m Focus'),
               payload: {
                 title: `🎯 ${topGoal.title}`,
+                date: context.date,
                 startTime: '09:00',
                 endTime: '10:00',
                 section: topGoal.section,
@@ -345,13 +771,13 @@ export function createLocalMockAdapter() {
               'assistantExtra.replyNoGoals',
               null,
               isSv
-                ? 'Inga aktiva mål delades i kontexten. Aktivera "Inkludera aktiva mål" eller skapa ett nytt mål.'
-                : 'No active goals are in the shared context. Enable "Include Active Goals" or create one first.'
+                ? 'Inga aktiva mål delades i kontexten. Aktivera "Aktiva mål & milstolpar" eller skapa ett nytt mål.'
+                : 'No active goals are in the shared context. Enable "Active Goals & Milestones" or create one first.'
             )
           );
         }
       } else {
-        // Comprehensive daily briefing over whatever scopes are opted in
+        // Comprehensive daily briefing over opted-in scopes
         lines.push(
           tr(
             'assistantExtra.replyBriefTitle',
@@ -361,15 +787,32 @@ export function createLocalMockAdapter() {
         );
         if (context.calendar) {
           const evs = context.calendar.todayEvents;
-          const eb = context.calendar.energyBudget;
-          const flag = eb.isOverloaded ? tr('assistantExtra.replyBriefOverload', null, isSv ? ' ⚠️ överlast' : ' ⚠️ overloaded') : '';
+          const eb = context.energyAndHabits?.todayBudget;
+          const flag = eb?.isOverloaded ? tr('assistantExtra.replyBriefOverload', null, isSv ? ' ⚠️ överlast' : ' ⚠️ overloaded') : '';
           lines.push(
             tr(
               'assistantExtra.replyBriefCal',
-              { count: evs.length, draining: eb.drainingHours, capacity: eb.capacity, flag },
+              {
+                count: evs.length,
+                draining: eb?.drainingHours ?? 0,
+                capacity: context.energyAndHabits?.capacityHours ?? 4,
+                flag,
+              },
               isSv
-                ? `- **Kalender:** ${evs.length} händelser idag (${eb.drainingHours}h / ${eb.capacity}h krävande${flag}).`
-                : `- **Calendar:** ${evs.length} event${evs.length === 1 ? '' : 's'} today (${eb.drainingHours}h / ${eb.capacity}h draining${flag}).`
+                ? `- **Kalender:** ${evs.length} händelser idag (${eb?.drainingHours ?? 0}h / ${context.energyAndHabits?.capacityHours ?? 4}h krävande${flag}).`
+                : `- **Calendar:** ${evs.length} event${evs.length === 1 ? '' : 's'} today (${eb?.drainingHours ?? 0}h / ${context.energyAndHabits?.capacityHours ?? 4}h draining${flag}).`
+            )
+          );
+        }
+        if (context.energyAndHabits) {
+          const eh = context.energyAndHabits;
+          lines.push(
+            tr(
+              'assistantExtra.replyBriefHabits',
+              { done: eh.habitsCompletedToday, total: eh.habitsTotal },
+              isSv
+                ? `- **Vanor:** ${eh.habitsCompletedToday}/${eh.habitsTotal} avklarade idag.`
+                : `- **Habits:** ${eh.habitsCompletedToday}/${eh.habitsTotal} completed today.`
             )
           );
         }
@@ -407,6 +850,17 @@ export function createLocalMockAdapter() {
             )
           );
         }
+        if (context.journal) {
+          lines.push(
+            tr(
+              'assistantExtra.replyWeekJournal',
+              { count: context.journal.recentCount },
+              isSv
+                ? `- **Dagbok:** ${context.journal.recentCount} olåsta anteckningar.`
+                : `- **Journal:** ${context.journal.recentCount} unlocked entries available.`
+            )
+          );
+        }
         if (context.includedScopes.length === 0) {
           lines.push(
             tr(
@@ -419,17 +873,33 @@ export function createLocalMockAdapter() {
           );
         }
 
-        actions.push(
+        const candidate = findRescheduleCandidate(context);
+        if (candidate) {
+          rawActions.push({
+            type: 'reschedule_event',
+            label: tr('assistantExtra.actReschedule', null, isSv ? 'Flytta till lättare dag' : 'Reschedule to Lighter Day'),
+            payload: {
+              eventId: candidate.event.id,
+              eventTitle: candidate.event.title,
+              fromDate: candidate.event.date,
+              toDate: candidate.toDate,
+              reason: tr('assistantExtra.rescheduleReason', null, isSv ? 'Balanserar energibudgeten' : 'Balances daily energy budget'),
+            },
+          });
+        }
+
+        rawActions.push(
           {
             type: 'start_pomodoro',
             label: tr('assistantExtra.actStartPomodoro', null, isSv ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
-            payload: { title: context.goals?.activeGoals?.[0]?.title || 'Deep Work', section: 'Work' },
+            payload: { title: context.goals?.activeGoals?.[0]?.title || 'Deep Work', section: 'Work', durationMinutes: 25 },
           },
           {
             type: 'create_event',
             label: tr('assistantExtra.actAddFocus', null, isSv ? 'Lägg till fokustid' : 'Create Calendar Event'),
             payload: {
               title: tr('assistantExtra.focusBlock', null, isSv ? 'Fokusblock' : 'Focus Block'),
+              date: context.date,
               startTime: '11:00',
               endTime: '11:45',
               section: 'Work',
@@ -437,10 +907,11 @@ export function createLocalMockAdapter() {
             },
           },
           {
-            type: 'save_journal',
+            type: 'create_journal_note',
             label: tr('assistantExtra.actSaveJournal', null, isSv ? 'Spara i dagboken' : 'Save to Journal'),
             payload: {
               title: tr('assistantExtra.actDailyTitle', { date: context.date }, isSv ? `Dagssammanfattning (${context.date})` : `Daily Brief (${context.date})`),
+              date: context.date,
               section: 'Work',
               content: lines.join('\n'),
             },
@@ -448,9 +919,14 @@ export function createLocalMockAdapter() {
         );
       }
 
+      const proposedActions = validateProposedActions(rawActions, {
+        todayStr: context.date,
+        knownEventIds,
+      });
+
       return {
         text: lines.join('\n'),
-        actions: sanitizeAssistantActions(actions),
+        proposedActions,
         mode: 'local',
       };
     },
@@ -462,8 +938,12 @@ function buildSystemInstruction(lang) {
   return [
     'You are Loom Assistant inside a calm, privacy-first personal OS.',
     `Respond in concise ${aiLangName}.`,
-    'Provide grounded, practical advice strictly using the JSON context supplied by the user.',
-    'Keep responses brief (under 140 words) and calm in tone.',
+    'Provide grounded, practical advice strictly using the opted-in JSON context supplied by the user.',
+    'Keep prose brief (under 140 words) and calm in tone.',
+    'Optionally return ONLY a JSON object with shape:',
+    '{"text":"markdown reply","proposedActions":[{"type":"create_event|create_journal_note|log_mood|start_pomodoro|reschedule_event","label":"short button label","payload":{...}}]}',
+    'Valid payloads: create_event{title,date:YYYY-MM-DD,startTime:HH:MM,endTime:HH:MM,energy:draining|neutral|energizing,section:Work|Health|Activities|Hobbies|Production}; create_journal_note{title,date,section,content}; log_mood{date,slot:morning|afternoon|evening,score:1-5,activities:[],note}; start_pomodoro{title,section,durationMinutes:25}; reschedule_event{eventId,eventTitle,fromDate,toDate,reason}.',
+    'Only use real eventId values from the provided context for reschedule_event.',
   ].join(' ');
 }
 
@@ -476,13 +956,6 @@ export function createGeminiAdapter({ apiKey, model = 'gemini-2.5-flash' }) {
     isMock: false,
     async respond(prompt, context, lang = 'en', t = null) {
       if (!apiKey) throw new Error('Gemini API key is missing.');
-      const tr = (key, fallback) => {
-        if (typeof t === 'function') {
-          const val = t(key);
-          if (val && val !== key) return val;
-        }
-        return fallback;
-      };
       const chosenModel = model || 'gemini-2.5-flash';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
@@ -508,24 +981,12 @@ export function createGeminiAdapter({ apiKey, model = 'gemini-2.5-flash' }) {
         throw new Error(`Gemini API returned HTTP ${res.status}. Verify your API key and model name.`);
       }
       const data = await res.json();
-      const text =
-        data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('')?.trim() ||
-        tr('assistantExtra.noReply', lang === 'sv' ? 'Inget svar mottogs.' : 'No response received.');
+      const rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      const parsed = parseAssistantResponse(rawText, context, lang, t);
 
       return {
-        text,
-        actions: sanitizeAssistantActions([
-          {
-            type: 'save_journal',
-            label: tr('assistantExtra.actSaveJournal', lang === 'sv' ? 'Spara i dagboken' : 'Save to Journal'),
-            payload: { title: `Loom Assistant (${context.date})`, section: 'Work', content: text },
-          },
-          {
-            type: 'start_pomodoro',
-            label: tr('assistantExtra.actStartPomodoro', lang === 'sv' ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
-            payload: { title: 'Focus Session', section: 'Work' },
-          },
-        ]),
+        text: parsed.text,
+        proposedActions: parsed.proposedActions,
         mode: 'gemini',
       };
     },
@@ -547,13 +1008,6 @@ export function createOpenAICompatibleAdapter({
       if (!isValidAiEndpoint(endpoint)) {
         throw new Error('Invalid endpoint URL. Use https:// (or http://localhost for local models).');
       }
-      const tr = (key, fallback) => {
-        if (typeof t === 'function') {
-          const val = t(key);
-          if (val && val !== key) return val;
-        }
-        return fallback;
-      };
       const headers = { 'Content-Type': 'application/json' };
       if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
@@ -577,24 +1031,12 @@ export function createOpenAICompatibleAdapter({
         throw new Error(`OpenAI-compatible endpoint returned HTTP ${res.status}.`);
       }
       const data = await res.json();
-      const text =
-        data?.choices?.[0]?.message?.content?.trim() ||
-        tr('assistantExtra.noReply', lang === 'sv' ? 'Inget svar mottogs.' : 'No response received.');
+      const rawText = data?.choices?.[0]?.message?.content || '';
+      const parsed = parseAssistantResponse(rawText, context, lang, t);
 
       return {
-        text,
-        actions: sanitizeAssistantActions([
-          {
-            type: 'save_journal',
-            label: tr('assistantExtra.actSaveJournal', lang === 'sv' ? 'Spara i dagboken' : 'Save to Journal'),
-            payload: { title: `Loom Assistant (${context.date})`, section: 'Work', content: text },
-          },
-          {
-            type: 'start_pomodoro',
-            label: tr('assistantExtra.actStartPomodoro', lang === 'sv' ? 'Starta 25m Pomodoro' : 'Start 25m Pomodoro'),
-            payload: { title: 'Focus Session', section: 'Work' },
-          },
-        ]),
+        text: parsed.text,
+        proposedActions: parsed.proposedActions,
         mode: 'openai',
       };
     },

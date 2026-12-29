@@ -15,7 +15,8 @@ import {
   X,
   Sun,
   Moon,
-  Search
+  Search,
+  Sparkles
 } from 'lucide-react';
 import { logoutUser, resetDemoData } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -32,6 +33,7 @@ export default function Navbar({
   onOpenBackup,
   onOpenAccount,
   onOpenCommandPalette,
+  onOpenAssistant,
   userData,
   onOpenMoodCheckIn
 }) {
@@ -83,7 +85,7 @@ export default function Navbar({
                   {t('app.title')}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 hidden sm:block">{t('app.tagline')}</p>
+              <p className="text-[11px] text-slate-400 hidden lg:block whitespace-nowrap">{t('app.tagline')}</p>
             </div>
           </button>
 
@@ -99,6 +101,19 @@ export default function Navbar({
               >
                 <Search className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">⌘K</span>
+              </button>
+            )}
+
+            {/* Subtle Loom Assistant Button */}
+            {onOpenAssistant && (
+              <button
+                type="button"
+                onClick={onOpenAssistant}
+                aria-label={t('assistant.title')}
+                title={`${t('assistant.title')} (G → A)`}
+                className="p-2 text-sky-400 hover:text-sky-300 hover:bg-slate-800/80 rounded-lg transition"
+              >
+                <Sparkles className="w-4 h-4" />
               </button>
             )}
 
@@ -179,6 +194,17 @@ export default function Navbar({
 
           {/* Mobile menu hamburger button (< md) */}
           <div className="flex items-center space-x-1.5 md:hidden">
+            {onOpenAssistant && (
+              <button
+                type="button"
+                onClick={onOpenAssistant}
+                aria-label={t('assistant.title')}
+                title={t('assistant.title')}
+                className="p-1.5 text-sky-400 hover:text-sky-300 rounded-lg hover:bg-slate-800"
+              >
+                <Sparkles className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={toggleTheme}
