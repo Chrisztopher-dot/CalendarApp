@@ -1,7 +1,8 @@
 /**
- * Rich demo dataset dynamically generated around the user's current date.
- * Populates calendar events, 3x daily moods with activities, goals across all horizons & sections,
- * journal entries, and photo memories.
+ * Rich demo dataset dynamically generated around the user's current date for Loom.
+ * Populates calendar events (with energy tags & Pomodoro focus blocks),
+ * 3x daily moods with meaningful correlation signals (e.g. Outdoors -> higher evening mood),
+ * goals across all horizons & sections, daily habits with streaks, journal entries, and PNG photos.
  */
 
 function offsetDate(baseDate, daysOffset) {
@@ -17,24 +18,21 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
   const today = new Date();
   const todayStr = offsetDate(today, 0);
 
-  // Generate 15 days of mood tracking history (3 check-ins per day)
+  // Generate 15 days of mood tracking history (3 check-ins per day) with realistic correlations
   const moods = [];
 
   for (let i = -14; i <= 0; i++) {
     const dStr = offsetDate(today, i);
-    
-    // Day cycle pattern: creating realistic waves for the mood curve
-    const cycle = Math.sin((i + 14) * 0.7) * 1.5;
-    const baseScore = Math.min(5, Math.max(1, Math.round(3.5 + cycle + (Math.random() * 0.8 - 0.4))));
+    const hasOutdoors = i % 2 === 0;
 
     // Morning check-in
     moods.push({
       id: `mood-${dStr}-morning`,
       date: dStr,
       slot: 'morning',
-      score: Math.min(5, Math.max(1, baseScore + (i % 2 === 0 ? 0 : -1))),
-      activities: ['rest', 'food', (i % 3 === 0 ? 'workout' : 'reading')],
-      note: i === 0 ? 'Woke up feeling refreshed with morning coffee.' : 'Early start and mindfulness meditation.'
+      score: Math.min(5, Math.max(1, i % 3 === 0 ? 4 : i % 5 === 0 ? 2 : 3)),
+      activities: hasOutdoors ? ['rest', 'food', 'outdoors'] : ['rest', 'food', 'reading'],
+      note: i === 0 ? 'Woke up feeling refreshed with morning coffee and sunlight.' : 'Early start and quiet morning routine.'
     });
 
     // Afternoon check-in
@@ -42,23 +40,26 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       id: `mood-${dStr}-afternoon`,
       date: dStr,
       slot: 'afternoon',
-      score: baseScore,
-      activities: ['work', (i % 2 === 0 ? 'socialize' : 'food'), 'outdoors'],
-      note: i === 0 ? 'Productive project review with team.' : 'Completed focused coding block.'
+      score: Math.min(5, Math.max(1, hasOutdoors ? 4 : (i % 4 === 0 ? 2 : 3))),
+      activities: hasOutdoors ? ['work', 'outdoors', 'socialize'] : ['work', 'food'],
+      note: i === 0 ? 'Productive architecture review with the team.' : 'Completed deep work sprint before fika.'
     });
 
-    // Evening check-in
+    // Evening check-in (strong positive signal on Outdoors / Workout days)
+    const eveningScore = hasOutdoors ? (i % 4 === 0 ? 5 : 4) : (i % 3 === 0 ? 3 : 2);
     moods.push({
       id: `mood-${dStr}-evening`,
       date: dStr,
       slot: 'evening',
-      score: Math.min(5, Math.max(1, baseScore + (i % 4 === 0 ? 1 : 0))),
-      activities: ['friends', 'food', 'home', (i % 2 === 0 ? 'workout' : 'gaming')],
-      note: i === 0 ? 'Cooked Swedish salmon dinner with friends.' : 'Relaxing evening walk under northern skies.'
+      score: Math.min(5, Math.max(1, eveningScore)),
+      activities: hasOutdoors
+        ? ['friends', 'food', 'workout', 'outdoors']
+        : ['home', 'gaming'],
+      note: i === 0 ? 'Cooked Swedish salmon dinner with friends after an evening walk.' : 'Unwound calmly and read a few chapters.'
     });
   }
 
-  // Calendar Events across sections
+  // Calendar Events across sections with energy tags + morning Pomodoro focus blocks
   const events = [
     {
       id: 'evt-1',
@@ -67,7 +68,18 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '10:00',
       endTime: '11:30',
       section: 'Work',
-      description: 'Discuss EC2 deployment, containerization, and data caching strategy.'
+      energy: 'draining',
+      description: 'Discuss EC2 deployment, containerization, and IndexedDB caching strategy.'
+    },
+    {
+      id: 'evt-pomo-today',
+      title: '⏱️ Ship Loom Design System (25m)',
+      date: todayStr,
+      startTime: '09:00',
+      endTime: '09:25',
+      section: 'Work',
+      energy: 'neutral',
+      description: 'Logged from Focus Timer.'
     },
     {
       id: 'evt-2',
@@ -76,6 +88,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '14:30',
       endTime: '15:15',
       section: 'Activities',
+      energy: 'energizing',
       description: 'Traditional Swedish cinnamon buns and strategy brainstorm.'
     },
     {
@@ -85,6 +98,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '18:00',
       endTime: '19:15',
       section: 'Health',
+      energy: 'energizing',
       description: 'Bench press, pull-ups, and 20 min interval running.'
     },
     {
@@ -94,6 +108,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '19:00',
       endTime: '20:30',
       section: 'Hobbies',
+      energy: 'energizing',
       description: 'Practicing acoustic fingerstyle songs.'
     },
     {
@@ -103,6 +118,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '09:30',
       endTime: '11:00',
       section: 'Work',
+      energy: 'draining',
       description: 'Plan upcoming 2-week deliverable sprints.'
     },
     {
@@ -112,6 +128,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '13:00',
       endTime: '16:00',
       section: 'Production',
+      energy: 'energizing',
       description: 'Glazing modern minimalist coffee mugs and vases.'
     },
     {
@@ -121,6 +138,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '08:30',
       endTime: '10:00',
       section: 'Health',
+      energy: 'energizing',
       description: '10km morning run along scenic waterways.'
     },
     {
@@ -130,6 +148,7 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '18:30',
       endTime: '22:30',
       section: 'Activities',
+      energy: 'energizing',
       description: 'Seafood platter, sauna, and watching the sunset.'
     },
     {
@@ -139,13 +158,106 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       startTime: '15:00',
       endTime: '18:00',
       section: 'Production',
+      energy: 'energizing',
       description: 'Arranging analog synth stems and reverb buses.'
+    },
+    // Recent Pomodoro sessions in the 09:00-11:30 window so Best Focus Window lights up
+    {
+      id: 'evt-pomo-1',
+      title: '⏱️ Deep Work: Telemetry Pipeline (25m)',
+      date: offsetDate(today, -1),
+      startTime: '09:15',
+      endTime: '09:40',
+      section: 'Work',
+      energy: 'neutral',
+      description: 'Logged from Focus Timer.'
+    },
+    {
+      id: 'evt-pomo-2',
+      title: '⏱️ Refactor IndexedDB Layer (25m)',
+      date: offsetDate(today, -3),
+      startTime: '10:00',
+      endTime: '10:25',
+      section: 'Work',
+      energy: 'neutral',
+      description: 'Logged from Focus Timer.'
+    },
+    {
+      id: 'evt-pomo-3',
+      title: '⏱️ Write Vitest Coverage (25m)',
+      date: offsetDate(today, -4),
+      startTime: '09:30',
+      endTime: '09:55',
+      section: 'Work',
+      energy: 'neutral',
+      description: 'Logged from Focus Timer.'
+    },
+    {
+      id: 'evt-pomo-4',
+      title: '⏱️ Review Security Headers (25m)',
+      date: offsetDate(today, -5),
+      startTime: '10:45',
+      endTime: '11:10',
+      section: 'Work',
+      energy: 'neutral',
+      description: 'Logged from Focus Timer.'
+    },
+    {
+      id: 'evt-heavy-1',
+      title: 'Incident Post-Mortem Workshop',
+      date: offsetDate(today, -1),
+      startTime: '13:00',
+      endTime: '14:30',
+      section: 'Work',
+      energy: 'draining',
+      description: 'Root cause review and SLO action items.'
+    },
+    {
+      id: 'evt-heavy-2',
+      title: 'Budget & Roadmap Alignment',
+      date: offsetDate(today, -1),
+      startTime: '15:00',
+      endTime: '16:30',
+      section: 'Work',
+      energy: 'draining',
+      description: 'Quarterly planning across engineering & cloud infra.'
+    },
+    {
+      id: 'evt-heavy-3',
+      title: 'Vendor Compliance Audit',
+      date: offsetDate(today, -1),
+      startTime: '16:45',
+      endTime: '18:00',
+      section: 'Work',
+      energy: 'draining',
+      description: 'Finalizing encryption and data retention checklist.'
     }
+  ];
+
+  // Daily habits with active streaks
+  const habits = [
+    {
+      id: 'hab-1',
+      title: '15 min morning daylight walk',
+      section: 'Health',
+      completedDates: [-6, -5, -4, -3, -2, -1, 0].map((d) => offsetDate(today, d)),
+    },
+    {
+      id: 'hab-2',
+      title: 'Read 20 pages before bed',
+      section: 'Hobbies',
+      completedDates: [-4, -3, -2, -1].map((d) => offsetDate(today, d)),
+    },
+    {
+      id: 'hab-3',
+      title: 'Inbox zero & evening shutdown',
+      section: 'Work',
+      completedDates: [-5, -3, -2, -1].map((d) => offsetDate(today, d)),
+    },
   ];
 
   // Goals (Yearly, Monthly, Weekly) across Work / Health / Activities / Hobbies / Production
   const goals = [
-    // Yearly
     {
       id: 'goal-y-1',
       title: 'Run Stockholm Half-Marathon under 1h 45m',
@@ -163,8 +275,8 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       section: 'Work',
       targetDate: offsetDate(today, 180),
       completed: false,
-      progress: 40,
-      notes: 'Frontend & storage layer completed; deploying EC2 infrastructure.'
+      progress: 45,
+      notes: 'Frontend & local-first storage layer completed; hardening EC2 infra.'
     },
     {
       id: 'goal-y-3',
@@ -176,8 +288,6 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       progress: 75,
       notes: 'Listening to Swedish podcasts daily and speaking at work.'
     },
-
-    // Monthly
     {
       id: 'goal-m-1',
       title: 'Complete 16 strength training workouts',
@@ -206,19 +316,18 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
       targetDate: offsetDate(today, 18),
       completed: true,
       progress: 100,
+      updatedAt: todayStr,
       notes: 'Finished Thinking in Systems and Antifragile.'
     },
-
-    // Weekly
     {
       id: 'goal-w-1',
-      title: 'Ship Calendar Organizer EC2 release build',
+      title: 'Ship Loom v2 release build',
       period: 'weekly',
       section: 'Work',
       targetDate: offsetDate(today, 3),
       completed: false,
       progress: 85,
-      notes: 'Docker configuration and responsive curve chart finalized.'
+      notes: 'Design system, Energy Budget, and BYOK assistant finalized.'
     },
     {
       id: 'goal-w-2',
@@ -254,8 +363,8 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
     },
     {
       id: 'note-2',
-      title: 'Architecture Blueprint: Zero-Backend Calendar on AWS EC2',
-      content: `### Key Advantages of Static Client Architecture\n\n- **Zero Server State**: Eliminates database maintenance, security vulnerabilities, and connection pooling issues.\n- **True Privacy**: User data stays strictly in client-side \`localStorage\` partitioned by user email.\n- **Blazing Fast**: Assets served instantly by Nginx cached on EC2.\n- **Cost Efficiency**: Can run reliably on AWS t4g.nano/t3.micro free tier indefinitely.`,
+      title: 'Architecture Blueprint: Local-First Personal OS',
+      content: `### Key Advantages of Static Client Architecture\n\n- **Zero Server State**: Eliminates database maintenance, operational toil, and cloud bills.\n- **True Privacy**: User data stays strictly in client-side \`IndexedDB\` partitioned by user email.\n- **BYOK AI Optionality**: Prompts never leave the browser unless the user supplies their own key.\n- **Cost Efficiency**: Runs effortlessly on AWS \`t4g.nano\`/\`t3.micro\` or any CDN.`,
       section: 'Work',
       date: offsetDate(today, -2),
       updatedAt: offsetDate(today, -2)
@@ -309,9 +418,16 @@ export function generateDemoData(userEmail = 'demo@organizer.app') {
     goals,
     notes,
     media,
+    habits,
+    calendarFeeds: [],
     settings: {
       theme: 'dark',
-      defaultCalendarView: 'month'
+      defaultCalendarView: 'month',
+      solarCity: 'stockholm',
+      energyCapacity: 4,
+      dailyFocus: {
+        [todayStr]: 'Ship Loom v2 with quiet luxury craft and zero lint issues.'
+      }
     }
   };
 }

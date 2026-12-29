@@ -1,10 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Shield, KeyRound, Trash2, CheckCircle2, AlertTriangle, Eye, EyeOff, LogOut, Bell, HardDrive } from 'lucide-react';
+import { X, Shield, KeyRound, Trash2, CheckCircle2, AlertTriangle, Eye, EyeOff, LogOut, Bell, HardDrive, Sun, BatteryCharging, Sparkles } from 'lucide-react';
 import { changeUserPassword, deleteUserAccount, logoutUser } from '../../services/auth.js';
 import { saveUserData } from '../../services/storage.js';
 import { getStorageEstimate } from '../../services/idbStorage.js';
 import { resolveReminderHours } from '../../services/reminderUtils.js';
+import { resolveEnergyCapacity } from '../../services/energyBudget.js';
+import { NORDIC_CITIES } from '../../data/swedishCalendarExtras.js';
+import { loadAiConfig, saveAiConfig, clearAiConfig, DEFAULT_AI_CONFIG } from '../../services/aiAssistant.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useTheme } from '../../theme/ThemeContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 
 function formatBytes(bytes) {
@@ -16,6 +20,7 @@ function formatBytes(bytes) {
 
 export default function AccountModal({ isOpen, onClose, currentUser, userData }) {
   const { t } = useLanguage();
+  const { solarCity, setSolarCity } = useTheme();
   const { confirm, toast } = useFeedback();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -33,6 +38,11 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
   const [afternoonHour, setAfternoonHour] = useState(initialHours.afternoon);
   const [eveningHour, setEveningHour] = useState(initialHours.evening);
   const [browserNotifs, setBrowserNotifs] = useState(Boolean(userData?.settings?.browserNotifications));
+  const [energyCapacity, setEnergyCapacity] = useState(resolveEnergyCapacity(userData?.settings));
+  const [aiProvider, setAiProvider] = useState('local');
+  const [aiApiKey, setAiApiKey] = useState('');
+  const [aiEndpoint, setAiEndpoint] = useState(DEFAULT_AI_CONFIG.endpoint);
+  const [aiModel, setAiModel] = useState('');
   const [storageInfo, setStorageInfo] = useState(null);
   const settingsRef = useRef(userData?.settings);
   settingsRef.current = userData?.settings;
@@ -53,6 +63,16 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
     setAfternoonHour(hours.afternoon);
     setEveningHour(hours.evening);
     setBrowserNotifs(Boolean(settingsRef.current?.browserNotifications));
+    setEnergyCapacity(resolveEnergyCapacity(settingsRef.current));
+
+    loadAiConfig()
+      .then((cfg) => {
+        setAiProvider(cfg.provider || 'local');
+        setAiApiKey(cfg.apiKey || '');
+        setAiEndpoint(cfg.endpoint || DEFAULT_AI_CONFIG.endpoint);
+        setAiModel(cfg.model || '');
+      })
+      .catch(() => {});
 
     getStorageEstimate().then(setStorageInfo).catch(() => {});
   }, [isOpen]);
@@ -97,12 +117,33 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
         ...(userData.settings || {}),
         reminderHours: hours,
         browserNotifications: enabled,
+        energyCapacity: resolveEnergyCapacity({ energyCapacity }),
+        solarCity,
       },
     });
     setMorningHour(hours.morning);
     setAfternoonHour(hours.afternoon);
     setEveningHour(hours.evening);
     toast(t('account.remindersSaved'), 'success');
+  };
+
+  const handleSaveAiSettings = async () => {
+    await saveAiConfig({
+      provider: aiProvider,
+      apiKey: aiApiKey,
+      endpoint: aiEndpoint,
+      model: aiModel,
+    });
+    toast(t('assistant.aiSaved'), 'success');
+  };
+
+  const handleClearAiKey = async () => {
+    const reset = await clearAiConfig();
+    setAiProvider(reset.provider);
+    setAiApiKey('');
+    setAiEndpoint(reset.endpoint);
+    setAiModel('');
+    toast(t('assistant.aiCleared'), 'info');
   };
 
   if (!isOpen || !currentUser) return null;
@@ -178,7 +219,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5"
+          className="loom-glass w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-5 animate-fade-in"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -269,6 +310,109 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
             >
               {t('account.saveRemindersBtn')}
             </button>
+
+            {/* Solar Ambient City & Daily Energy Budget Capacity */}
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/60">
+              <label className="space-y-1">
+                <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                  <Sun className="w-3 h-3 text-amber-400" />
+                  <span>{t('solar.cityLabel')}</span>
+                </span>
+                <select
+                  value={solarCity}
+                  onChange={(e) => setSolarCity(e.target.value)}
+                  className="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-sky-500"
+                >
+                  {Object.entries(NORDIC_CITIES).map(([key, info]) => (
+                    <option key={key} value={key}>{info.name}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1">
+                <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                  <BatteryCharging className="w-3 h-3 text-emerald-400" />
+                  <span>{t('energy.title')} (h)</span>
+                </span>
+                <select
+                  value={energyCapacity}
+                  onChange={(e) => setEnergyCapacity(Number(e.target.value))}
+                  className="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-sky-500"
+                >
+                  {[2, 3, 4, 5, 6, 8].map((h) => (
+                    <option key={h} value={h}>{h}h / day</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {/* Optional BYOK AI Assistant Configuration (IndexedDB only) */}
+            <div className="space-y-2.5 pt-3 border-t border-slate-800/60">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                <span>{t('assistant.settingsTitle')}</span>
+              </h4>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                {aiProvider === 'local' ? t('assistant.privacyLocal') : t('assistant.privacyByok')}
+              </p>
+              <select
+                value={aiProvider}
+                onChange={(e) => setAiProvider(e.target.value)}
+                className="w-full px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-sky-500"
+              >
+                <option value="local">{t('assistant.providerLocal')}</option>
+                <option value="gemini">{t('assistant.providerGemini')}</option>
+                <option value="openai">{t('assistant.providerOpenAI')}</option>
+              </select>
+
+              {aiProvider !== 'local' && (
+                <div className="space-y-2">
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={aiApiKey}
+                    onChange={(e) => setAiApiKey(e.target.value)}
+                    placeholder={t('assistant.apiKeyPlaceholder')}
+                    className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                  {aiProvider === 'openai' && (
+                    <input
+                      type="url"
+                      value={aiEndpoint}
+                      onChange={(e) => setAiEndpoint(e.target.value)}
+                      placeholder={t('assistant.endpointLabel')}
+                      className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                    />
+                  )}
+                  <input
+                    type="text"
+                    value={aiModel}
+                    onChange={(e) => setAiModel(e.target.value)}
+                    placeholder={aiProvider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini'}
+                    className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveAiSettings}
+                  className="flex-1 py-1.5 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition"
+                >
+                  {t('assistant.saveAiBtn')}
+                </button>
+                {aiApiKey && (
+                  <button
+                    type="button"
+                    onClick={handleClearAiKey}
+                    className="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition"
+                  >
+                    {t('assistant.clearAiBtn')}
+                  </button>
+                )}
+              </div>
+            </div>
 
             {storageInfo?.supported && (
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 space-y-1.5">

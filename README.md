@@ -1,26 +1,25 @@
 <div align="center">
 
-# 🧭 LifeAtlas
+# Loom
 
-### Personal Calendar, Mood Tracker, Habits & Journal
+### Local-first personal OS — Calendar, habits & reflection
 
-A privacy-first, local-only life organizer built with **React 19**, **Vite 8**, and **Tailwind CSS 4** — combining scheduling, emotional well-being, daily habits, long-term goals, and reflection in one fast web app.
+A quiet-luxury, privacy-first personal operating system built with **React 19**, **Vite 8**, **Tailwind CSS 4**, and **IndexedDB** — weaving scheduling, energy budgeting, mood analytics, daily rituals, and optional BYOK AI into one fast, offline-ready web app.
 
 <p>
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=0f172a" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-38bdf8?style=flat-square&logo=react&logoColor=0b1120" />
   <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" />
-  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" />
-  <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-Ready-5A0FC8?style=flat-square&logo=pwa&logoColor=white" />
-  <img alt="Local-First" src="https://img.shields.io/badge/Storage-Local--First-10b981?style=flat-square" />
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-0ea5e9?style=flat-square&logo=tailwindcss&logoColor=white" />
+  <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-loom--v1-6366f1?style=flat-square&logo=pwa&logoColor=white" />
+  <img alt="Local-First" src="https://img.shields.io/badge/Storage-IndexedDB-10b981?style=flat-square" />
   <img alt="Bilingual SV/EN" src="https://img.shields.io/badge/i18n-SV_%7C_EN-f59e0b?style=flat-square" />
   <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker_%2F_EC2-2496ED?style=flat-square&logo=docker&logoColor=white" />
 </p>
 
 <p>
-  <a href="#-overview">Overview</a> •
-  <a href="#-capabilities">Capabilities</a> •
+  <a href="#-highlights">Highlights</a> •
   <a href="#-architecture">Architecture</a> •
-  <a href="#-security--privacy">Security</a> •
+  <a href="#-security--privacy-model">Security &amp; Privacy</a> •
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-commands">Commands</a> •
   <a href="#-project-structure">Structure</a>
@@ -30,30 +29,18 @@ A privacy-first, local-only life organizer built with **React 19**, **Vite 8**, 
 
 ---
 
-## ✨ Overview
+## ✨ Highlights
 
-| Area | Details |
+| Area | What Makes Loom Stand Out |
 | :--- | :--- |
-| **Experience** | At-a-glance dashboard (*Översikt*), **Light / Dark theme** with semantic CSS tokens, mobile bottom navigation bar, reduced-motion-safe transitions, Command Palette (`Cmd/Ctrl + K`), print-friendly calendar styles, and **1-click Demo Mode** |
-| **Localization** | Complete **Swedish & English** UI (`sv-SE` / `en-US`), including Nordic calendar extras for Sweden and US holidays in English mode |
-| **Well-Being & Focus** | **3×/day mood check-ins** (customizable reminder hours + optional browser notifications), voice-to-text journaling, interactive **Mood Curve**, **Heatmap & Wrapped** insights, and a **Pomodoro Focus Timer** |
-| **Storage & Sync** | **Zero backend required** — **IndexedDB**-backed storage (with automatic `localStorage` migration, in-memory cache & quota meter), cross-tab sync (`BroadcastChannel` + `storage`), `.ics` import/export & feeds, and passphrase-encrypted **AES-GCM-256** backups |
-| **Offline & Install** | **PWA-ready** with `manifest.webmanifest`, crisp PNG icons (`192×192`, `512×512`, maskable & `apple-touch-icon`), and offline service worker (`lifeatlas-v3`, Web Push-ready) |
-
----
-
-## 🧩 Capabilities
-
-| Module | What It Does |
-| :--- | :--- |
-| **🏠 Dashboard (*Översikt*)** | Today's calendar summary, upcoming events, active goals, interactive **Mood Curve**, **Daily Habits & Streaks**, and **On This Day & Time Capsules** (including locked **Future-Self Letters**). |
-| **📅 Bilingual & Nordic Calendar** | **Month, Week, and Day** views with drag-and-drop rescheduling (plus undo), recurring events, life-area filters, energy tags, and print styles. Includes **365-day Swedish Name Days**, *Röda dagar*, *Aftnar*, *Flaggdagar*, *Klämdagar*, ISO week numbers, **solar times** (Stockholm, Göteborg, Malmö, Umeå), and **US Holidays** in English locale. |
-| **🔗 ICS Sync & Feeds** | Import/export `.ics` files and subscribe to external calendar feeds (powered in both dev and Docker Compose production by the shared SSRF-hardened `server/icsProxy.mjs` proxy). |
-| **😊 3× Daily Mood & Voice Journal** | **Morning ☀️, Afternoon 🌤️, and Evening 🌙** check-ins with 5 mood levels, multi-tag activity tracking (*Workout, Friends, Food, Rest, Socialize, Work, Family, Outdoors, Reading, Gaming, Creative*), and **Web Speech API** voice-to-text (`sv-SE` / `en-US`). |
-| **📊 Analytics & Insights** | Smooth Bezier SVG **Mood Curve** — click any day to open the slide-over **Day Detail Drawer** with that day's moods, events, goals, notes, and photos. Plus **Mood Heatmap & Wrapped Insights** for long-term trends and energizing activities. |
-| **🎯 Goals, Life Areas & Focus** | **Yearly, Monthly, and Weekly** goals with milestones and calendar time-blocking, a customizable **Life Areas Hub** (*Work, Health, Activities, Hobbies, Production*), and a **Pomodoro Focus Timer** (25m / 5m) that logs completed sessions to your calendar. |
-| **📝 Notes & Media Gallery** | **Markdown Notes & Journal** with **Write / Preview tabs**, formatting toolbar, and `Cmd/Ctrl + Enter` save (headings, bold, italic, strikethrough, inline code, safe links, blockquotes, horizontal rules, bullet/numbered lists, and `- [ ]` task checklists). **Media Gallery** with automatic client-side canvas compression, IndexedDB capacity, lightbox viewer, download, and delete. |
-| **⚡ Productivity & UX** | **Command Palette** (`Cmd/Ctrl + K`), **Notification Bell** with customizable check-in hours and optional **Web Notifications API** alerts, **Mobile Bottom Navigation Bar** with quick check-in button, quick mood shortcut (`M`), light/dark toggle, lazy-loaded views, and cross-tab sync. |
+| **Quiet Luxury Design System** | Refined obsidian dark & warm parchment light modes using semantic Tailwind CSS 4 tokens, hairline `1px` borders, restrained glassmorphism (strictly on modals, Command Palette, floating mobile bar & Assistant), native **View Transitions API**, and **Dynamic Solar Ambient Tint** driven by real Nordic sunrise/sunset times (*Stockholm, Göteborg, Malmö, Umeå*). |
+| **Asymmetric Bento Dashboard** | Responsive 12-column bento layout showcasing Today's Summary & Solar Times, **Energy Budget**, 3× Daily Mood Check-ins, Daily Focus Intention, Active Goals, Habits & Streaks, interactive **Mood Curve** (with event & habit-streak tick marks), and **On This Day / Time Capsules**. |
+| **Energy-Based Scheduling** | Aggregates event `energy` tags (`draining` / `neutral` / `energizing`) weighted by duration into daily and weekly capacity meters across Dashboard and Calendar, subtly flagging overloaded days. |
+| **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.js`) surfacing real patterns from IndexedDB — tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
+| **Ritual Mode & Weekly Review** | Distraction-free **Morning Brief** (solar times, top 3 events, focus intention, quick mood) & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown straight into Journal/Notes. |
+| **Loom Assistant (BYOK + Local)** | Strict Provider/Adapter pattern (`src/services/aiAssistant.js`) running zero-cost **Local Demo Mode** by default for reviewers/employers, with optional **BYOK** support (**Gemini** or **OpenAI-compatible / Ollama**). Opt-in context toggles and allowlisted action cards (*Create Event*, *Start 25m Pomodoro*, *Save to Journal*). |
+| **Bilingual & Nordic Calendar** | Complete `sv-SE` / `en-US` localization (372+ symmetric keys): Month/Week/Day views, drag-and-drop rescheduling with Undo, recurring events, Swedish name days, *Röda dagar*, *Flaggdagar*, *Klämdagar*, solar times, and US Holidays. |
+| **Offline PWA & Encrypted Backups** | Service worker (`loom-v1`, Web Push-ready), custom anti-aliased woven Loom icons, **IndexedDB** (`loom_db`) with seamless migration from legacy `lifeatlas_db` keys, gzip `.json.gz`, and **AES-GCM-256** encrypted backups. |
 
 ---
 
@@ -61,48 +48,55 @@ A privacy-first, local-only life organizer built with **React 19**, **Vite 8**, 
 
 ```mermaid
 flowchart LR
-  subgraph Client["Browser / PWA (React 19 + Vite 8)"]
-    UI["Adaptive UI\n(SV / EN • Light / Dark • Lazy Views)"]
-    Auth["Web Crypto API\n(PBKDF2 + AES-GCM-256)"]
-    Store["IndexedDB + localStorage\nMirror & BroadcastChannel"]
-    SW["Service Worker\n(lifeatlas-v3)"]
-    WebAPI["Web Speech, Canvas &\nNotifications APIs"]
+  subgraph Client["Browser / PWA (React 19 + Vite 8 + Tailwind 4)"]
+    UI["Quiet Luxury UI\n(Bento • View Transitions • Solar Tint)"]
+    Engines["On-Device Engines\n(Energy Budget • Analytics • Rituals)"]
+    AI["Loom Assistant Adapter\n(Local Fallback • Opt-in Context)"]
+    Auth["Web Crypto API\n(PBKDF2-SHA256 + AES-GCM-256)"]
+    Store["IndexedDB (loom_db)\n+ localStorage Mirror & BroadcastChannel"]
+    SW["Service Worker\n(loom-v1)"]
   end
 
-  subgraph Proxy["Shared Proxy (server/icsProxy.mjs)"]
-    ICS["/api/ics-proxy\n(SSRF + DNS Guard)"]
+  subgraph Proxy["SSRF-Hardened Sidecar (server/icsProxy.mjs)"]
+    ICS["/api/ics-proxy\n(IPv4/IPv6 + DNS + 5MB Stream Cap)"]
+  end
+
+  subgraph Optional["Optional External Providers"]
+    BYOK["BYOK AI Endpoint\n(Gemini / OpenAI / Local Ollama)"]
+    Feeds["External .ics Feeds"]
   end
 
   subgraph Deploy["Production (Docker / EC2)"]
-    Nginx["nginx:alpine\nGzip + CSP Headers"]
+    Nginx["nginx:alpine\nGzip + Rate Limit + CSP"]
   end
 
+  UI --> Engines
+  UI --> AI
   UI --> Auth
   UI --> Store
   UI --> SW
-  UI --> WebAPI
-  UI -- "External Feeds (Dev & Prod)" --> ICS
-  ICS --> Feeds["External .ics\nCalendar Feeds"]
+  AI -. "Only if user adds API key" .-> BYOK
+  UI -- "External Calendars" --> ICS
+  ICS --> Feeds
   Nginx --> Client
   Nginx --> ICS
 ```
 
 ---
 
-## 🔐 Security & Privacy
+## 🔐 Security & Privacy Model
 
 | Layer | Protection |
 | :--- | :--- |
-| **Local Storage** | All user data stays on your device, partitioned per account under `organizerData_<email>` in **IndexedDB** (with automatic `localStorage` migration and mirror fallback). |
-| **Authentication** | Passwords hashed client-side with **salted PBKDF2-SHA256** (310,000 iterations, random 16-byte salt, constant-time verification), transparent migration of legacy hashes, progressive login rate limiting, generic auth errors, and 30-day session expiry. |
-| **Account Controls** | Password visibility toggles, confirm-password checks, password-manager `autoComplete` hints, and an in-app **Account & Security Modal** with customizable reminder hours, browser notification opt-in, live IndexedDB storage meter, password change, and full account/data deletion. |
-| **Encrypted Backups** | Export/import full data (including habits and calendar feeds) as plain JSON, **gzip-compressed `.json.gz`** (native `CompressionStream`, 50 MB decompressed safety cap), or **AES-GCM-256 passphrase-encrypted** backups (310,000-iteration PBKDF2-SHA256, min 8-char passphrase). Imports are sanitized against prototype pollution and unsafe URL schemes. |
-| **Upload Hardening** | Image uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (**max 15 MB**) with SVG/script URLs rejected; `.ics` parsing enforces size and event-count caps. |
-| **ICS Proxy (Dev & Prod)** | `server/icsProxy.mjs` blocks private, link-local, CGNAT, and IPv6-mapped SSRF targets, verifies resolved DNS records against internal IPs, validates redirects (max 3), and enforces timeouts (10 s) and size caps (5 MB). |
-| **Deployment Headers** | Nginx serves immutable cached assets, `no-cache` on `sw.js`/`index.html`, Gzip, rate limiting on `/api/ics-proxy`, healthchecks, and reusable hardened `CSP` (`font-src 'self'`, `connect-src 'self'`), `COOP`, `CORP`, and `Permissions-Policy` headers across all location blocks (`deployment/security-headers.conf`). |
-| **Offline Fonts & Audit** | `Plus Jakarta Sans` is self-hosted locally via `@fontsource/plus-jakarta-sans` (zero third-party font/CDN requests), Vite dev binds strictly to `127.0.0.1`, and `npm audit` reports **0 vulnerabilities**. |
+| **Local-First Storage** | User data lives strictly on-device in **IndexedDB** (`loom_db`, partitioned per email) with seamless read/migration from legacy `lifeatlas_db` and `lifeatlas_*` keys. Zero mandatory backend or tracking. |
+| **BYOK AI Privacy** | Optional Gemini / OpenAI-compatible API keys are stored solely inside a dedicated IndexedDB record (`loom_ai_config`) — never in `localStorage`, never included in backups/exports, never logged, and never committed. Default **Local Demo Mode** makes zero network requests. |
+| **Allowlisted AI Actions** | Structured assistant action cards pass through `sanitizeAssistantActions()` restricting execution to safe, explicit intents (`create_event`, `start_pomodoro`, `save_journal`, `open_ritual`, `open_weekly_review`). |
+| **Authentication & Backups** | Client-side **PBKDF2-SHA256** (310,000 iterations, random 16-byte salt, constant-time compare), rate-limited login, 30-day session expiry, and optional **AES-GCM-256** passphrase-encrypted backups plus gzip (50 MB decompressed safety cap). |
+| **Upload & Input Hardening** | Uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (max 15 MB; SVG rejected). Imports strip prototype-pollution keys and unsafe URL schemes. Markdown renders safely via React elements (zero `dangerouslySetInnerHTML`). |
+| **ICS Proxy SSRF Guard** | `server/icsProxy.mjs` validates IPv4/IPv6 addresses via `node:net` (blocking loopback, RFC1918, CGNAT, IMDS `169.254.169.254`, IPv4-mapped hex IPv6, `fe80::/10`, `fc00::/7`, NAT64), checks DNS records, caps redirects (max 3), and enforces a streaming 5 MB limit. |
+| **Hardened Deployment Headers** | Nginx (`deployment/security-headers.conf`) enforces strict CSP (`font-src 'self'`, `script-src 'self'`, explicit `connect-src` allowlist for same-origin + Gemini/OpenAI only), `COOP`, `CORP`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, and rate limiting on `/api/ics-proxy`. |
 
-> **Note:** Because authentication and storage live in browser `localStorage`, LifeAtlas is designed for personal single-device use or self-hosted personal/demo instances rather than a public multi-tenant service.
+> **Scope note:** Because authentication and storage are client-side, Loom is designed for personal single-device use, demos, and self-hosted personal deployments rather than a public multi-tenant service. Always terminate HTTPS (e.g., via `deployment/Caddyfile` or Certbot) when hosting publicly.
 
 ---
 
@@ -110,16 +104,16 @@ flowchart LR
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Cmd + K` / `Ctrl + K` | Open Command Palette |
-| `M` | Open Quick Mood Check-in |
-| `Esc` | Close active modal or palette |
+| `Cmd + K` / `Ctrl + K` | Open Command Palette (navigation, rituals, Pomodoro, Weekly Review, Loom Assistant) |
+| `M` | Quick Mood Check-in |
+| `Esc` | Close active modal, drawer, or assistant panel |
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Quick Start (Reviewers & Developers)
 
 ### Prerequisites
-- **Node.js** `>= 26` (Node 26 LTS recommended) and **npm**
+- **Node.js** `>= 26` (see `.node-version`) and **npm**
 
 ### Local Development
 
@@ -131,22 +125,20 @@ cd CalendarApp
 # 2. Install dependencies
 npm install
 
-# 3. Start the development server
+# 3. Start the dev server (bound strictly to 127.0.0.1:3000)
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser and click **Demo Mode** (`demo@organizer.app`) or create a local account to explore right away.
+Open `http://127.0.0.1:3000` and click **Open Demo Mode Directly** (`demo@organizer.app`) — no API key required. Demo Mode comes pre-seeded with 15 days of correlated mood check-ins, energy-tagged events (including an overloaded day), morning Pomodoro sessions, daily habits with streaks, goals, Markdown notes, and PNG photos so every feature works immediately.
 
-### Deployment (Docker & AWS EC2)
-
-LifeAtlas ships with a multi-stage Docker build (`node:26-alpine` → `nginx:alpine`) ready for an **AWS EC2 Free Tier** instance (`t3.micro` / `t4g.nano`) or any Docker host:
+### Docker & AWS EC2 Deployment
 
 ```bash
 cd deployment
 docker compose up -d --build
 ```
 
-The app will be served on **Port 80** (`http://<your-server-ip>`). For full provisioning, security groups, and HTTPS instructions, see [deployment/AWS_DEPLOYMENT_GUIDE.md](deployment/AWS_DEPLOYMENT_GUIDE.md).
+Multi-stage `node:26-alpine` → `nginx:alpine` + SSRF-hardened `ics-proxy` sidecar (non-root `node` user, `no-new-privileges:true`, healthchecks). See [deployment/AWS_DEPLOYMENT_GUIDE.md](deployment/AWS_DEPLOYMENT_GUIDE.md) and [deployment/Caddyfile](deployment/Caddyfile) for HTTPS setup.
 
 ---
 
@@ -154,12 +146,12 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` | Start the Vite development server (includes `/api/ics-proxy` middleware) |
-| `npm run build` | Build the code-split static production bundle into `dist/` |
-| `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run static security/i18n checks + ESLint (`eslint .`) |
-| `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) across types, utils & core services |
-| `npm test` | Run zero-dependency unit tests (`node --test tests/*.test.mjs`) |
+| `npm run dev` | Start Vite dev server with `/api/ics-proxy` middleware |
+| `npm run build` | Build production bundle into `dist/` |
+| `npm run lint` | Run static security/i18n parity linter + ESLint 10 |
+| `npm run typecheck` | Run TypeScript checking (`tsc --noEmit`) across types, utils & core engines |
+| `npm test` | Run existing `node --test` security/storage suite **and** Vitest suite |
+| `npm run test:vitest` | Run Vitest tests (`tests/loom.vitest.mjs`) for analytics, energy, rituals & AI adapter |
 
 ---
 
@@ -167,60 +159,60 @@ The app will be served on **Port 80** (`http://<your-server-ip>`). For full prov
 
 ```text
 .
-├── .github/workflows/ci.yml         # CI: lint, typecheck, unit tests & production build
+├── .github/workflows/ci.yml         # CI: lint, typecheck, node:test + Vitest & build
 ├── .node-version                    # Node.js 26 version pin
-├── eslint.config.js                 # ESLint 10 flat config (browser, SW & Node)
-├── tsconfig.json                    # Gradual TypeScript checking (tsc --noEmit)
+├── vitest.config.js                 # Vitest configuration
 ├── public/
-│   ├── data/swedish_namedays.json   # 365-day Swedish name day dataset
-│   ├── icons/                       # PWA PNG icons (192, 512, maskable, apple-touch-icon)
-│   ├── favicon.svg
-│   ├── manifest.webmanifest         # PWA manifest
-│   └── sw.js                        # Offline service worker (lifeatlas-v3, Web Push hooks)
-├── scripts/
-│   └── lint.mjs                     # Zero-dependency security & i18n parity linter
+│   ├── favicon.svg                  # Woven Loom emblem
+│   ├── icons/                       # Anti-aliased PNG icons (180, 192, 512, maskable)
+│   ├── manifest.webmanifest         # PWA manifest (Loom)
+│   └── sw.js                        # Offline service worker (loom-v1, Web Push hooks)
 ├── server/
-│   └── icsProxy.mjs                 # Shared SSRF/DNS-hardened /api/ics-proxy handler & sidecar
+│   └── icsProxy.mjs                 # SSRF/DNS-hardened /api/ics-proxy sidecar
 ├── tests/
-│   ├── e2e/smoke.spec.mjs           # Ready-to-run Playwright smoke test spec
-│   └── lifeatlas.test.mjs           # Unit tests (SSRF, ICS, storage, crypto, gzip, sync)
+│   ├── lifeatlas.test.mjs           # Security, SSRF, ICS, storage, crypto & gzip tests
+│   ├── loom.vitest.mjs              # Vitest: Energy Budget, Correlation Engine, Rituals & AI
+│   └── e2e/smoke.spec.mjs           # Playwright smoke test spec
 ├── src/
 │   ├── components/
+│   │   ├── assistant/               # LoomAssistantPanel (BYOK + Local Demo Mode)
 │   │   ├── auth/                    # Login, registration & password reset
-│   │   ├── calendar/                # Month, Week, Day views & Event modal
-│   │   ├── common/                  # Command Palette, Focus Timer, Markdown, ErrorBoundary, Toasts
-│   │   ├── dashboard/               # DashboardView, DashboardHero, DashboardMetricTiles & OnThisDay
+│   │   ├── calendar/                # Month, Week, Day views & Energy Budget bar
+│   │   ├── common/                  # LoomLogo, ViewTransition, CommandPalette, FocusTimer, Markdown
+│   │   ├── dashboard/               # Asymmetric Bento Dashboard, SolarAmbientLayer, EnergyBudgetBar
 │   │   ├── goals/                   # Goals view & modal
 │   │   ├── habits/                  # Daily habits & streak tracking
-│   │   ├── layout/                  # Navbar, MobileBottomNav & Notification Bell
-│   │   ├── media/                   # Media gallery, upload & lightbox viewer
-│   │   ├── mood/                    # Mood tracker & 3×/day check-in modal
-│   │   ├── notes/                   # Markdown journal & Write/Preview toolbar editor
+│   │   ├── layout/                  # Navbar, MobileBottomNav & NotificationBell
+│   │   ├── media/                   # Media gallery, compression & lightbox viewer
+│   │   ├── mood/                    # Mood tracker & tactile 3×/day check-in modal
+│   │   ├── notes/                   # Markdown journal & Write/Preview editor
+│   │   ├── rituals/                 # RitualModeModal (Morning/Evening) & WeeklyReviewModal
 │   │   ├── sections/                # Customizable Life Areas hub
-│   │   ├── settings/                # Account/security/reminders, gzip/encrypted Backup & ICS Sync
-│   │   └── stats/                   # Mood Curve, Heatmap, Wrapped & Day Detail Drawer
-│   ├── data/                        # Swedish/Nordic & US holidays, mood constants, demo data
-│   ├── i18n/                        # Full Swedish & English localization (372 parity keys)
-│   ├── services/                    # Auth, IndexedDB, AES-GCM/gzip, E2E sync adapter, ICS, reminders
-│   ├── theme/                       # Light / Dark theme context
-│   ├── types/                       # Shared TypeScript definitions (lifeatlas.d.ts)
-│   └── utils/                       # Formatters & event recurrence helpers
-└── deployment/
-    ├── 00-ratelimit.conf            # Nginx rate-limit zone for /api/ics-proxy
-    ├── Caddyfile                    # Optional Let's Encrypt HTTPS reverse-proxy template
-    ├── CLOUD_SYNC.md                # Multi-device E2E sync & self-hosted fonts guide
-    ├── Dockerfile                   # Multi-stage Node → Nginx build
-    ├── docker-compose.yml           # Nginx + optional SSRF-hardened ics-proxy sidecar
-    ├── nginx.conf                   # SPA routing, Gzip, rate-limited /api/ics-proxy & CSP
-    ├── security-headers.conf        # Reusable security headers snippet included in all locations
-    ├── ec2-user-data.sh
-    └── AWS_DEPLOYMENT_GUIDE.md
+│   │   ├── settings/                # Account, Solar City, Energy Cap, BYOK AI & Encrypted Backups
+│   │   └── stats/                   # Mood Curve (with ticks), OnDeviceInsightsCard & Heatmap
+│   ├── services/
+│   │   ├── aiAssistant.js           # Provider/Adapter AI engine (Local / Gemini / OpenAI)
+│   │   ├── analyticsEngine.js       # Deterministic On-Device Correlation Engine
+│   │   ├── energyBudget.js          # Daily & weekly Energy Budget calculator
+│   │   ├── ritualUtils.js           # Morning Brief, Evening Shutdown & Weekly Review helpers
+│   │   ├── idbStorage.js            # loom_db IndexedDB + legacy lifeatlas_db migration
+│   │   ├── storage.js               # Immutable CRUD, BroadcastChannel & backup sanitization
+│   │   ├── auth.js                  # Salted PBKDF2-SHA256 local auth
+│   │   ├── cryptoBackup.js          # AES-GCM-256 + native gzip backups
+│   │   ├── syncAdapter.js           # E2E-encrypted cloud sync adapter
+│   │   ├── icsUtils.js              # RFC 5545 .ics export/import (UTC->local conversion)
+│   │   ├── mediaUtils.js            # Client-side WebP/JPEG compression
+│   │   └── reminderUtils.js         # Smart daily reminders & Web Notifications
+│   ├── theme/ThemeContext.jsx       # Dark/Light theme + Nordic solar phase & ambient tint
+│   ├── i18n/                        # Full bilingual SV / EN localization
+│   └── types/loom.d.ts              # Shared TypeScript definitions
+└── deployment/                      # Dockerfile, Compose, Nginx, security headers, Caddy & EC2
 ```
 
 ---
 
 <div align="center">
 
-<sub>**LifeAtlas** — Your daily map to a better life. Local-first, privacy-respecting, and open to run anywhere.</sub>
+<sub>**Loom** — Local-first personal OS. Quietly crafted for clarity, privacy, and resilience.</sub>
 
 </div>

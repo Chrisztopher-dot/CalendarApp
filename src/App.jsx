@@ -14,9 +14,11 @@ import {
 import { getDayCalendarInfo } from './data/calendarHolidays.js';
 import { sendBrowserNotificationIfDue } from './services/reminderUtils.js';
 import { format } from 'date-fns';
-import { Smile } from 'lucide-react';
+import { Smile, Sparkles } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext.jsx';
 import { capitalizeFirst, getDefaultMoodSlot } from './utils/formatters.js';
+import SolarAmbientLayer from './components/dashboard/SolarAmbientLayer.jsx';
+import { runWithViewTransition } from './components/common/ViewTransition.js';
 
 // Lazy-loaded primary views to shrink initial bundle size
 const DashboardView = lazy(() => import('./components/dashboard/DashboardView'));
@@ -37,6 +39,9 @@ const EventModal = lazy(() => import('./components/calendar/EventModal'));
 const GoalModal = lazy(() => import('./components/goals/GoalModal'));
 const NoteModal = lazy(() => import('./components/notes/NoteModal'));
 const FocusTimerModal = lazy(() => import('./components/common/FocusTimerModal'));
+const RitualModeModal = lazy(() => import('./components/rituals/RitualModeModal'));
+const WeeklyReviewModal = lazy(() => import('./components/rituals/WeeklyReviewModal'));
+const LoomAssistantPanel = lazy(() => import('./components/assistant/LoomAssistantPanel'));
 
 function ViewSkeleton() {
   return (
@@ -71,6 +76,10 @@ export default function App() {
   const [isQuickGoalOpen, setIsQuickGoalOpen] = useState(false);
   const [isQuickNoteOpen, setIsQuickNoteOpen] = useState(false);
   const [isQuickFocusOpen, setIsQuickFocusOpen] = useState(false);
+  const [focusContext, setFocusContext] = useState({ title: '', section: 'Work' });
+  const [ritualModalState, setRitualModalState] = useState({ open: false, mode: 'morning' });
+  const [isWeeklyReviewOpen, setIsWeeklyReviewOpen] = useState(false);
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
 
   // Global Quick Mood Check-in Modal
   const [isQuickMoodOpen, setIsQuickMoodOpen] = useState(false);
@@ -85,6 +94,9 @@ export default function App() {
     isQuickGoalOpen ||
     isQuickNoteOpen ||
     isQuickFocusOpen ||
+    ritualModalState.open ||
+    isWeeklyReviewOpen ||
+    isAssistantOpen ||
     isQuickMoodOpen;
 
   // Global Cmd/Ctrl + K shortcut for Command Palette + 'M' for quick mood check-in
@@ -122,7 +134,7 @@ export default function App() {
 
   const setActiveTab = (tab) => {
     if (!VALID_TABS.has(tab)) return;
-    setActiveTabState(tab);
+    runWithViewTransition(() => setActiveTabState(tab));
     if (window.location.hash !== `#${tab}`) {
       window.history.pushState(null, '', `#${tab}`);
     }
@@ -231,7 +243,9 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-white">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-sky-500 selection:text-white relative">
+      <SolarAmbientLayer />
+      <div className="relative z-10 flex flex-col min-h-screen">
       {/* Top Navigation */}
       <Navbar
         activeTab={activeTab}
@@ -295,6 +309,8 @@ export default function App() {
             userData={userData}
             currentUser={currentUser}
             onOpenMoodCheckIn={handleOpenMoodCheckIn}
+            onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
+            onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
             setActiveTab={setActiveTab}
             userEmail={currentUser.email}
           />
@@ -307,6 +323,7 @@ export default function App() {
             goals={userData?.goals || []}
             notes={userData?.notes || []}
             calendarFeeds={userData?.calendarFeeds || []}
+            settings={userData?.settings || {}}
             userEmail={currentUser.email}
             onOpenMoodCheckIn={handleOpenMoodCheckIn}
           />
@@ -327,6 +344,8 @@ export default function App() {
             notes={userData?.notes || []}
             media={userData?.media || []}
             habits={userData?.habits || []}
+            settings={userData?.settings || {}}
+            onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
           />
         )}
 
@@ -378,6 +397,18 @@ export default function App() {
         onQuickMood={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
       />
 
+      {/* Subtle Corner Loom Assistant Trigger */}
+      <button
+        type="button"
+        onClick={() => setIsAssistantOpen(true)}
+        aria-label={t('assistant.trigger')}
+        title={`${t('assistant.title')} (Cmd/Ctrl + K)`}
+        className="loom-glass fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-30 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-sky-300 hover:text-white shadow-xl hover:scale-[1.03] active:scale-95 transition"
+      >
+        <Sparkles className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">{t('assistant.trigger')}</span>
+      </button>
+
       {/* Lazy-mounted Modals */}
       <Suspense fallback={null}>
         {isQuickMoodOpen && (
@@ -419,7 +450,13 @@ export default function App() {
             onOpenQuickEvent={() => setIsQuickEventOpen(true)}
             onOpenQuickGoal={() => setIsQuickGoalOpen(true)}
             onOpenQuickNote={() => setIsQuickNoteOpen(true)}
-            onOpenFocusTimer={() => setIsQuickFocusOpen(true)}
+            onOpenFocusTimer={() => {
+              setFocusContext({ title: '', section: 'Work' });
+              setIsQuickFocusOpen(true);
+            }}
+            onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
+            onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
+            onOpenAssistant={() => setIsAssistantOpen(true)}
           />
         )}
 
@@ -427,7 +464,44 @@ export default function App() {
           <FocusTimerModal
             isOpen={isQuickFocusOpen}
             onClose={() => setIsQuickFocusOpen(false)}
+            goalTitle={focusContext.title}
+            section={focusContext.section}
             userEmail={currentUser.email}
+          />
+        )}
+
+        {ritualModalState.open && (
+          <RitualModeModal
+            isOpen={ritualModalState.open}
+            onClose={() => setRitualModalState((prev) => ({ ...prev, open: false }))}
+            initialMode={ritualModalState.mode}
+            userData={userData}
+            userEmail={currentUser.email}
+          />
+        )}
+
+        {isWeeklyReviewOpen && (
+          <WeeklyReviewModal
+            isOpen={isWeeklyReviewOpen}
+            onClose={() => setIsWeeklyReviewOpen(false)}
+            userData={userData}
+            userEmail={currentUser.email}
+          />
+        )}
+
+        {isAssistantOpen && (
+          <LoomAssistantPanel
+            isOpen={isAssistantOpen}
+            onClose={() => setIsAssistantOpen(false)}
+            userData={userData}
+            userEmail={currentUser.email}
+            onStartPomodoro={(ctx) => {
+              setFocusContext({ title: ctx?.title || '', section: ctx?.section || 'Work' });
+              setIsQuickFocusOpen(true);
+            }}
+            onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
+            onOpenWeeklyReview={() => setIsWeeklyReviewOpen(true)}
+            onOpenSettings={() => setIsAccountOpen(true)}
           />
         )}
 
@@ -454,6 +528,7 @@ export default function App() {
           />
         )}
       </Suspense>
+      </div>
     </div>
   );
 }

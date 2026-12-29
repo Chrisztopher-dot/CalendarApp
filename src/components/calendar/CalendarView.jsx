@@ -26,9 +26,12 @@ import WeekView from './WeekView';
 import DayView from './DayView';
 import EventModal from './EventModal';
 import CalendarSyncModal from '../settings/CalendarSyncModal';
+import EnergyBudgetBar from '../dashboard/EnergyBudgetBar';
+import { runWithViewTransition } from '../common/ViewTransition.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { updateItem } from '../../services/storage.js';
+import { calculateDailyEnergyBudget, calculateWeeklyEnergyBudget, resolveEnergyCapacity } from '../../services/energyBudget.js';
 import { capitalizeFirst, getSectionLabel } from '../../utils/formatters.js';
 import { expandEventsForRange } from '../../utils/recurrence.js';
 
@@ -38,6 +41,7 @@ export default function CalendarView({
   goals = [], 
   notes = [], 
   calendarFeeds = [],
+  settings = {},
   userEmail,
   onOpenMoodCheckIn
 }) {
@@ -89,6 +93,20 @@ export default function CalendarView({
   });
 
   const hasActiveFilters = Boolean(normalizedQuery) || selectedSection !== 'all';
+
+  const energyCapacity = resolveEnergyCapacity(settings);
+  const calendarEnergyBudget =
+    viewMode === 'day'
+      ? calculateDailyEnergyBudget(
+          expandedEvents.filter((e) => e.date === format(currentDate, 'yyyy-MM-dd')),
+          energyCapacity,
+          format(currentDate, 'yyyy-MM-dd')
+        )
+      : calculateWeeklyEnergyBudget(events, currentDate, energyCapacity);
+
+  const switchView = (nextView) => {
+    runWithViewTransition(() => setViewMode(nextView));
+  };
   
   // Event Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -115,9 +133,11 @@ export default function CalendarView({
   };
 
   const handleSelectDay = (dateStr) => {
-    // Switch to day view for that date
-    setCurrentDate(parseISO(dateStr));
-    setViewMode('day');
+    // Switch to day view for that date with native View Transition
+    runWithViewTransition(() => {
+      setCurrentDate(parseISO(dateStr));
+      setViewMode('day');
+    });
   };
 
   const handleAddEvent = (dateStr) => {
@@ -199,7 +219,8 @@ export default function CalendarView({
           {/* View Mode Buttons */}
           <div className="inline-flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs font-medium">
             <button
-              onClick={() => setViewMode('month')}
+              type="button"
+              onClick={() => switchView('month')}
               className={`px-3 py-1.5 rounded-lg transition ${
                 viewMode === 'month' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
               }`}
@@ -207,7 +228,8 @@ export default function CalendarView({
               {t('calendar.month')}
             </button>
             <button
-              onClick={() => setViewMode('week')}
+              type="button"
+              onClick={() => switchView('week')}
               className={`px-3 py-1.5 rounded-lg transition ${
                 viewMode === 'week' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
               }`}
@@ -215,7 +237,8 @@ export default function CalendarView({
               {t('calendar.week')}
             </button>
             <button
-              onClick={() => setViewMode('day')}
+              type="button"
+              onClick={() => switchView('day')}
               className={`px-3 py-1.5 rounded-lg transition ${
                 viewMode === 'day' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
               }`}
@@ -297,6 +320,15 @@ export default function CalendarView({
             </button>
           )}
         </div>
+      </div>
+
+      {/* Energy Budget Bar (daily in Day view, weekly capacity otherwise) */}
+      <div className="bento-tile rounded-2xl px-4 py-3">
+        <EnergyBudgetBar
+          budget={calendarEnergyBudget}
+          title={viewMode === 'day' ? t('energy.title') : t('energy.weekTitle')}
+          compact
+        />
       </div>
 
       {/* Main View Area */}

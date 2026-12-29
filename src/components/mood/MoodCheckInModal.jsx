@@ -191,7 +191,7 @@ export default function MoodCheckInModal({
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 relative"
+          className="loom-glass w-full max-w-xl rounded-2xl shadow-2xl p-6 relative animate-fade-in"
         >
           <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
             <div className="flex items-center space-x-2">
@@ -275,9 +275,9 @@ export default function MoodCheckInModal({
                       key={m.score}
                       type="button"
                       onClick={() => setScore(m.score)}
-                      className={`flex flex-col items-center justify-center p-1.5 sm:p-3 rounded-xl border transition-all ${
+                      className={`flex flex-col items-center justify-center p-1.5 sm:p-3 rounded-xl border transition-all active:scale-95 ${
                         isSelected
-                          ? `bg-slate-800 ring-2 ring-cyan-400 shadow-lg scale-105 ${m.color}`
+                          ? `bg-slate-800 ring-2 ring-cyan-400 mood-choice-active ${m.color}`
                           : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:bg-slate-800/40'
                       }`}
                     >

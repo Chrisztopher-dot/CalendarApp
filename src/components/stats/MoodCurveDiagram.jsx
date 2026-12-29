@@ -4,8 +4,9 @@ import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { TrendingUp, ArrowUpRight, ArrowDownRight, Info } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { capitalizeFirst } from '../../utils/formatters.js';
+import { expandEventsForRange } from '../../utils/recurrence.js';
 
-export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
+export default function MoodCurveDiagram({ moods = [], events = [], habits = [], onSelectDay }) {
   const { t, lang, dateLocale } = useLanguage();
   const [daysCount, setDaysCount] = useState(14); // 14 or 30 days
   const [hoveredPoint, setHoveredPoint] = useState(null);
@@ -13,11 +14,27 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
   const areaGradId = `curveGradient-${uid}`;
   const strokeGradId = `strokeGradient-${uid}`;
 
-  // Generate data points for the selected period
+  // Generate data points for the selected period (+ event & habit streak tick metadata)
   const curveData = useMemo(() => {
     const today = new Date();
-    const points = [];
+    const startStr = format(subDays(today, daysCount - 1), 'yyyy-MM-dd');
+    const endStr = format(today, 'yyyy-MM-dd');
+    const expandedEvents = expandEventsForRange(events, startStr, endStr);
+    const eventsByDate = new Map();
+    expandedEvents.forEach((ev) => {
+      if (!ev?.date) return;
+      eventsByDate.set(ev.date, (eventsByDate.get(ev.date) || 0) + 1);
+    });
+    const habitsByDate = new Map();
+    habits.forEach((h) => {
+      (h?.completedDates || []).forEach((dStr) => {
+        if (dStr >= startStr && dStr <= endStr) {
+          habitsByDate.set(dStr, (habitsByDate.get(dStr) || 0) + 1);
+        }
+      });
+    });
 
+    const points = [];
     for (let i = daysCount - 1; i >= 0; i--) {
       const d = subDays(today, i);
       const dateStr = format(d, 'yyyy-MM-dd');
@@ -35,13 +52,15 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
         dateStr,
         score: avgScore,
         count: dayMoods.length,
+        eventCount: eventsByDate.get(dateStr) || 0,
+        habitCount: habitsByDate.get(dateStr) || 0,
         dayInfo,
         moods: dayMoods
       });
     }
 
     return points;
-  }, [moods, daysCount, lang]);
+  }, [moods, events, habits, daysCount, lang]);
 
   // Diagram Dimensions (extra top headroom prevents score=5 marker clipping)
   const svgWidth = 800;
@@ -286,6 +305,32 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
                   />
                 )}
 
+                {/* Vertical tick marks along baseline for calendar events (sky) & completed habits (emerald) */}
+                {pt.eventCount > 0 && (
+                  <line
+                    x1={pt.x - (pt.habitCount > 0 ? 2.5 : 0)}
+                    y1={paddingTop + graphHeight - Math.min(12, 4 + pt.eventCount * 2.5)}
+                    x2={pt.x - (pt.habitCount > 0 ? 2.5 : 0)}
+                    y2={paddingTop + graphHeight}
+                    stroke="#38bdf8"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    opacity="0.7"
+                  />
+                )}
+                {pt.habitCount > 0 && (
+                  <line
+                    x1={pt.x + (pt.eventCount > 0 ? 2.5 : 0)}
+                    y1={paddingTop + graphHeight - Math.min(12, 4 + pt.habitCount * 2.5)}
+                    x2={pt.x + (pt.eventCount > 0 ? 2.5 : 0)}
+                    y2={paddingTop + graphHeight}
+                    stroke="#10b981"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    opacity="0.75"
+                  />
+                )}
+
                 {/* Data / Baseline Node */}
                 <circle
                   cx={pt.x}
@@ -345,15 +390,41 @@ export default function MoodCurveDiagram({ moods = [], onSelectDay }) {
             <div className="mt-1 text-[11px] text-slate-400">
               {hoveredPoint.count > 0 ? `${hoveredPoint.count} ${t('stats.moodLogsCount').toLowerCase()} • ${t('stats.drawerTitle')}` : t('stats.noDayMoods')}
             </div>
+            {(hoveredPoint.eventCount > 0 || hoveredPoint.habitCount > 0) && (
+              <div className="mt-1 flex items-center gap-2 text-[10px]">
+                {hoveredPoint.eventCount > 0 && (
+                  <span className="text-sky-400 font-medium">
+                    │ {hoveredPoint.eventCount} {lang === 'sv' ? 'händelser' : 'events'}
+                  </span>
+                )}
+                {hoveredPoint.habitCount > 0 && (
+                  <span className="text-emerald-400 font-medium">
+                    │ {hoveredPoint.habitCount} {lang === 'sv' ? 'vanor' : 'habits'}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      <div className="flex items-center space-x-2 text-[11px] text-slate-500">
-        <Info className="w-3.5 h-3.5 flex-shrink-0 text-cyan-400" />
-        <span>
-          {t('stats.curveNote')}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <div className="flex items-center space-x-2">
+          <Info className="w-3.5 h-3.5 flex-shrink-0 text-cyan-400" />
+          <span>{t('stats.curveNote')}</span>
+        </div>
+        {(events.length > 0 || habits.length > 0) && (
+          <div className="flex items-center gap-3 text-[10px]">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-0.5 h-2.5 rounded bg-sky-400" />
+              {lang === 'sv' ? 'Händelser' : 'Events'}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-0.5 h-2.5 rounded bg-emerald-400" />
+              {lang === 'sv' ? 'Avklarade vanor' : 'Habits done'}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

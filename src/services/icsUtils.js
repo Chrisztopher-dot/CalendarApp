@@ -1,5 +1,5 @@
 /**
- * .ics (iCalendar) Export & Import utilities for LifeAtlas
+ * .ics (iCalendar) Export & Import utilities for Loom
  */
 
 import { getLocalTodayStr } from '../utils/formatters.js';
@@ -85,7 +85,7 @@ export function buildICSContent(events = []) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//LifeAtlas//Personal Calendar//EN',
+    'PRODID:-//Loom//Personal OS//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
   ];
@@ -95,7 +95,7 @@ export function buildICSContent(events = []) {
   for (const ev of events) {
     if (!ev || !ev.date) continue;
     lines.push('BEGIN:VEVENT');
-    lines.push(`UID:${sanitizeUID(ev.id)}@lifeatlas`);
+    lines.push(`UID:${sanitizeUID(ev.id)}@loom`);
     lines.push(`DTSTAMP:${stamp}`);
     lines.push(`DTSTART:${toICSDateTime(ev.date, ev.startTime || '09:00')}`);
     lines.push(`DTEND:${toICSDateTime(ev.date, ev.endTime || '10:00')}`);
@@ -134,7 +134,7 @@ export function exportEventsToICS(events = [], filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename || `lifeatlas_calendar_${getLocalTodayStr()}.ics`;
+  a.download = filename || `loom_calendar_${getLocalTodayStr()}.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

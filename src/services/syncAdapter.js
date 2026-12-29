@@ -1,7 +1,7 @@
 /**
- * Provider-agnostic End-to-End Encrypted Cloud Sync Adapter for LifeAtlas.
+ * Provider-agnostic End-to-End Encrypted Cloud Sync Adapter for Loom.
  *
- * Keeps LifeAtlas zero-knowledge / privacy-first: all user data is encrypted
+ * Keeps Loom zero-knowledge / privacy-first: all user data is encrypted
  * client-side with AES-GCM-256 (PBKDF2-SHA256, 310,000 iterations) before leaving
  * the device. Plug in any remote transport (Supabase, PocketBase, Cloudflare D1/R2)
  * implementing `{ upload(accountId, envelope), download(accountId) }`.

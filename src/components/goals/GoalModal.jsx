@@ -94,7 +94,7 @@ export default function GoalModal({ isOpen, onClose, existingGoal, defaultSectio
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 relative"
+          className="loom-glass w-full max-w-md rounded-2xl shadow-2xl p-6 relative animate-fade-in"
         >
           <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
             <div className="flex items-center space-x-2">

@@ -23,7 +23,7 @@ RUN rm -rf ./*
 COPY --from=builder /app/dist .
 
 # Copy custom Nginx configuration (rate-limit zone, reusable security headers + server block)
-COPY deployment/security-headers.conf /etc/nginx/snippets/lifeatlas-security-headers.conf
+COPY deployment/security-headers.conf /etc/nginx/snippets/loom-security-headers.conf
 COPY deployment/00-ratelimit.conf /etc/nginx/conf.d/00-ratelimit.conf
 COPY deployment/nginx.conf /etc/nginx/conf.d/default.conf
 

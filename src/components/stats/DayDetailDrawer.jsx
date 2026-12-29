@@ -75,7 +75,7 @@ export default function DayDetailDrawer({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-slate-900 border-l border-slate-800 h-full overflow-y-auto shadow-2xl flex flex-col"
+        className="loom-glass w-full max-w-xl border-l border-slate-800 h-full overflow-y-auto shadow-2xl flex flex-col animate-fade-in"
       >
         {/* Drawer Header */}
         <div className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md p-5 border-b border-slate-800 flex items-start justify-between">

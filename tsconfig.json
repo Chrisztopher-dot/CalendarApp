@@ -21,6 +21,10 @@
     "src/services/cryptoBackup.js",
     "src/services/syncAdapter.js",
     "src/services/reminderUtils.js",
-    "src/services/icsUtils.js"
+    "src/services/icsUtils.js",
+    "src/services/energyBudget.js",
+    "src/services/analyticsEngine.js",
+    "src/services/ritualUtils.js",
+    "src/services/aiAssistant.js"
   ]
 }

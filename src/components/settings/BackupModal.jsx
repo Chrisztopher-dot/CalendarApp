@@ -73,7 +73,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
         : new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
 
       const ext = shouldGzip ? '.json.gz' : '.json';
-      const prefix = trimmedPass ? 'lifeatlas_encrypted_' : 'lifeatlas_backup_';
+      const prefix = trimmedPass ? 'loom_encrypted_' : 'loom_backup_';
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -250,7 +250,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 relative"
+          className="loom-glass w-full max-w-lg rounded-2xl shadow-2xl p-6 relative animate-fade-in"
         >
           <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
             <div className="flex items-center space-x-2">

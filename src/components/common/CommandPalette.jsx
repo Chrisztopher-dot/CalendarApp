@@ -15,6 +15,7 @@ import {
   ArrowRight,
   X,
   Timer,
+  Sparkles,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
@@ -30,6 +31,9 @@ export default function CommandPalette({
   onOpenQuickGoal,
   onOpenQuickNote,
   onOpenFocusTimer,
+  onOpenRitual,
+  onOpenWeeklyReview,
+  onOpenAssistant,
 }) {
   const { t, lang } = useLanguage();
   const { isLight, toggleTheme } = useTheme();
@@ -86,6 +90,46 @@ export default function CommandPalette({
               label: lang === 'sv' ? 'Starta Fokustimer (Pomodoro 25m)' : 'Start Focus Timer (Pomodoro 25m)',
               icon: Timer,
               run: () => onOpenFocusTimer(),
+            },
+          ]
+        : []),
+      ...(onOpenRitual
+        ? [
+            {
+              id: 'act-morning',
+              group: lang === 'sv' ? 'Ritualer' : 'Rituals',
+              label: t('ritual.morningTitle'),
+              icon: Sun,
+              run: () => onOpenRitual('morning'),
+            },
+            {
+              id: 'act-evening',
+              group: lang === 'sv' ? 'Ritualer' : 'Rituals',
+              label: t('ritual.eveningTitle'),
+              icon: Moon,
+              run: () => onOpenRitual('evening'),
+            },
+          ]
+        : []),
+      ...(onOpenWeeklyReview
+        ? [
+            {
+              id: 'act-weekly-review',
+              group: lang === 'sv' ? 'Ritualer' : 'Rituals',
+              label: t('weeklyReview.title'),
+              icon: Sparkles,
+              run: () => onOpenWeeklyReview(),
+            },
+          ]
+        : []),
+      ...(onOpenAssistant
+        ? [
+            {
+              id: 'act-assistant',
+              group: lang === 'sv' ? 'Snabbåtgärder' : 'Quick Actions',
+              label: t('assistant.title'),
+              icon: Sparkles,
+              run: () => onOpenAssistant(),
             },
           ]
         : []),
@@ -157,7 +201,7 @@ export default function CommandPalette({
     const filterFn = (item) => !q || item.label.toLowerCase().includes(q) || (item.group || '').toLowerCase().includes(q);
     list.push(...actions.filter(filterFn), ...nav.filter(filterFn), ...searchData.slice(0, 8));
     return list;
-  }, [query, userData, t, lang, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote, onOpenFocusTimer]);
+  }, [query, userData, t, lang, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote, onOpenFocusTimer, onOpenRitual, onOpenWeeklyReview, onOpenAssistant]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -196,7 +240,7 @@ export default function CommandPalette({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-fade-in"
+        className="loom-glass w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-fade-in"
       >
         <div className="flex items-center px-4 py-3 border-b border-slate-800 gap-3">
           <Search className="w-4 h-4 text-slate-400 flex-shrink-0" />

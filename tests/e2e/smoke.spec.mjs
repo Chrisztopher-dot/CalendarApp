@@ -10,7 +10,7 @@ test('demo login, navigation, quick mood check-in, and Markdown note preview', a
 
   // Enter Demo Mode
   await page.getByRole('button', { name: /demo/i }).click();
-  await expect(page.getByText(/LifeAtlas/i).first()).toBeVisible();
+  await expect(page.getByText(/Loom/i).first()).toBeVisible();
 
   // Navigate to Notes and open Markdown preview
   await page.getByRole('button', { name: /Anteckningar|Notes/i }).first().click();

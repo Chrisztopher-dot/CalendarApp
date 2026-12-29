@@ -7,7 +7,18 @@ const LanguageContext = createContext();
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
-    return localStorage.getItem('lifeatlas_lang') || 'sv';
+    try {
+      const saved = localStorage.getItem('loom_lang') || localStorage.getItem('lifeatlas_lang');
+      if (saved === 'sv' || saved === 'en') {
+        if (!localStorage.getItem('loom_lang')) {
+          localStorage.setItem('loom_lang', saved);
+        }
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'sv';
   });
 
   useEffect(() => {
@@ -20,7 +31,11 @@ export function LanguageProvider({ children }) {
 
   const setLang = useCallback((newLang) => {
     setLangState(newLang);
-    localStorage.setItem('lifeatlas_lang', newLang);
+    try {
+      localStorage.setItem('loom_lang', newLang);
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   // Helper to retrieve nested keys like 'nav.calendar'

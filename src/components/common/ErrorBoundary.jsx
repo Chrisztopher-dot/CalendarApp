@@ -35,7 +35,7 @@ export default class ErrorBoundary extends React.Component {
               <AlertTriangle className="w-8 h-8 flex-shrink-0" />
               <div>
                 <h1 className="text-xl font-bold text-white">Något gick fel / Something went wrong</h1>
-                <p className="text-xs text-slate-400">LifeAtlas stötte på ett oväntat fel.</p>
+                <p className="text-xs text-slate-400">Loom stötte på ett oväntat fel.</p>
               </div>
             </div>
 

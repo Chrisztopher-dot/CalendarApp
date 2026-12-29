@@ -110,7 +110,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 text-center space-y-5"
+        className="loom-glass w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center space-y-5 animate-fade-in"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold uppercase tracking-wider">

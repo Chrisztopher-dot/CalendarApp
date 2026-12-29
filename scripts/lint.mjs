@@ -1,5 +1,5 @@
 /**
- * Zero-dependency static quality & security lint script for LifeAtlas.
+ * Zero-dependency static quality & security lint script for Loom.
  * Checks:
  *  1. Unsafe DOM/JS patterns (dangerouslySetInnerHTML, eval, new Function, innerHTML =)
  *  2. Stray console.log calls inside src/

@@ -1,10 +1,12 @@
 /**
- * Lightweight zero-dependency IndexedDB key-value store for LifeAtlas.
- * Removes the ~5-10 MB localStorage ceiling for photos, history, and backups.
+ * Lightweight zero-dependency IndexedDB key-value store for Loom.
+ * Removes the ~5-10 MB localStorage ceiling for photos, history, AI config, and backups.
+ * Transparently checks legacy `lifeatlas_db` on read when migrating from older versions.
  * Gracefully degrades to no-op when IndexedDB is unavailable (e.g., SSR, tests, private mode).
  */
 
-const DB_NAME = 'lifeatlas_db';
+const DB_NAME = 'loom_db';
+const LEGACY_DB_NAME = 'lifeatlas_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'user_data';
 
@@ -55,11 +57,60 @@ function openDB() {
   return dbPromise;
 }
 
+async function readFromLegacyDB(key) {
+  if (!isIndexedDBAvailable()) return null;
+  // Avoid creating an empty legacy DB when `indexedDB.databases()` confirms it doesn't exist
+  if (typeof indexedDB.databases === 'function') {
+    try {
+      const list = await indexedDB.databases();
+      if (!list.some((d) => d.name === LEGACY_DB_NAME)) return null;
+    } catch {
+      return null;
+    }
+  } else {
+    return null;
+  }
+
+  return new Promise((resolve) => {
+    try {
+      const request = indexedDB.open(LEGACY_DB_NAME, DB_VERSION);
+      request.onsuccess = () => {
+        const db = request.result;
+        try {
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.close();
+            resolve(null);
+            return;
+          }
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(key);
+          req.onsuccess = () => {
+            const val = req.result ?? null;
+            db.close();
+            resolve(val);
+          };
+          req.onerror = () => {
+            db.close();
+            resolve(null);
+          };
+        } catch {
+          db.close();
+          resolve(null);
+        }
+      };
+      request.onerror = () => resolve(null);
+      request.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
 export async function idbGet(key) {
   const db = await openDB();
   if (!db) return null;
 
-  return new Promise((resolve) => {
+  const current = await new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
@@ -70,6 +121,16 @@ export async function idbGet(key) {
       resolve(null);
     }
   });
+
+  if (current !== null) return current;
+
+  // Seamless one-time migration from legacy LifeAtlas database
+  const legacy = await readFromLegacyDB(key);
+  if (legacy !== null) {
+    await idbSet(key, legacy);
+    return legacy;
+  }
+  return null;
 }
 
 export async function idbSet(key, value) {

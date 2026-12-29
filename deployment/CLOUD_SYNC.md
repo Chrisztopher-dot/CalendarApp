@@ -1,6 +1,6 @@
 # Optional End-to-End Encrypted Cloud Sync
 
-LifeAtlas stays **local-first** by default with zero required backend. When you want multi-device sync between desktop and mobile without exposing your journal, moods, or photos to a server, use [`src/services/syncAdapter.js`](../src/services/syncAdapter.js).
+Loom stays **local-first** by default with zero required backend. When you want multi-device sync between desktop and mobile without exposing your journal, moods, or photos to a server, use [`src/services/syncAdapter.js`](../src/services/syncAdapter.js).
 
 ## Design
 
@@ -24,4 +24,4 @@ LifeAtlas stays **local-first** by default with zero required backend. When you 
 
 ## Self-Hosting Fonts Offline
 
-LifeAtlas ships 100% offline on first load (zero Google Fonts requests): `Plus Jakarta Sans` is bundled locally via `@fontsource/plus-jakarta-sans` in `src/main.jsx`, with strict `font-src 'self'` CSP enforced in `deployment/security-headers.conf`.
+Loom ships 100% offline on first load (zero Google Fonts requests): `Plus Jakarta Sans` is bundled locally via `@fontsource/plus-jakarta-sans` in `src/main.jsx`, with strict `font-src 'self'` CSP enforced in `deployment/security-headers.conf`.

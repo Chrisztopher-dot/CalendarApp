@@ -48,7 +48,7 @@ export default function OnThisDayCard({ moods = [], notes = [], media = [], user
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+    <div className="bento-tile bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-purple-400" />

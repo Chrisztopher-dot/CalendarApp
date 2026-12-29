@@ -12,7 +12,9 @@ import { format, parseISO, subDays, startOfDay } from 'date-fns';
 import MoodCurveDiagram from './MoodCurveDiagram';
 import DayDetailDrawer from './DayDetailDrawer';
 import InsightsExtras from './InsightsExtras';
+import OnDeviceInsightsCard from './OnDeviceInsightsCard';
 import { calculateHabitStreak } from '../habits/HabitsCard.jsx';
+import { runWithViewTransition } from '../common/ViewTransition.js';
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { isSealedCapsule, translateOrFallback } from '../../utils/formatters.js';
@@ -38,7 +40,9 @@ export default function StatisticsView({
   goals = [], 
   notes = [], 
   media = [],
-  habits = []
+  habits = [],
+  settings = {},
+  onOpenWeeklyReview
 }) {
   const { t, lang } = useLanguage();
   const [inspectedDate, setInspectedDate] = useState(null);
@@ -210,11 +214,34 @@ export default function StatisticsView({
           </div>
         </div>
 
-        {/* Main Interactive Mood Curve Diagram */}
+        {/* Main Interactive Mood Curve Diagram (with Event & Habit Tick Marks) */}
         <MoodCurveDiagram
           moods={moods}
-          onSelectDay={(dateStr) => setInspectedDate(dateStr)}
+          events={events}
+          habits={habits}
+          onSelectDay={(dateStr) => runWithViewTransition(() => setInspectedDate(dateStr))}
         />
+
+        {/* Deterministic On-Device Correlation Engine */}
+        <OnDeviceInsightsCard
+          moods={moods}
+          events={events}
+          habits={habits}
+          settings={settings}
+        />
+
+        {onOpenWeeklyReview && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onOpenWeeklyReview}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-sm transition"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{t('weeklyReview.openBtn')}</span>
+            </button>
+          </div>
+        )}
 
         {/* Two Column Grid: Section Balance & Uplifting Activities */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

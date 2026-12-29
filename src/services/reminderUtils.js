@@ -144,10 +144,11 @@ export function sendBrowserNotificationIfDue(userData, t, now = new Date()) {
   if (Notification.permission !== 'granted') return 0;
 
   const todayStr = format(now, 'yyyy-MM-dd');
-  const sentKey = `lifeatlas_notified_${todayStr}`;
+  const sentKey = `loom_notified_${todayStr}`;
+  const legacySentKey = `lifeatlas_notified_${todayStr}`;
   let sent;
   try {
-    sent = JSON.parse(localStorage.getItem(sentKey) || '[]');
+    sent = JSON.parse(localStorage.getItem(sentKey) || localStorage.getItem(legacySentKey) || '[]');
     if (!Array.isArray(sent)) sent = [];
   } catch {
     sent = [];
@@ -161,7 +162,7 @@ export function sendBrowserNotificationIfDue(userData, t, now = new Date()) {
     if (r.type !== 'mood') continue;
     if (sentSet.has(r.id)) continue;
     try {
-      new Notification(`LifeAtlas — ${r.title}`, {
+      new Notification(`Loom — ${r.title}`, {
         body: r.desc,
         icon: '/icons/icon-192.png',
         tag: r.id,

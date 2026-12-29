@@ -302,6 +302,6 @@ if (isDirectRun) {
   });
 
   server.listen(port, '0.0.0.0', () => {
-    console.log(`LifeAtlas ICS proxy listening on :${port}`);
+    console.log(`Loom ICS proxy listening on :${port}`);
   });
 }

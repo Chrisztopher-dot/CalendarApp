@@ -21,6 +21,7 @@ import { logoutUser, resetDemoData } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { useFeedback } from '../common/FeedbackContext.jsx';
+import LoomLogo from '../common/LoomLogo.jsx';
 import NotificationBell from './NotificationBell';
 
 export default function Navbar({ 
@@ -66,7 +67,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
+    <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Row: Brand & User Actions */}
         <div className="flex items-center justify-between h-14 py-2">
@@ -76,12 +77,12 @@ export default function Navbar({
             onClick={() => setActiveTab('dashboard')}
             className="flex items-center space-x-3 text-left focus:outline-none group"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-transform">
-              <CalendarIcon className="w-5 h-5 text-white" />
+            <div className="group-hover:scale-105 transition-transform flex-shrink-0">
+              <LoomLogo size={36} />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="text-lg font-bold bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
+                <span className="text-lg font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
                   {t('app.title')}
                 </span>
               </div>

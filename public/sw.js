@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifeatlas-v3';
+const CACHE_NAME = 'loom-v1';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
 
 // Web Push readiness: handle incoming push payloads when paired with a VAPID backend
 self.addEventListener('push', (event) => {
-  let payload = { title: 'LifeAtlas', body: 'You have a reminder waiting.', url: '/#dashboard' };
+  let payload = { title: 'Loom', body: 'You have a reminder waiting.', url: '/#dashboard' };
   if (event.data) {
     try {
       const parsed = event.data.json();
@@ -64,7 +64,7 @@ self.addEventListener('push', (event) => {
         title: typeof parsed.title === 'string' ? parsed.title : payload.title,
         body: typeof parsed.body === 'string' ? parsed.body : payload.body,
         url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : payload.url,
-        tag: typeof parsed.tag === 'string' ? parsed.tag : 'lifeatlas-reminder',
+        tag: typeof parsed.tag === 'string' ? parsed.tag : 'loom-reminder',
       };
     } catch {
       payload.body = event.data.text() || payload.body;
@@ -76,7 +76,7 @@ self.addEventListener('push', (event) => {
       body: payload.body,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: payload.tag || 'lifeatlas-reminder',
+      tag: payload.tag || 'loom-reminder',
       data: { url: payload.url },
     })
   );

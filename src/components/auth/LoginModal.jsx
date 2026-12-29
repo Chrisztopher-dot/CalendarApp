@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Calendar,
   Shield,
   Sparkles,
   ArrowRight,
@@ -22,6 +21,7 @@ import {
   resetUserPassword 
 } from '../../services/auth';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import LoomLogo from '../common/LoomLogo.jsx';
 
 export default function LoginModal({ onLoginSuccess }) {
   const { t, lang, setLang } = useLanguage();
@@ -159,7 +159,7 @@ export default function LoginModal({ onLoginSuccess }) {
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md">
       <div className="min-h-full flex items-center justify-center p-4 py-8">
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 relative">
+        <div className="loom-glass w-full max-w-md rounded-3xl shadow-2xl p-6 sm:p-8 relative animate-fade-in">
         {/* Language switch top-right in modal */}
         <div className="absolute top-4 right-4">
           <button
@@ -173,13 +173,13 @@ export default function LoginModal({ onLoginSuccess }) {
 
         {/* Header Icon */}
         <div className="flex justify-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-xl shadow-cyan-500/20">
-            {isForgot ? (
+          {isForgot ? (
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-sky-500/20">
               <KeyRound className="w-7 h-7 text-white" />
-            ) : (
-              <Calendar className="w-7 h-7 text-white" />
-            )}
-          </div>
+            </div>
+          ) : (
+            <LoomLogo size={56} className="shadow-xl shadow-sky-500/15 rounded-2xl" />
+          )}
         </div>
 
         {/* Modal Header Titles */}

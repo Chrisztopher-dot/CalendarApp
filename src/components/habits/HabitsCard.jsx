@@ -51,7 +51,7 @@ export default function HabitsCard({ habits = [], userEmail }) {
   const completedToday = habits.filter((h) => (h.completedDates || []).includes(todayStr)).length;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+    <div className="bento-tile bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <Flame className="w-4 h-4 text-amber-400" />

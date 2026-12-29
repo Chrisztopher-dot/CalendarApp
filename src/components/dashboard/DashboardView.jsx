@@ -21,6 +21,7 @@ import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { updateItem } from '../../services/storage.js';
 import { expandEventsForRange } from '../../utils/recurrence.js';
+import { calculateDailyEnergyBudget, resolveEnergyCapacity } from '../../services/energyBudget.js';
 import {
   getPeriodLabel,
   getSectionLabel,
@@ -34,11 +35,15 @@ import HabitsCard from '../habits/HabitsCard';
 import OnThisDayCard from './OnThisDayCard';
 import DashboardHero from './DashboardHero';
 import DashboardMetricTiles from './DashboardMetricTiles';
+import EnergyBudgetBar from './EnergyBudgetBar';
+import { runWithViewTransition } from '../common/ViewTransition.js';
 
 export default function DashboardView({ 
   userData, 
   currentUser, 
   onOpenMoodCheckIn, 
+  onOpenRitual,
+  onOpenWeeklyReview,
   setActiveTab,
   userEmail
 }) {
@@ -75,9 +80,12 @@ export default function DashboardView({
     ? (todayMoods.reduce((acc, m) => acc + (m.score || 3), 0) / todayMoods.length).toFixed(1)
     : null;
 
-  // Today's events (including recurring occurrences)
+  // Today's events (including recurring occurrences) & daily Energy Budget
   const todayEvents = expandEventsForRange(events, todayStr, todayStr)
     .sort((a, b) => (a.startTime || '00:00').localeCompare(b.startTime || '00:00'));
+  const energyCapacity = resolveEnergyCapacity(userData?.settings);
+  const todayEnergyBudget = calculateDailyEnergyBudget(todayEvents, energyCapacity, todayStr);
+  const dailyFocus = userData?.settings?.dailyFocus?.[todayStr] || '';
 
   // Goals statistics
   const completedGoalsCount = goals.filter(g => g.completed).length;
@@ -183,16 +191,17 @@ export default function DashboardView({
   return (
     <>
       <div className="space-y-6">
-        {/* 1. Hero Welcome & Today Header */}
+        {/* 1. Hero Welcome, Solar Times & Ritual Actions */}
         <DashboardHero
           now={now}
-          todayStr={todayStr}
           todayInfo={todayInfo}
           greeting={greeting}
           currentUser={currentUser}
           dateLocale={dateLocale}
           t={t}
-          onOpenMoodCheckIn={onOpenMoodCheckIn}
+          dailyFocus={dailyFocus}
+          onOpenRitual={onOpenRitual}
+          onOpenWeeklyReview={onOpenWeeklyReview}
           setActiveTab={setActiveTab}
         />
 
@@ -207,12 +216,12 @@ export default function DashboardView({
           t={t}
         />
 
-        {/* 3. Main Split: Daily Mood 3x & Today's Schedule */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column (2 Cols): Mood 3x Check-ins */}
-          <div className="lg:col-span-2 space-y-6">
+        {/* 3. Asymmetric Bento Grid: Primary Flow (7 cols) & Rhythm Rail (5 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left Column (7 Cols): Mood 3x Check-ins + Energy Budget + Active Goals */}
+          <div className="lg:col-span-7 space-y-5">
             {/* Mood 3x Widget */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="bento-tile bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-bold text-white flex items-center space-x-2">
@@ -283,8 +292,13 @@ export default function DashboardView({
               </div>
             </div>
 
+            {/* Energy Budget Bento Tile */}
+            <div className="bento-tile bg-slate-900 border border-slate-800 rounded-2xl p-5">
+              <EnergyBudgetBar budget={todayEnergyBudget} title={t('energy.title')} />
+            </div>
+
             {/* Active Goals Card */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="bento-tile bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-white flex items-center space-x-2">
@@ -366,10 +380,10 @@ export default function DashboardView({
             </div>
           </div>
 
-          {/* Right Column (1 Col): Today's Schedule & Life Domains */}
-          <div className="space-y-6">
+          {/* Right Column (5 Cols): Today's Schedule, Habits & Life Domains */}
+          <div className="lg:col-span-5 space-y-5">
             {/* Today's Schedule Card */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="bento-tile bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-white flex items-center space-x-2">
                   <CalendarIcon className="w-4 h-4 text-cyan-400" />
@@ -424,8 +438,11 @@ export default function DashboardView({
               )}
             </div>
 
+            {/* Habits & Streaks Bento Tile */}
+            <HabitsCard habits={habits} userEmail={userEmail} />
+
             {/* 5 Life Domains Shortcut */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div className="bento-tile bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-white flex items-center space-x-2">
                   <Layers className="w-4 h-4 text-purple-400" />
@@ -477,20 +494,25 @@ export default function DashboardView({
           </div>
         </div>
 
-        {/* 4. Interactive Mood Curve Diagram */}
-        <HabitsCard habits={habits} userEmail={userEmail} />
-
-        <OnThisDayCard
-          moods={moods}
-          notes={notes}
-          media={media}
-          userEmail={userEmail}
-        />
-
-        <MoodCurveDiagram
-          moods={moods}
-          onSelectDay={(dateStr) => setInspectedDate(dateStr)}
-        />
+        {/* 4. Asymmetric Bento Row: Interactive Mood Curve (8 cols) & On This Day / Time Capsules (4 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8">
+            <MoodCurveDiagram
+              moods={moods}
+              events={events}
+              habits={habits}
+              onSelectDay={(dateStr) => runWithViewTransition(() => setInspectedDate(dateStr))}
+            />
+          </div>
+          <div className="lg:col-span-4">
+            <OnThisDayCard
+              moods={moods}
+              notes={notes}
+              media={media}
+              userEmail={userEmail}
+            />
+          </div>
+        </div>
 
         {/* 5. Bottom Row: Recent Journal Note & Photo Memories */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

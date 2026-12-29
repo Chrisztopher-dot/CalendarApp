@@ -1,7 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="3" y="4" width="18" height="18" rx="3" ry="3" fill="#0f172a" stroke="#0284c7" />
-  <line x1="16" y1="2" x2="16" y2="6" stroke="#38bdf8" />
-  <line x1="8" y1="2" x2="8" y2="6" stroke="#38bdf8" />
-  <line x1="3" y1="10" x2="21" y2="10" stroke="#0284c7" />
-  <circle cx="12" cy="15" r="2" fill="#38bdf8" stroke="none" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#13233c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#glow)"/>
+  <!-- Under/over woven Loom emblem -->
+  <path d="M16 24H48" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M16 40H48" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M23 16V48" stroke="#e2e8f0" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M41 16V48" stroke="#818cf8" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Over-weave crossing patches -->
+  <path d="M36 24H46" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M18 40H28" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round"/>
 </svg>

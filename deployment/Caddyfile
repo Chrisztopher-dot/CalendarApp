@@ -1,4 +1,4 @@
-# Optional automatic HTTPS reverse proxy for LifeAtlas (Let's Encrypt via Caddy).
+# Optional automatic HTTPS reverse proxy for Loom (Let's Encrypt via Caddy).
 # Replace `calendar.example.com` with your domain pointing at this host, then run:
 #   caddy run --config deployment/Caddyfile
 

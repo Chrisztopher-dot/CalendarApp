@@ -12,7 +12,7 @@ export const STORAGE_PREFIX = 'organizerData_';
 
 // In-memory cache so datasets larger than the ~5 MB localStorage cap stay fast and synchronous.
 const memoryCache = new Map();
-const SYNC_CHANNEL_NAME = 'lifeatlas-data-sync';
+const SYNC_CHANNEL_NAME = 'loom-data-sync';
 let syncChannel = null;
 
 function getSyncChannel() {
@@ -85,6 +85,8 @@ export function getDefaultUserData(email, name = 'User') {
     settings: {
       theme: 'dark',
       defaultCalendarView: 'month',
+      solarCity: 'stockholm',
+      energyCapacity: 4,
       reminderHours: {
         morning: 6,
         afternoon: 12,
@@ -449,7 +451,7 @@ export function exportUserData(email) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `calendar_organizer_${sanitizeFilename(email)}_backup_${getLocalTodayStr()}.json`;
+  a.download = `loom_${sanitizeFilename(email)}_backup_${getLocalTodayStr()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -499,6 +501,8 @@ export function importUserData(email, incomingData) {
       : {
           theme: 'dark',
           defaultCalendarView: 'month',
+          solarCity: 'stockholm',
+          energyCapacity: 4,
           reminderHours: { morning: 6, afternoon: 12, evening: 18 },
           browserNotifications: false
         }
