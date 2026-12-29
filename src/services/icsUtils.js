@@ -9,6 +9,27 @@ const MAX_ICS_TEXT_LENGTH = 5 * 1024 * 1024; // 5 MB
 const MAX_PARSED_EVENTS = 5000;
 const MAX_TITLE_LENGTH = 300;
 const MAX_DESCRIPTION_LENGTH = 5000;
+const MAX_URL_LENGTH = 1000;
+
+function stripControlChars(text = '') {
+  // Keep \n (0x0A) and \t (0x09); strip NUL and other ASCII control characters
+  // eslint-disable-next-line no-control-regex
+  return String(text).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g, '');
+}
+
+function sanitizeEventUrl(rawUrl) {
+  const cleaned = stripControlChars(rawUrl).trim().slice(0, MAX_URL_LENGTH);
+  if (!cleaned) return '';
+  try {
+    const parsed = new URL(cleaned);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
+      return '';
+    }
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
 
 function sanitizeUID(uid) {
   return String(uid || `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[\r\n\s;:,]+/g, '');
@@ -27,11 +48,13 @@ function escapeICS(text = '') {
 }
 
 function unescapeICS(text = '') {
-  return String(text)
-    .replace(/\\n/gi, '\n')
-    .replace(/\\,/g, ',')
-    .replace(/\\;/g, ';')
-    .replace(/\\\\/g, '\\');
+  return stripControlChars(
+    String(text)
+      .replace(/\\n/gi, '\n')
+      .replace(/\\,/g, ',')
+      .replace(/\\;/g, ';')
+      .replace(/\\\\/g, '\\')
+  );
 }
 
 function toICSDateTime(dateStr, timeStr = '09:00') {
@@ -195,6 +218,9 @@ export function parseICS(icsText = '') {
       current.title = unescapeICS(value).slice(0, MAX_TITLE_LENGTH);
     } else if (key === 'DESCRIPTION') {
       current.description = unescapeICS(value).slice(0, MAX_DESCRIPTION_LENGTH);
+    } else if (key === 'URL') {
+      const safeUrl = sanitizeEventUrl(unescapeICS(value));
+      if (safeUrl) current.url = safeUrl;
     } else if (key === 'DTSTART') {
       const parsed = parseICSDate(value);
       if (parsed.date) current.date = parsed.date;

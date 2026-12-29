@@ -2,8 +2,9 @@
  * Passphrase-based AES-GCM-256 backup encryption using Web Crypto API.
  */
 
+export const BACKUP_SCHEMA_VERSION = 2;
 const DEFAULT_ITERATIONS = 310000;
-const MIN_ITERATIONS = 10000;
+const MIN_ITERATIONS = 100000;
 const MAX_ITERATIONS = 1000000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
@@ -60,6 +61,7 @@ export async function encryptBackupObject(dataObj, passphrase) {
   const cipherBuffer = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
   return {
     encrypted: true,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
     alg: 'AES-GCM-PBKDF2-SHA256',
     iterations: DEFAULT_ITERATIONS,
     salt: bytesToBase64(salt),
@@ -73,9 +75,15 @@ export async function decryptBackupObject(payload, passphrase) {
   if (payload.alg !== 'AES-GCM-PBKDF2-SHA256') {
     throw new Error('Unsupported backup encryption algorithm.');
   }
+  if (
+    payload.schemaVersion !== undefined &&
+    (!Number.isInteger(payload.schemaVersion) || payload.schemaVersion < 1 || payload.schemaVersion > BACKUP_SCHEMA_VERSION)
+  ) {
+    throw new Error('Unsupported encrypted backup schema version.');
+  }
 
   const rawIterations = Number(payload.iterations);
-  const iterations = Number.isInteger(rawIterations) ? rawIterations : 100000;
+  const iterations = Number.isInteger(rawIterations) ? rawIterations : DEFAULT_ITERATIONS;
   if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
     throw new Error('Invalid key derivation parameters in encrypted backup.');
   }
@@ -89,8 +97,16 @@ export async function decryptBackupObject(payload, passphrase) {
   }
 
   const key = await deriveKey(passphrase, salt, iterations);
-  const plainBuffer = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
-  return JSON.parse(new TextDecoder().decode(plainBuffer));
+  try {
+    const plainBuffer = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+    const parsed = JSON.parse(new TextDecoder().decode(plainBuffer));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Invalid payload');
+    }
+    return parsed;
+  } catch {
+    throw new Error('Unable to decrypt backup — incorrect passphrase or corrupted data.');
+  }
 }
 
 export const MAX_DECOMPRESSED_BACKUP_BYTES = 50 * 1024 * 1024; // 50 MB safety cap

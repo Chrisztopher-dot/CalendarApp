@@ -12,8 +12,24 @@ function icsProxyPlugin() {
   };
 }
 
+const PROD_CSP_CONTENT =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com; manifest-src 'self'; worker-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self';";
+
+function prodCspMetaPlugin() {
+  return {
+    name: 'prod-csp-meta',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        '<meta name="referrer" content="no-referrer" />',
+        `<meta name="referrer" content="no-referrer" />\n    <meta http-equiv="Content-Security-Policy" content="${PROD_CSP_CONTENT}" />`
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [tailwindcss(), react(), icsProxyPlugin()],
+  plugins: [tailwindcss(), react(), icsProxyPlugin(), prodCspMetaPlugin()],
   build: {
     // Keep self-hosted font files external so strict CSP `font-src 'self'` never blocks inlined data: URIs
     assetsInlineLimit: 0,

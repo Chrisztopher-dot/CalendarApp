@@ -32,6 +32,20 @@ import {
 } from '../src/services/aiAssistant.js';
 import { parseQuickCapture } from '../src/services/quickCaptureParser.js';
 import { createChordHandler, NAVIGATION_SHORTCUTS } from '../src/services/shortcuts.js';
+import { sanitizeMarkdownUrl } from '../src/components/common/MarkdownContent.jsx';
+import { parseICS } from '../src/services/icsUtils.js';
+import {
+  isBlockedHost,
+  validateTargetUrl,
+  isAllowedContentType,
+  checkProxyRateLimit,
+  resetProxyRateLimit,
+} from '../server/icsProxy.mjs';
+import {
+  BACKUP_SCHEMA_VERSION,
+  encryptBackupObject,
+  decryptBackupObject,
+} from '../src/services/cryptoBackup.js';
 
 describe('Energy Budget calculator', () => {
   it('computes event duration and clamps capacity cleanly', () => {
@@ -422,5 +436,88 @@ describe('G + <key> chord shortcut handler', () => {
     // Standalone M opens mood check-in
     chord.handleKeyDown({ key: 'm', target: { tagName: 'BODY' }, preventDefault: () => {} });
     expect(calls).toContain('mood');
+  });
+});
+
+describe('Security Hardening Suite', () => {
+  it('sanitizes Markdown link URLs and .ics imports against XSS and control chars', () => {
+    expect(sanitizeMarkdownUrl('https://example.com/docs')).toBe('https://example.com/docs');
+    expect(sanitizeMarkdownUrl('javascript:alert(1)')).toBeNull();
+    expect(sanitizeMarkdownUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(sanitizeMarkdownUrl('https://user:pass@example.com/')).toBeNull();
+    expect(sanitizeMarkdownUrl('https://example.com/\u0000evil')).toBe('https://example.com/evil');
+
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'SUMMARY:Meeting\u0000\u0007 Test',
+      'DESCRIPTION:Safe\\nNote\u000bHere',
+      'URL:javascript:alert(1)',
+      'DTSTART:20261230T100000',
+      'DTEND:20261230T110000',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'SUMMARY:Valid URL Event',
+      'URL:https://example.com/event',
+      'DTSTART:20261231T120000',
+      'DTEND:20261231T130000',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    const parsed = parseICS(ics);
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0].title).toBe('Meeting Test');
+    expect(parsed[0].description).toBe('Safe\nNoteHere');
+    expect(parsed[0].url).toBeUndefined();
+    expect(parsed[1].url).toBe('https://example.com/event');
+  });
+
+  it('enforces SSRF IP/URL blocks, Content-Type allowlist, and rate limiting in icsProxy', () => {
+    expect(isBlockedHost('127.0.0.1')).toBe(true);
+    expect(isBlockedHost('localhost')).toBe(true);
+    expect(isBlockedHost('10.1.2.3')).toBe(true);
+    expect(isBlockedHost('172.16.0.5')).toBe(true);
+    expect(isBlockedHost('192.168.0.10')).toBe(true);
+    expect(isBlockedHost('169.254.169.254')).toBe(true);
+    expect(isBlockedHost('::1')).toBe(true);
+    expect(isBlockedHost('fc00::1')).toBe(true);
+    expect(isBlockedHost('::ffff:127.0.0.1')).toBe(true);
+    expect(validateTargetUrl('ftp://example.com/cal.ics')).toBeNull();
+    expect(validateTargetUrl('file:///etc/passwd')).toBeNull();
+    expect(validateTargetUrl('https://calendar.google.com/cal.ics')).not.toBeNull();
+
+    expect(isAllowedContentType('text/calendar; charset=utf-8')).toBe(true);
+    expect(isAllowedContentType('text/plain')).toBe(true);
+    expect(isAllowedContentType('text/html; charset=utf-8')).toBe(false);
+    expect(isAllowedContentType('application/javascript')).toBe(false);
+
+    resetProxyRateLimit();
+    for (let i = 0; i < 3; i += 1) {
+      expect(checkProxyRateLimit('test-ip', { now: 1000, maxRequests: 3, windowMs: 10_000 })).toBe(true);
+    }
+    expect(checkProxyRateLimit('test-ip', { now: 2000, maxRequests: 3, windowMs: 10_000 })).toBe(false);
+    expect(checkProxyRateLimit('test-ip', { now: 12_000, maxRequests: 3, windowMs: 10_000 })).toBe(true);
+    resetProxyRateLimit();
+  });
+
+  it('encrypts backups with fresh salt/IV, schemaVersion, >=100k PBKDF2, and non-leaking errors', async () => {
+    const sample = { events: [{ id: 'e1', title: 'Private' }], notes: [] };
+    const encA = await encryptBackupObject(sample, 'strong-passphrase');
+    const encB = await encryptBackupObject(sample, 'strong-passphrase');
+
+    expect(encA.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
+    expect(encA.iterations).toBeGreaterThanOrEqual(100000);
+    expect(encA.salt).not.toBe(encB.salt);
+    expect(encA.iv).not.toBe(encB.iv);
+
+    const dec = await decryptBackupObject(encA, 'strong-passphrase');
+    expect(dec).toEqual(sample);
+
+    await expect(decryptBackupObject(encA, 'wrong-passphrase')).rejects.toThrow(/incorrect passphrase or corrupted data/i);
+    await expect(
+      decryptBackupObject({ ...encA, iterations: 5000 }, 'strong-passphrase')
+    ).rejects.toThrow(/invalid key derivation/i);
   });
 });

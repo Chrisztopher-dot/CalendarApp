@@ -6,6 +6,45 @@ import { pathToFileURL } from 'node:url';
 export const MAX_ICS_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_REDIRECTS = 3;
 export const FETCH_TIMEOUT_MS = 10000;
+export const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+export const RATE_LIMIT_MAX_REQUESTS = 20;
+const MAX_RATE_BUCKETS = 1024;
+const rateBuckets = new Map();
+
+export function isAllowedContentType(rawHeader) {
+  if (!rawHeader || typeof rawHeader !== 'string') return true;
+  const mediaType = rawHeader.split(';')[0].trim().toLowerCase();
+  if (!mediaType) return true;
+  return mediaType === 'text/calendar' || mediaType === 'text/plain';
+}
+
+export function checkProxyRateLimit(clientKey, { now = Date.now(), windowMs = RATE_LIMIT_WINDOW_MS, maxRequests = RATE_LIMIT_MAX_REQUESTS } = {}) {
+  const key = String(clientKey || 'local').slice(0, 128);
+  // Bound memory usage against spoofed IPs
+  if (rateBuckets.size > MAX_RATE_BUCKETS) {
+    for (const [k, timestamps] of rateBuckets.entries()) {
+      const fresh = timestamps.filter((t) => now - t < windowMs);
+      if (fresh.length === 0) rateBuckets.delete(k);
+      else rateBuckets.set(k, fresh);
+    }
+    if (rateBuckets.size > MAX_RATE_BUCKETS) {
+      rateBuckets.clear();
+    }
+  }
+  const existing = rateBuckets.get(key) || [];
+  const active = existing.filter((t) => now - t < windowMs);
+  if (active.length >= maxRequests) {
+    rateBuckets.set(key, active);
+    return false;
+  }
+  active.push(now);
+  rateBuckets.set(key, active);
+  return true;
+}
+
+export function resetProxyRateLimit() {
+  rateBuckets.clear();
+}
 
 function isPrivateIpv4Octets(a, b, c, d) {
   if ([a, b, c, d].some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
@@ -238,6 +277,26 @@ export async function fetchWithSafeRedirects(initialUrl, fetchImpl = fetch, skip
 
 export async function handleIcsProxyRequest(req, res) {
   try {
+    if (req.method && req.method !== 'GET') {
+      res.statusCode = 405;
+      res.setHeader('Allow', 'GET');
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ error: 'Method not allowed' }));
+      return;
+    }
+
+    const clientIp =
+      String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim() ||
+      req.socket?.remoteAddress ||
+      'local';
+    if (!checkProxyRateLimit(clientIp)) {
+      res.statusCode = 429;
+      res.setHeader('Retry-After', '60');
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ error: 'Too many requests' }));
+      return;
+    }
+
     const reqUrl = new URL(req.url || '', 'http://localhost');
     const target = reqUrl.searchParams.get('url');
     if (!target) {
@@ -253,6 +312,14 @@ export async function handleIcsProxyRequest(req, res) {
       res.statusCode = upstream.status;
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ error: `Upstream returned ${upstream.status}` }));
+      return;
+    }
+
+    const upstreamContentType = upstream.headers.get('content-type') || '';
+    if (!isAllowedContentType(upstreamContentType)) {
+      res.statusCode = 415;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ error: 'Unsupported upstream content type' }));
       return;
     }
 

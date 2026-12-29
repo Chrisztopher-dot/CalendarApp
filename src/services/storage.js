@@ -446,7 +446,12 @@ export function exportUserData(email) {
   const data = getUserData(email);
   if (!data) return null;
 
-  const jsonStr = JSON.stringify(data, null, 2);
+  const exportPayload = {
+    schemaVersion: 2,
+    exportedAt: new Date().toISOString(),
+    ...data,
+  };
+  const jsonStr = JSON.stringify(exportPayload, null, 2);
   const blob = new Blob([jsonStr], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -468,6 +473,12 @@ export function importUserData(email, incomingData) {
   }
 
   const clean = stripDangerousKeys(incomingData);
+  if (
+    clean.schemaVersion !== undefined &&
+    (!Number.isInteger(clean.schemaVersion) || clean.schemaVersion < 1 || clean.schemaVersion > 2)
+  ) {
+    throw new Error('Unsupported backup schema version');
+  }
 
   const rawMedia = Array.isArray(clean.media) ? clean.media : [];
   const safeMedia = rawMedia.filter((m) => {

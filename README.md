@@ -19,7 +19,7 @@ A quiet-luxury, privacy-first personal operating system built with **React 19**,
 <p>
   <a href="#-highlights">Highlights</a> •
   <a href="#-architecture">Architecture</a> •
-  <a href="#-security--privacy-model">Security &amp; Privacy</a> •
+  <a href="#-security">Security</a> •
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-commands">Commands</a> •
   <a href="#-project-structure">Structure</a>
@@ -39,7 +39,7 @@ A quiet-luxury, privacy-first personal operating system built with **React 19**,
 | **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.js`) surfacing real patterns from IndexedDB — tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
 | **Ritual Mode & Weekly Review** | Distraction-free **Morning Brief** (solar times, top 3 events, focus intention, quick mood) & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown straight into Journal/Notes. |
 | **Loom Assistant (BYOK + Local)** | Strict Provider/Adapter pattern (`src/services/aiAssistant.js`) running zero-cost **Local Demo Mode** by default for reviewers/employers, with optional **BYOK** support (**Gemini** or **OpenAI-compatible / Ollama**). Opt-in context toggles and allowlisted action cards (*Create Event*, *Start 25m Pomodoro*, *Save to Journal*). |
-| **Multilingual & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with 465 symmetric keys per language, native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling with Undo, recurring events, Swedish holidays/name days (`sv`), US Holidays (`en`), and solar times. |
+| **Multilingual & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **713 symmetric keys** per language, native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling with Undo, recurring events, Swedish holidays/name days (`sv`), US Holidays (`en`), and solar times. |
 | **Offline PWA & Encrypted Backups** | Service worker (`loom-v1`, Web Push-ready), custom anti-aliased woven Loom icons, **IndexedDB** (`loom_db`) with seamless migration from legacy `lifeatlas_db` keys, gzip `.json.gz`, and **AES-GCM-256** encrypted backups. |
 
 ---
@@ -84,17 +84,18 @@ flowchart LR
 
 ---
 
-## 🔐 Security & Privacy Model
+## Security
 
 | Layer | Protection |
 | :--- | :--- |
 | **Local-First Storage** | User data lives strictly on-device in **IndexedDB** (`loom_db`, partitioned per email) with seamless read/migration from legacy `lifeatlas_db` and `lifeatlas_*` keys. Zero mandatory backend or tracking. |
-| **BYOK AI Privacy** | Optional Gemini / OpenAI-compatible API keys are stored solely inside a dedicated IndexedDB record (`loom_ai_config`) — never in `localStorage`, never included in backups/exports, never logged, and never committed. Default **Local Demo Mode** makes zero network requests. |
-| **Allowlisted AI Actions** | Structured assistant action cards pass through `sanitizeAssistantActions()` restricting execution to safe, explicit intents (`create_event`, `start_pomodoro`, `save_journal`, `open_ritual`, `open_weekly_review`). |
-| **Authentication & Backups** | Client-side **PBKDF2-SHA256** (310,000 iterations, random 16-byte salt, constant-time compare), rate-limited login, 30-day session expiry, and optional **AES-GCM-256** passphrase-encrypted backups plus gzip (50 MB decompressed safety cap). |
-| **Upload & Input Hardening** | Uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (max 15 MB; SVG rejected). Imports strip prototype-pollution keys and unsafe URL schemes. Markdown renders safely via React elements (zero `dangerouslySetInnerHTML`). |
-| **ICS Proxy SSRF Guard** | `server/icsProxy.mjs` validates IPv4/IPv6 addresses via `node:net` (blocking loopback, RFC1918, CGNAT, IMDS `169.254.169.254`, IPv4-mapped hex IPv6, `fe80::/10`, `fc00::/7`, NAT64), checks DNS records, caps redirects (max 3), and enforces a streaming 5 MB limit. |
-| **Hardened Deployment Headers** | Nginx (`deployment/security-headers.conf`) enforces strict CSP (`font-src 'self'`, `script-src 'self'`, explicit `connect-src` allowlist for same-origin + Gemini/OpenAI only), `COOP`, `CORP`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, and rate limiting on `/api/ics-proxy`. |
+| **BYOK AI Privacy** | Optional Gemini / OpenAI-compatible (or free local Ollama) API keys are stored solely inside a dedicated IndexedDB record (`loom_ai_config`) — never in `localStorage`, never included in backups/exports, never sent to `/api/ics-proxy`, never logged, and resettable via a 1-click **Clear Key** button in Settings. Default **Local Demo Mode** makes zero network requests. |
+| **Prompt Injection & HITL** | LLM outputs and imported data are treated as untrusted. `validateProposedActions()` enforces strict schema validation (dates, times, enums, integer mood scores, known `eventId` checks, prototype-pollution guard), and every mutating Action Card requires explicit **Confirm / Apply** (with `Cmd/Ctrl + Z` Undo). |
+| **XSS & CSP Hardening** | Markdown renders strictly as React elements (zero `dangerouslySetInnerHTML`), blocks `![alt](url)` image embedding, and validates links via `sanitizeMarkdownUrl()` (`http`/`https` only, no credentials, `rel="noopener noreferrer nofollow"`). Production builds inject a strict `<meta http-equiv="Content-Security-Policy">` tag (`vite.config.js`), paired with HTTP CSP, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(self), geolocation=()`, `X-Content-Type-Options: nosniff`, `COOP`, and `CORP` in `deployment/security-headers.conf`. |
+| **Authentication & Backups** | Client-side **PBKDF2-SHA256** (310,000 iterations, random 16-byte salt, constant-time compare), rate-limited login, 30-day session expiry, and optional **AES-GCM-256** passphrase-encrypted backups (`schemaVersion: 2`, fresh random 16-byte salt & 12-byte IV, ≥ 100,000 PBKDF2 iterations enforced, non-leaking decryption errors) plus gzip (50 MB decompressed safety cap). |
+| **Upload & `.ics` Hardening** | Image uploads restricted to `PNG`, `JPEG`, `WebP`, and `GIF` (max 15 MB; SVG rejected). `.ics` imports strip ASCII control chars, enforce 5 MB / 5,000-event limits, and validate `URL:` properties (`http`/`https` only). |
+| **ICS Proxy SSRF Guard** | `server/icsProxy.mjs` validates IPv4/IPv6 addresses via `node:net` (blocking loopback, RFC1918, CGNAT, IMDS `169.254.169.254`, IPv4-mapped hex IPv6, `fe80::/10`, `fc00::/7`, NAT64) before and after DNS lookup, re-validates manual redirects (max 3), validates upstream `Content-Type` (`text/calendar` / `text/plain`), enforces streaming 5 MB limit + 10 s timeout, and applies in-memory rate limiting (20 req/min/IP) plus Nginx `limit_req`. |
+| **Container & Supply Chain** | Multi-stage `node:26-alpine` → `nginxinc/nginx-unprivileged:alpine` running non-root (`USER nginx` on `:8080`, `no-new-privileges:true`), non-root `node` ICS sidecar, hardened `.dockerignore` and `.gitignore`, and `0` known `npm audit` vulnerabilities. |
 
 > **Scope note:** Because authentication and storage are client-side, Loom is designed for personal single-device use, demos, and self-hosted personal deployments rather than a public multi-tenant service. Always terminate HTTPS (e.g., via `deployment/Caddyfile` or Certbot) when hosting publicly.
 
@@ -105,6 +106,10 @@ flowchart LR
 | Shortcut | Action |
 | :--- | :--- |
 | `Cmd + K` / `Ctrl + K` | Open Command Palette (navigation, rituals, Pomodoro, Weekly Review, Loom Assistant) |
+| `Cmd + J` / `Ctrl + J` | Open Global Quick Capture (local date/time/`#area`/mood parser) |
+| `Cmd + Z` / `Ctrl + Z` | Undo latest toast action (events, habits, notes, AI actions) |
+| `G` then `T` / `C` / `J` / `I` / `G` | Navigate to **Today**, **Calendar**, **Journal**, **Insights**, **Goals** |
+| `G` then `A` | Open **Loom Assistant** drawer |
 | `M` | Quick Mood Check-in |
 | `Esc` | Close active modal, drawer, or assistant panel |
 

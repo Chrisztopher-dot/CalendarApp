@@ -417,7 +417,7 @@ export default function AccountModal({ isOpen, onClose, currentUser, userData })
                 >
                   {t('assistant.saveAiBtn')}
                 </button>
-                {aiApiKey && (
+                {(aiApiKey || aiProvider !== 'local') && (
                   <button
                     type="button"
                     onClick={handleClearAiKey}

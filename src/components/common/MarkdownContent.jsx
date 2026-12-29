@@ -1,7 +1,24 @@
 import React from 'react';
 import { isSafeHttpUrl } from '../../services/storage.js';
 
-const INLINE_TOKEN_RE = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|~~[^~]+~~|`[^`]+`|\*[^*\s][^*]*\*)/g;
+const INLINE_TOKEN_RE = /(!?\[[^\]]*\]\([^)]+\)|\*\*[^*]+\*\*|~~[^~]+~~|`[^`]+`|\*[^*\s][^*]*\*)/g;
+
+/**
+ * Strictly validate Markdown link URLs (http/https only, no credentials, no control chars).
+ */
+export function sanitizeMarkdownUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  // eslint-disable-next-line no-control-regex
+  const cleaned = rawUrl.replace(/[\u0000-\u001F\u007F]+/g, '').trim();
+  if (!cleaned || !isSafeHttpUrl(cleaned)) return null;
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
 
 function renderInline(text) {
   if (!text) return null;
@@ -10,18 +27,26 @@ function renderInline(text) {
   return parts.map((part, idx) => {
     if (!part) return null;
 
+    // Disallow remote/data/javascript images inside Markdown to prevent tracking pixels & XSS vectors
+    if (part.startsWith('![') && part.includes('](') && part.endsWith(')')) {
+      const splitIdx = part.indexOf('](');
+      const alt = part.slice(2, splitIdx);
+      return <React.Fragment key={idx}>{alt || '[image]'}</React.Fragment>;
+    }
+
     // Safe links: [label](https://example.com)
     if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
       const splitIdx = part.indexOf('](');
       const label = part.slice(1, splitIdx);
-      const url = part.slice(splitIdx + 2, -1).trim();
-      if (isSafeHttpUrl(url)) {
+      const rawUrl = part.slice(splitIdx + 2, -1).trim();
+      const safeUrl = sanitizeMarkdownUrl(rawUrl);
+      if (safeUrl) {
         return (
           <a
             key={idx}
-            href={url}
+            href={safeUrl}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow"
             onClick={(e) => e.stopPropagation()}
             className="text-cyan-400 hover:text-cyan-300 underline decoration-cyan-500/40 underline-offset-2 transition-colors"
           >
