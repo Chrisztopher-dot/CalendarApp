@@ -18,6 +18,8 @@
  */
 
 import { ensureUserData, resetToDemo, deleteUserData } from './storage.js';
+import { idbDelete } from './idbStorage.js';
+import { AI_CONFIG_IDB_KEY } from './aiAssistant.js';
 
 const SESSION_KEY = 'organizer_active_user';
 const USERS_REGISTRY_KEY = 'organizer_users_registry';
@@ -504,6 +506,7 @@ export async function deleteUserAccount(email, currentPassword) {
   users.splice(index, 1);
   localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(users));
   deleteUserData(cleanEmail);
+  await idbDelete(AI_CONFIG_IDB_KEY).catch(() => {});
   setCurrentUser(null);
   return true;
 }

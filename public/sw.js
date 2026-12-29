@@ -56,14 +56,16 @@ self.addEventListener('fetch', (event) => {
 
 // Web Push readiness: handle incoming push payloads when paired with a VAPID backend
 self.addEventListener('push', (event) => {
-  let payload = { title: 'Loom', body: 'You have a reminder waiting.', url: '/#dashboard' };
+  let payload = { title: 'Loom', body: 'You have a reminder waiting.', url: '/#today' };
   if (event.data) {
     try {
       const parsed = event.data.json();
+      const rawUrl = typeof parsed.url === 'string' ? parsed.url.trim() : '';
+      const isSafeRelativePath = rawUrl.startsWith('/') && !rawUrl.startsWith('//') && !rawUrl.includes('\\');
       payload = {
         title: typeof parsed.title === 'string' ? parsed.title : payload.title,
         body: typeof parsed.body === 'string' ? parsed.body : payload.body,
-        url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : payload.url,
+        url: isSafeRelativePath ? rawUrl : payload.url,
         tag: typeof parsed.tag === 'string' ? parsed.tag : 'loom-reminder',
       };
     } catch {
@@ -84,7 +86,16 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || '/';
+  const rawTarget = event.notification?.data?.url || '/';
+  let safeUrl = '/';
+  try {
+    const resolved = new URL(rawTarget, self.location.origin);
+    if (resolved.origin === self.location.origin) {
+      safeUrl = resolved.href;
+    }
+  } catch {
+    safeUrl = '/';
+  }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
@@ -93,7 +104,7 @@ self.addEventListener('notificationclick', (event) => {
         }
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
+        return self.clients.openWindow(safeUrl);
       }
       return undefined;
     })
