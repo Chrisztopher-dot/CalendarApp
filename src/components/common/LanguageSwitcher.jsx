@@ -32,13 +32,13 @@ export default function LanguageSwitcher({ compact = false, align = 'right' }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Language: ${languageInfo.label}`}
+        aria-label={compact ? languageInfo.label : `${languageInfo.shortLabel} — ${languageInfo.label}`}
         title={languageInfo.label}
         className={`flex items-center gap-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition whitespace-nowrap ${
           compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
         }`}
       >
-        <span>{languageInfo.flag}</span>
+        <span aria-hidden="true">{languageInfo.flag}</span>
         {!compact && <span>{languageInfo.shortLabel}</span>}
         <ChevronDown className={`w-3 h-3 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>

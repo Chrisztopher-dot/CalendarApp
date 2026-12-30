@@ -24,7 +24,7 @@ import { expandEventsForRange } from '../../utils/recurrence.js';
 import {
   calculateDailyEnergyBudget,
   resolveEnergyCapacity,
-} from '../../services/energyBudget.js';
+} from '../../services/energyBudget.ts';
 import { capitalizeFirst, getSectionLabel } from '../../utils/formatters.js';
 import { calculateHabitStreak } from '../habits/HabitsCard.jsx';
 import EnergyBudgetBar from '../dashboard/EnergyBudgetBar.jsx';
@@ -273,14 +273,14 @@ export default function TodayView({
           <button
             type="button"
             onClick={() => setActiveTab('calendar')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-sky-500/12 border border-sky-400/25 text-sky-300 hover:bg-sky-500/20 transition"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-sky-500/12 border border-sky-400/25 text-sky-200 hover:bg-sky-500/20 transition"
           >
-            <Calendar className="w-3 h-3 text-sky-400" strokeWidth={1.75} />
+            <Calendar className="w-3 h-3 text-sky-300" strokeWidth={1.75} />
             <span className="font-mono tabular-nums">{todayEvents.length}</span>
             <span>{t('ia.navCalendar')}</span>
           </button>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/12 border border-emerald-400/25 text-emerald-300">
-            <Flame className="w-3 h-3 text-emerald-400" strokeWidth={1.75} />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/12 border border-emerald-400/25 text-emerald-200">
+            <Flame className="w-3 h-3 text-emerald-300" strokeWidth={1.75} />
             <span className="font-mono tabular-nums">
               {habits.filter((h) => (h.completedDates || []).includes(todayStr)).length}/{habits.length}
             </span>
@@ -290,9 +290,9 @@ export default function TodayView({
             <button
               type="button"
               onClick={() => setActiveTab('goals')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/12 border border-rose-400/25 text-rose-300 hover:bg-rose-500/20 transition max-w-[240px]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/12 border border-rose-400/25 text-rose-200 hover:bg-rose-500/20 transition max-w-[240px]"
             >
-              <Target className="w-3 h-3 text-rose-400 flex-shrink-0" strokeWidth={1.75} />
+              <Target className="w-3 h-3 text-rose-300 flex-shrink-0" strokeWidth={1.75} />
               <span className="truncate">{topGoal.title}</span>
               <span className="font-mono tabular-nums flex-shrink-0">{topGoal.progress || 0}%</span>
             </button>
@@ -352,42 +352,43 @@ export default function TodayView({
                     </div>
                   )}
                   <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => openEventInspector(ev)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openEventInspector(ev);
-                      }
-                    }}
-                    className={`flex items-center gap-3.5 px-5 sm:px-8 py-3 transition group cursor-pointer ${
+                    className={`flex items-center gap-3.5 px-5 sm:px-8 py-3 transition group ${
                       isSelected
                         ? 'bg-sky-500/10'
                         : 'hover:bg-sky-500/[0.04]'
-                    } ${isPast && !isSelected ? 'opacity-60' : ''}`}
+                    }`}
                   >
-                    <div className="w-11 text-right flex-shrink-0 font-mono tabular-nums">
-                      <div className="text-xs font-semibold text-slate-200">{ev.startTime || '—'}</div>
-                      {ev.endTime && <div className="text-[10px] text-slate-500">{ev.endTime}</div>}
-                    </div>
-
-                    <div
-                      className={`w-1 self-stretch min-h-[28px] rounded-full flex-shrink-0 ${SECTION_BARS[ev.section] || 'bg-sky-400'}`}
-                      aria-hidden="true"
-                    />
-
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-medium text-white truncate">{ev.title}</div>
-                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
-                        <span className={`font-medium ${SECTION_TEXT[ev.section] || 'text-slate-400'}`}>
-                          {getSectionLabel(ev.section, t)}
-                        </span>
-                        <span>·</span>
-                        <EnergyDots energy={ev.energy} />
-                        <span>{t(`energy.${ev.energy || 'neutral'}`)}</span>
+                    <button
+                      type="button"
+                      onClick={() => openEventInspector(ev)}
+                      className="flex items-center gap-3.5 min-w-0 flex-1 text-left rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    >
+                      <div className="w-11 text-right flex-shrink-0 font-mono tabular-nums">
+                        <div className={`text-xs font-semibold ${isPast && !isSelected ? 'text-slate-400' : 'text-slate-200'}`}>
+                          {ev.startTime || '—'}
+                        </div>
+                        {ev.endTime && <div className="text-[10px] text-slate-400">{ev.endTime}</div>}
                       </div>
-                    </div>
+
+                      <div
+                        className={`w-1 self-stretch min-h-[28px] rounded-full flex-shrink-0 ${SECTION_BARS[ev.section] || 'bg-sky-400'} ${isPast && !isSelected ? 'opacity-65' : ''}`}
+                        aria-hidden="true"
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <div className={`text-[13px] font-medium truncate ${isPast && !isSelected ? 'text-slate-300' : 'text-white'}`}>
+                          {ev.title}
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
+                          <span className={`font-medium ${SECTION_TEXT[ev.section] || 'text-slate-300'}`}>
+                            {getSectionLabel(ev.section, t)}
+                          </span>
+                          <span>·</span>
+                          <EnergyDots energy={ev.energy} />
+                          <span>{t(`energy.${ev.energy || 'neutral'}`)}</span>
+                        </div>
+                      </div>
+                    </button>
 
                     {/* Accessible quick actions: Focus always subtly visible, secondary on hover/focus */}
                     <div className="flex items-center gap-1 flex-shrink-0">

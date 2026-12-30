@@ -1,9 +1,35 @@
 import { format, startOfWeek, endOfWeek, eachDayOfInterval, parseISO } from 'date-fns';
 import { expandEventsForRange } from '../utils/recurrence.js';
+import type { CalendarEvent, EnergyBudgetSummary, UserSettings } from '../types/loom.d.ts';
 
 export const DEFAULT_DAILY_ENERGY_CAPACITY = 4; // 4 hours of draining load per day before overload
 
-function parseTimeToMinutes(hhmm) {
+export interface DetailedDailyEnergyBudget extends EnergyBudgetSummary {
+  date: string;
+  neutralHours: number;
+}
+
+export interface WeeklyEnergyBudgetSummary {
+  startStr: string;
+  endStr: string;
+  days: DetailedDailyEnergyBudget[];
+  drainingHours: number;
+  neutralHours: number;
+  energizingHours: number;
+  totalHours: number;
+  weeklyCapacity: number;
+  loadRatio: number;
+  netBalance: number;
+  overloadedDays: string[];
+  isOverloaded: boolean;
+}
+
+export interface DayEnergySnapshot {
+  events: CalendarEvent[];
+  budget: DetailedDailyEnergyBudget;
+}
+
+function parseTimeToMinutes(hhmm?: string | null): number | null {
   if (!hhmm || typeof hhmm !== 'string') return null;
   const parts = hhmm.split(':');
   if (parts.length !== 2) return null;
@@ -16,7 +42,7 @@ function parseTimeToMinutes(hhmm) {
 /**
  * Compute duration in hours for a single calendar event (clamped to 0.25..12h, defaults to 1h).
  */
-export function getEventDurationHours(event) {
+export function getEventDurationHours(event?: Partial<CalendarEvent> | null): number {
   const start = parseTimeToMinutes(event?.startTime);
   const end = parseTimeToMinutes(event?.endTime);
   if (start === null || end === null || end <= start) return 1;
@@ -26,7 +52,7 @@ export function getEventDurationHours(event) {
 /**
  * Normalize daily draining-energy capacity setting (1..12 hours).
  */
-export function resolveEnergyCapacity(settings) {
+export function resolveEnergyCapacity(settings?: Partial<UserSettings> | null): number {
   const raw = Number(settings?.energyCapacity);
   if (!Number.isFinite(raw)) return DEFAULT_DAILY_ENERGY_CAPACITY;
   return Math.max(1, Math.min(12, Math.round(raw * 2) / 2));
@@ -35,7 +61,11 @@ export function resolveEnergyCapacity(settings) {
 /**
  * Calculate the Energy Budget summary for a list of events on a single day.
  */
-export function calculateDailyEnergyBudget(events = [], capacity = DEFAULT_DAILY_ENERGY_CAPACITY, dateStr = '') {
+export function calculateDailyEnergyBudget(
+  events: Array<Partial<CalendarEvent> | null | undefined> = [],
+  capacity: number = DEFAULT_DAILY_ENERGY_CAPACITY,
+  dateStr = ''
+): DetailedDailyEnergyBudget {
   const safeCap = Math.max(1, Number(capacity) || DEFAULT_DAILY_ENERGY_CAPACITY);
   let drainingCount = 0;
   let neutralCount = 0;
@@ -70,7 +100,7 @@ export function calculateDailyEnergyBudget(events = [], capacity = DEFAULT_DAILY
   const netBalance = Number((energizingHours - drainingHours).toFixed(1));
   const isOverloaded = drainingHours > safeCap;
 
-  let status = 'light';
+  let status: EnergyBudgetSummary['status'] = 'light';
   if (isOverloaded) status = 'overloaded';
   else if (loadRatio >= 0.75) status = 'high';
   else if (drainingHours > 0 || energizingHours > 0 || neutralHours > 0) status = 'balanced';
@@ -95,14 +125,18 @@ export function calculateDailyEnergyBudget(events = [], capacity = DEFAULT_DAILY
 /**
  * Calculate per-day and aggregate Energy Budget for the week containing `anchorDate`.
  */
-export function calculateWeeklyEnergyBudget(events = [], anchorDate = new Date(), capacity = DEFAULT_DAILY_ENERGY_CAPACITY) {
+export function calculateWeeklyEnergyBudget(
+  events: CalendarEvent[] = [],
+  anchorDate: Date | string = new Date(),
+  capacity: number = DEFAULT_DAILY_ENERGY_CAPACITY
+): WeeklyEnergyBudgetSummary {
   const anchor = anchorDate instanceof Date ? anchorDate : parseISO(String(anchorDate));
   const start = startOfWeek(anchor, { weekStartsOn: 1 });
   const end = endOfWeek(anchor, { weekStartsOn: 1 });
   const startStr = format(start, 'yyyy-MM-dd');
   const endStr = format(end, 'yyyy-MM-dd');
 
-  const expanded = expandEventsForRange(events, startStr, endStr);
+  const expanded = expandEventsForRange(events, startStr, endStr) as CalendarEvent[];
   const days = eachDayOfInterval({ start, end }).map((d) => {
     const dateStr = format(d, 'yyyy-MM-dd');
     const dayEvents = expanded.filter((e) => e.date === dateStr);
@@ -135,8 +169,12 @@ export function calculateWeeklyEnergyBudget(events = [], anchorDate = new Date()
 /**
  * Convenience helper returning events on `dateStr` (expanded for recurrence) + energy budget.
  */
-export function getDayEnergySnapshot(events = [], dateStr, capacity = DEFAULT_DAILY_ENERGY_CAPACITY) {
-  const expanded = expandEventsForRange(events, dateStr, dateStr);
+export function getDayEnergySnapshot(
+  events: CalendarEvent[] = [],
+  dateStr: string,
+  capacity: number = DEFAULT_DAILY_ENERGY_CAPACITY
+): DayEnergySnapshot {
+  const expanded = expandEventsForRange(events, dateStr, dateStr) as CalendarEvent[];
   return {
     events: expanded.sort((a, b) => (a.startTime || '').localeCompare(b.startTime || '')),
     budget: calculateDailyEnergyBudget(expanded, capacity, dateStr),

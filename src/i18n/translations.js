@@ -438,6 +438,8 @@ export const translations = {
       badge: 'On-device • 0 nätverksanrop',
       subtitle: 'Deterministisk analys beräknad lokalt direkt från din IndexedDB-data.',
       empty: 'Logga några fler humörcheck-ins, fokuspass eller vanor för att låsa upp mönster.',
+      printPdf: 'Skriv ut / Spara som PDF',
+      printHeading: 'Loom — Personlig översikt',
     },
     ritual: {
       morningBtn: 'Morgonbrief',
@@ -566,6 +568,13 @@ export const translations = {
       scheduledToast: 'Schemalade fokusblock på {date}',
       fromGoalDesc: 'Fokusblock skapat från mål.',
     },
+    focusAudio: {
+      label: 'Bakgrundsljud',
+      off: 'Av',
+      rain: 'Mjukt regn',
+      brown: 'Brunt brus',
+      volume: 'Volym',
+    },
     command: {
       groupActions: 'Snabbåtgärder',
       groupRituals: 'Ritualer',
@@ -573,6 +582,7 @@ export const translations = {
       groupEvents: 'Händelser',
       groupGoals: 'Mål',
       groupNotes: 'Anteckningar',
+      groupMoods: 'Humöranteckningar',
       logMood: 'Logga humör',
       startFocus: 'Starta Fokustimer (Pomodoro 25m)',
       placeholder: 'Sök eller kör en åtgärd...',
@@ -1250,6 +1260,8 @@ export const translations = {
       badge: 'On-device • 0 network calls',
       subtitle: 'Deterministic analytics computed locally straight from your IndexedDB data.',
       empty: 'Log a few more mood check-ins, focus sessions, or habits to surface patterns.',
+      printPdf: 'Print / Save as PDF',
+      printHeading: 'Loom — Personal Review',
     },
     ritual: {
       morningBtn: 'Morning Brief',
@@ -1378,6 +1390,13 @@ export const translations = {
       scheduledToast: 'Scheduled focus block on {date}',
       fromGoalDesc: 'Focus block scheduled from goal.',
     },
+    focusAudio: {
+      label: 'Ambient audio',
+      off: 'Off',
+      rain: 'Soft rain',
+      brown: 'Brown noise',
+      volume: 'Volume',
+    },
     command: {
       groupActions: 'Quick Actions',
       groupRituals: 'Rituals',
@@ -1385,6 +1404,7 @@ export const translations = {
       groupEvents: 'Events',
       groupGoals: 'Goals',
       groupNotes: 'Notes',
+      groupMoods: 'Mood notes',
       logMood: 'Log Mood Check-in',
       startFocus: 'Start Focus Timer (Pomodoro 25m)',
       placeholder: 'Search or run a command...',

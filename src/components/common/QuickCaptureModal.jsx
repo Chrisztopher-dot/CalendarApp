@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { X, Zap, CalendarPlus, BookOpen, Smile, CornerDownLeft, Calendar, Clock, Hash, CircleDot } from 'lucide-react';
-import { parseQuickCapture } from '../../services/quickCaptureParser.js';
+import { parseQuickCapture } from '../../services/quickCaptureParser.ts';
 import { createItem, deleteItem, upsertMoodEntry } from '../../services/storage.js';
 import { getDefaultMoodSlot, getSectionLabel } from '../../utils/formatters.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
@@ -101,6 +101,7 @@ export default function QuickCaptureModal({ isOpen, onClose, userData, userEmail
     <div
       role="dialog"
       aria-modal="true"
+      aria-label={t('ia.quickCaptureTitle')}
       className="fixed inset-0 z-[95] flex items-start justify-center pt-[14vh] px-4 bg-slate-950/75 backdrop-blur-sm"
       onClick={onClose}
     >

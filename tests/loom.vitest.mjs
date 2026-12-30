@@ -4,7 +4,7 @@ import {
   resolveEnergyCapacity,
   calculateDailyEnergyBudget,
   calculateWeeklyEnergyBudget,
-} from '../src/services/energyBudget.js';
+} from '../src/services/energyBudget.ts';
 import {
   isPomodoroEvent,
   findBestPomodoroWindow,
@@ -12,7 +12,7 @@ import {
   computeEnergyMoodCorrelation,
   computeHabitMoodBoost,
   generateOnDeviceInsights,
-} from '../src/services/analyticsEngine.js';
+} from '../src/services/analyticsEngine.ts';
 import {
   buildRitualSnapshot,
   buildWeeklyReviewSummary,
@@ -30,8 +30,8 @@ import {
   createLocalMockAdapter,
   createAssistantAdapter,
 } from '../src/services/aiAssistant.js';
-import { parseQuickCapture } from '../src/services/quickCaptureParser.js';
-import { createChordHandler, NAVIGATION_SHORTCUTS } from '../src/services/shortcuts.js';
+import { parseQuickCapture } from '../src/services/quickCaptureParser.ts';
+import { createChordHandler, NAVIGATION_SHORTCUTS } from '../src/services/shortcuts.ts';
 import { sanitizeMarkdownUrl } from '../src/components/common/MarkdownContent.jsx';
 import { parseICS } from '../src/services/icsUtils.js';
 import {
@@ -46,6 +46,14 @@ import {
   encryptBackupObject,
   decryptBackupObject,
 } from '../src/services/cryptoBackup.js';
+import {
+  estimateIcsEventCount,
+  computeInsightsAsync,
+  parseICSAsync,
+  encryptBackupAsync,
+  decryptBackupAsync,
+} from '../src/services/computeWorkerClient.ts';
+import { searchLocalWorkspace } from '../src/services/localSearch.ts';
 
 describe('Energy Budget calculator', () => {
   it('computes event duration and clamps capacity cleanly', () => {
@@ -519,5 +527,61 @@ describe('Security Hardening Suite', () => {
     await expect(
       decryptBackupObject({ ...encA, iterations: 5000 }, 'strong-passphrase')
     ).rejects.toThrow(/invalid key derivation/i);
+  });
+});
+
+describe('Compute Worker client fallback & Local full-text search', () => {
+  it('estimates .ics event counts and falls back gracefully when Worker is unavailable', async () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'SUMMARY:Planning Session',
+      'DTSTART:20261230T090000',
+      'DTEND:20261230T100000',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    expect(estimateIcsEventCount(ics)).toBe(1);
+    const parsed = await parseICSAsync(ics);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].title).toBe('Planning Session');
+
+    const insights = await computeInsightsAsync({ events: [], moods: [], habits: [] });
+    expect(Array.isArray(insights)).toBe(true);
+
+    const payload = await encryptBackupAsync({ notes: [{ id: 'n1', title: 'Hi' }] }, 'strong-passphrase');
+    const decrypted = await decryptBackupAsync(payload, 'strong-passphrase');
+    expect(decrypted).toEqual({ notes: [{ id: 'n1', title: 'Hi' }] });
+  });
+
+  it('searches notes, mood notes, and #LifeArea tags while excluding archived & sealed capsules', () => {
+    const sample = {
+      notes: [
+        { id: 'n1', title: 'Trail run log', content: 'Felt energized in the forest.', date: '2026-12-20', section: 'Health' },
+        { id: 'n2', title: 'Archived secret', content: 'forest', date: '2026-12-10', section: 'Health', archived: true },
+        { id: 'n3', title: 'Future capsule', content: 'forest', date: '2026-12-10', section: 'Health', isCapsule: true, unlockDate: '2099-01-01' },
+      ],
+      moods: [
+        { id: 'm1', date: '2026-12-21', slot: 'evening', score: 5, activities: ['outdoors'], note: 'Calm evening walk in the forest' },
+      ],
+      events: [
+        { id: 'e1', title: 'Architecture Review', date: '2026-12-22', section: 'Work', description: 'Check CSP headers' },
+      ],
+      goals: [
+        { id: 'g1', title: 'Run 10k', section: 'Health', progress: 60, notes: 'Consistency beats intensity' },
+      ],
+    };
+
+    const hits = searchLocalWorkspace(sample, 'forest');
+    expect(hits.map((h) => h.id)).toContain('note-n1');
+    expect(hits.map((h) => h.id)).toContain('mood-m1');
+    expect(hits.map((h) => h.id)).not.toContain('note-n2');
+    expect(hits.map((h) => h.id)).not.toContain('note-n3');
+
+    const healthHits = searchLocalWorkspace(sample, '#hälsa');
+    expect(healthHits.every((h) => h.section === 'Health')).toBe(true);
+    expect(healthHits.some((h) => h.id === 'goal-g1')).toBe(true);
   });
 });

@@ -1,7 +1,60 @@
 import { ACTIVITY_TAGS } from '../data/moodConstants.js';
-import { calculateDailyEnergyBudget, resolveEnergyCapacity } from './energyBudget.js';
+import { calculateDailyEnergyBudget, resolveEnergyCapacity } from './energyBudget.ts';
+import type {
+  CalendarEvent,
+  Habit,
+  MoodEntry,
+  OnDeviceInsight,
+  UserData,
+} from '../types/loom.d.ts';
 
-const ACTIVITY_LABELS_EN = {
+export interface PomodoroWindowResult {
+  startTime: string;
+  endTime: string;
+  windowLabel: string;
+  count: number;
+  totalSessions: number;
+  sharePct: number;
+}
+
+export interface TagEveningCorrelation {
+  tagId: string;
+  emoji: string;
+  labelSv: string;
+  labelEn: string;
+  avgWith: number;
+  avgWithout: number;
+  delta: number;
+  sampleSize: number;
+}
+
+export interface EnergyMoodCorrelation {
+  delta: number;
+  overloadedAvg: number;
+  balancedAvg: number;
+  overloadedDays: number;
+  balancedDays: number;
+}
+
+export interface HabitMoodBoost {
+  delta: number;
+  avgWith: number;
+  avgWithout: number;
+  sampleSize: number;
+}
+
+export interface RichOnDeviceInsight extends OnDeviceInsight {
+  emoji: string;
+  positive: boolean;
+  metric: string;
+  titleKey: string;
+  detailKey: string;
+  params: Record<string, string | number>;
+}
+
+type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
+
+const ACTIVITY_LABELS_EN: Record<string, string> = {
   workout: 'Workout',
   food: 'Great Food',
   friends: 'Friends',
@@ -21,7 +74,7 @@ const ACTIVITY_LABELS_EN = {
  * Runs 100% locally over IndexedDB user data with zero network calls.
  */
 
-function parseMinutes(hhmm) {
+function parseMinutes(hhmm?: string | null): number | null {
   if (!hhmm || typeof hhmm !== 'string') return null;
   const parts = hhmm.split(':');
   if (parts.length !== 2) return null;
@@ -31,14 +84,14 @@ function parseMinutes(hhmm) {
   return h * 60 + m;
 }
 
-function fmtMinutes(totalMin) {
+function fmtMinutes(totalMin: number): string {
   const clamped = Math.max(0, Math.min(24 * 60, Math.round(totalMin)));
   const h = Math.floor(clamped / 60);
   const m = clamped % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-export function isPomodoroEvent(event) {
+export function isPomodoroEvent(event?: Partial<CalendarEvent> | null): boolean {
   if (!event) return false;
   const title = String(event.title || '');
   const desc = String(event.description || '');
@@ -52,17 +105,19 @@ export function isPomodoroEvent(event) {
 /**
  * Find the highest-density 2.5-hour (150 min) Pomodoro completion window.
  */
-export function findBestPomodoroWindow(events = [], minSessions = 2) {
+export function findBestPomodoroWindow(
+  events: Array<Partial<CalendarEvent>> = [],
+  minSessions = 2
+): PomodoroWindowResult | null {
   const sessions = events
     .filter((ev) => isPomodoroEvent(ev))
     .map((ev) => parseMinutes(ev.startTime))
-    .filter((m) => m !== null);
+    .filter((m): m is number => m !== null);
 
   if (sessions.length < minSessions) return null;
 
   const WINDOW_MIN = 150; // 2.5 hours
-  /** @type {number | null} */
-  let bestStart = null;
+  let bestStart: number | null = null;
   let bestCount = 0;
 
   for (let start = 6 * 60; start <= 21 * 60; start += 30) {
@@ -94,14 +149,17 @@ export function findBestPomodoroWindow(events = [], minSessions = 2) {
 /**
  * Compute correlation between activity tags present on a day and that day's evening mood.
  */
-export function computeTagEveningCorrelations(moods = [], minDays = 2) {
-  const byDate = new Map();
+export function computeTagEveningCorrelations(
+  moods: Array<Partial<MoodEntry>> = [],
+  minDays = 2
+): TagEveningCorrelation[] {
+  const byDate = new Map<string, { tags: Set<string>; eveningScore: number | null; scores: number[] }>();
   for (const m of moods) {
     if (!m?.date) continue;
     if (!byDate.has(m.date)) {
       byDate.set(m.date, { tags: new Set(), eveningScore: null, scores: [] });
     }
-    const bucket = byDate.get(m.date);
+    const bucket = byDate.get(m.date)!;
     const sc = Number(m.score);
     if (Number.isFinite(sc) && sc >= 1 && sc <= 5) {
       bucket.scores.push(sc);
@@ -110,13 +168,15 @@ export function computeTagEveningCorrelations(moods = [], minDays = 2) {
     (m.activities || []).forEach((tag) => bucket.tags.add(tag));
   }
 
-  const allDaysWithEvening = [...byDate.values()].filter((d) => d.eveningScore !== null);
+  const allDaysWithEvening = [...byDate.values()].filter(
+    (d): d is { tags: Set<string>; eveningScore: number; scores: number[] } => d.eveningScore !== null
+  );
   if (allDaysWithEvening.length < minDays + 1) return [];
 
-  const allTags = new Set();
+  const allTags = new Set<string>();
   allDaysWithEvening.forEach((d) => d.tags.forEach((t) => allTags.add(t)));
 
-  const results = [];
+  const results: TagEveningCorrelation[] = [];
   for (const tagId of allTags) {
     const withTag = allDaysWithEvening.filter((d) => d.tags.has(tagId));
     const withoutTag = allDaysWithEvening.filter((d) => !d.tags.has(tagId));
@@ -127,7 +187,9 @@ export function computeTagEveningCorrelations(moods = [], minDays = 2) {
     const delta = Number((avgWith - avgWithout).toFixed(2));
     if (Math.abs(delta) < 0.25) continue;
 
-    const meta = ACTIVITY_TAGS.find((t) => t.id === tagId);
+    const meta = (ACTIVITY_TAGS as Array<{ id: string; label: string; emoji: string }>).find(
+      (t) => t.id === tagId
+    );
     results.push({
       tagId,
       emoji: meta?.emoji || '✨',
@@ -146,23 +208,27 @@ export function computeTagEveningCorrelations(moods = [], minDays = 2) {
 /**
  * Compare mood on energy-overloaded days vs balanced days.
  */
-export function computeEnergyMoodCorrelation(events = [], moods = [], capacity = 4) {
-  const byDateEvents = new Map();
+export function computeEnergyMoodCorrelation(
+  events: Array<Partial<CalendarEvent>> = [],
+  moods: Array<Partial<MoodEntry>> = [],
+  capacity = 4
+): EnergyMoodCorrelation | null {
+  const byDateEvents = new Map<string, Array<Partial<CalendarEvent>>>();
   for (const ev of events) {
     if (!ev?.date) continue;
     if (!byDateEvents.has(ev.date)) byDateEvents.set(ev.date, []);
-    byDateEvents.get(ev.date).push(ev);
+    byDateEvents.get(ev.date)!.push(ev);
   }
 
-  const byDateMood = new Map();
+  const byDateMood = new Map<string, number[]>();
   for (const m of moods) {
     if (!m?.date) continue;
     if (!byDateMood.has(m.date)) byDateMood.set(m.date, []);
-    byDateMood.get(m.date).push(Number(m.score) || 0);
+    byDateMood.get(m.date)!.push(Number(m.score) || 0);
   }
 
-  const overloadedScores = [];
-  const balancedScores = [];
+  const overloadedScores: number[] = [];
+  const balancedScores: number[] = [];
 
   for (const [dateStr, scores] of byDateMood.entries()) {
     const valid = scores.filter((s) => s > 0);
@@ -193,21 +259,24 @@ export function computeEnergyMoodCorrelation(events = [], moods = [], capacity =
 /**
  * Compute mood difference on days where at least one habit was completed vs none.
  */
-export function computeHabitMoodBoost(habits = [], moods = []) {
+export function computeHabitMoodBoost(
+  habits: Array<Partial<Habit>> = [],
+  moods: Array<Partial<MoodEntry>> = []
+): HabitMoodBoost | null {
   if (!Array.isArray(habits) || habits.length === 0) return null;
-  const habitDates = new Set();
+  const habitDates = new Set<string>();
   habits.forEach((h) => (h.completedDates || []).forEach((d) => habitDates.add(d)));
   if (habitDates.size === 0) return null;
 
-  const byDate = new Map();
+  const byDate = new Map<string, number[]>();
   for (const m of moods) {
     if (!m?.date) continue;
     if (!byDate.has(m.date)) byDate.set(m.date, []);
-    byDate.get(m.date).push(Number(m.score) || 0);
+    byDate.get(m.date)!.push(Number(m.score) || 0);
   }
 
-  const withHabit = [];
-  const withoutHabit = [];
+  const withHabit: number[] = [];
+  const withoutHabit: number[] = [];
   for (const [dateStr, scores] of byDate.entries()) {
     const valid = scores.filter((s) => s > 0);
     if (valid.length === 0) continue;
@@ -233,13 +302,17 @@ export function computeHabitMoodBoost(habits = [], moods = []) {
 /**
  * Master On-Device Correlation Engine returning ranked, human-readable bilingual insights.
  */
-export function generateOnDeviceInsights(userData = {}, t = (k) => k) {
-  const moods = Array.isArray(userData?.moods) ? userData.moods : [];
-  const events = Array.isArray(userData?.events) ? userData.events : [];
-  const habits = Array.isArray(userData?.habits) ? userData.habits : [];
-  const capacity = resolveEnergyCapacity(userData?.settings);
+export function generateOnDeviceInsights(
+  userData: Partial<UserData> | Record<string, unknown> = {},
+  t: TranslateFn = (k) => k
+): RichOnDeviceInsight[] {
+  const data = userData as Partial<UserData>;
+  const moods = Array.isArray(data?.moods) ? data.moods : [];
+  const events = Array.isArray(data?.events) ? data.events : [];
+  const habits = Array.isArray(data?.habits) ? data.habits : [];
+  const capacity = resolveEnergyCapacity(data?.settings);
 
-  const insights = [];
+  const insights: RichOnDeviceInsight[] = [];
 
   // 1. Tag -> Evening mood correlations (top 2 positive + top 1 negative if present)
   const tagCorrelations = computeTagEveningCorrelations(moods, 2);

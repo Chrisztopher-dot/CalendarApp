@@ -11,7 +11,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { createItem, updateItem, deleteItem, getUserData, saveUserData, isSafeHttpUrl } from '../../services/storage.js';
-import { parseICS } from '../../services/icsUtils.js';
+import { parseICSAsync } from '../../services/computeWorkerClient.ts';
 import { LIFE_SECTIONS, getSectionLabel } from '../../utils/formatters.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
@@ -62,7 +62,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
         text = await directRes.text();
       }
 
-      const parsed = parseICS(text);
+      const parsed = await parseICSAsync(text);
       if (parsed.length === 0) {
         throw new Error(t('calendarSync.noEventsInFeed'));
       }

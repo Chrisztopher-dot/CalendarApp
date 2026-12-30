@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, Play, Pause, RotateCcw, Timer, Maximize2, Minimize2, BookOpen } from 'lucide-react';
+import { X, Play, Pause, RotateCcw, Timer, Maximize2, Minimize2, BookOpen, Volume2, VolumeX } from 'lucide-react';
 import { createItem, deleteItem } from '../../services/storage.js';
+import { AmbientAudioController, isWebAudioSupported } from '../../services/ambientAudio.ts';
 import { getLocalTodayStr } from '../../utils/formatters.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from './FeedbackContext.jsx';
@@ -18,7 +19,41 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
   const [running, setRunning] = useState(false);
   const [zenMode, setZenMode] = useState(false);
   const [quickNote, setQuickNote] = useState('');
+  const [ambientPreset, setAmbientPreset] = useState('off'); // 'off' | 'rain' | 'brown'
+  const [ambientVolume, setAmbientVolume] = useState(0.35);
   const endTimestampRef = useRef(null);
+  const audioRef = useRef(null);
+  const audioSupported = isWebAudioSupported();
+
+  const stopAmbientAudio = useCallback(() => {
+    audioRef.current?.stop();
+    setAmbientPreset('off');
+  }, []);
+
+  const handleSelectAmbient = (nextPreset) => {
+    if (!audioRef.current) {
+      audioRef.current = new AmbientAudioController();
+    }
+    setAmbientPreset(nextPreset);
+    if (nextPreset === 'off') {
+      audioRef.current.stop();
+    } else {
+      audioRef.current.start(nextPreset, ambientVolume);
+    }
+  };
+
+  const handleVolumeChange = (e) => {
+    const nextVol = Number(e.target.value);
+    setAmbientVolume(nextVol);
+    if (audioRef.current && ambientPreset !== 'off') {
+      audioRef.current.setVolume(nextVol);
+    }
+  };
+
+  useEffect(() => () => {
+    audioRef.current?.dispose();
+    audioRef.current = null;
+  }, []);
 
   const handleSessionComplete = useCallback(() => {
     setRunning(false);
@@ -75,11 +110,12 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
     if (!isOpen && !running) {
       setZenMode(false);
       setQuickNote('');
+      stopAmbientAudio();
       endTimestampRef.current = null;
       setMode('focus');
       setSecondsLeft(WORK_SECONDS);
     }
-  }, [isOpen, running]);
+  }, [isOpen, running, stopAmbientAudio]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -147,6 +183,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
     <div
       role="dialog"
       aria-modal="true"
+      aria-label={zenMode ? t('ia.zenModeActive') : t('focusTimer.title')}
       className={`fixed inset-0 flex items-center justify-center p-4 transition-all ${
         zenMode
           ? 'z-[120] bg-slate-950/95 backdrop-blur-2xl'
@@ -242,6 +279,59 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
             </button>
           )}
         </div>
+
+        {audioSupported && (
+          <div className="pt-3 border-t border-slate-800/70 space-y-2.5 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                {ambientPreset === 'off' ? (
+                  <VolumeX className="w-3.5 h-3.5" strokeWidth={1.6} />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.6} />
+                )}
+                <span>{t('focusAudio.label')}</span>
+              </span>
+              <div className="inline-flex rounded-lg bg-slate-950 border border-slate-800 p-0.5 text-[11px]">
+                {[
+                  { id: 'off', label: t('focusAudio.off') },
+                  { id: 'rain', label: t('focusAudio.rain') },
+                  { id: 'brown', label: t('focusAudio.brown') },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={ambientPreset === opt.id}
+                    onClick={() => handleSelectAmbient(opt.id)}
+                    className={`px-2 py-0.5 rounded-md font-medium transition ${
+                      ambientPreset === opt.id
+                        ? 'bg-sky-600 text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {ambientPreset !== 'off' && (
+              <div className="flex items-center gap-2.5">
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={ambientVolume}
+                  onChange={handleVolumeChange}
+                  aria-label={t('focusAudio.volume')}
+                  className="flex-1 h-1.5 accent-sky-500 cursor-pointer"
+                />
+                <span className="text-[10px] font-mono tabular-nums text-slate-400 w-8 text-right">
+                  {Math.round(ambientVolume * 100)}%
+                </span>
+              </div>
+            )}
+          </div>
+        )}
 
         {zenMode && (
           <form onSubmit={handleLogFocusNote} className="pt-4 border-t border-slate-800/70 flex gap-2">

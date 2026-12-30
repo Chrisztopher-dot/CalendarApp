@@ -3,7 +3,9 @@
  * Matches Linear / Things 3 navigation ergonomics while ignoring active form inputs.
  */
 
-export const NAVIGATION_SHORTCUTS = {
+export type NavigationTab = 'today' | 'calendar' | 'journal' | 'insights' | 'goals';
+
+export const NAVIGATION_SHORTCUTS: Record<string, NavigationTab> = {
   t: 'today',
   c: 'calendar',
   j: 'journal',
@@ -13,10 +15,44 @@ export const NAVIGATION_SHORTCUTS = {
 
 export const CHORD_TIMEOUT_MS = 900;
 
-export function shouldIgnoreShortcutTarget(event) {
+export interface ShortcutEventLike {
+  key?: string;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  preventDefault?: () => void;
+  target?: {
+    tagName?: string;
+    isContentEditable?: boolean;
+  } | EventTarget | null;
+}
+
+export type ChordDispatchResult =
+  | { action: 'navigate'; target: NavigationTab }
+  | { action: 'assistant' }
+  | { action: 'chord_armed' }
+  | { action: 'mood' }
+  | null;
+
+export interface ChordHandlerOptions {
+  onNavigate?: (tab: NavigationTab) => void;
+  onOpenAssistant?: () => void;
+  onQuickMood?: () => void;
+  timeoutMs?: number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (id: unknown) => void;
+}
+
+export interface ChordHandler {
+  handleKeyDown: (event: ShortcutEventLike | null | undefined, blocked?: boolean) => ChordDispatchResult;
+  reset: () => void;
+  isPending: () => boolean;
+}
+
+export function shouldIgnoreShortcutTarget(event?: ShortcutEventLike | null): boolean {
   if (!event) return true;
   if (event.metaKey || event.ctrlKey || event.altKey) return true;
-  const target = event.target;
+  const target = event.target as { tagName?: string; isContentEditable?: boolean } | null | undefined;
   const tag = String(target?.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
   if (target?.isContentEditable) return true;
@@ -26,13 +62,6 @@ export function shouldIgnoreShortcutTarget(event) {
 /**
  * Create a stateful `G + <key>` chord dispatcher.
  * Returns `{ handleKeyDown(event, blocked), reset(), isPending() }`.
- * @param {object} [options]
- * @param {((tab: string) => void)} [options.onNavigate]
- * @param {(() => void)} [options.onOpenAssistant]
- * @param {(() => void)} [options.onQuickMood]
- * @param {number} [options.timeoutMs]
- * @param {(fn: () => void, ms: number) => any} [options.setTimer]
- * @param {(id: any) => void} [options.clearTimer]
  */
 export function createChordHandler({
   onNavigate = undefined,
@@ -40,13 +69,12 @@ export function createChordHandler({
   onQuickMood = undefined,
   timeoutMs = CHORD_TIMEOUT_MS,
   setTimer = (fn, ms) => window.setTimeout(fn, ms),
-  clearTimer = (id) => window.clearTimeout(id),
-} = {}) {
+  clearTimer = (id) => window.clearTimeout(id as number),
+}: ChordHandlerOptions = {}): ChordHandler {
   let pending = false;
-  /** @type {any} */
-  let timerId = null;
+  let timerId: unknown = null;
 
-  const reset = () => {
+  const reset = (): void => {
     pending = false;
     if (timerId !== null) {
       clearTimer(timerId);
@@ -54,8 +82,11 @@ export function createChordHandler({
     }
   };
 
-  const handleKeyDown = (event, blocked = false) => {
-    if (shouldIgnoreShortcutTarget(event) || blocked) {
+  const handleKeyDown = (
+    event: ShortcutEventLike | null | undefined,
+    blocked = false
+  ): ChordDispatchResult => {
+    if (shouldIgnoreShortcutTarget(event) || blocked || !event) {
       reset();
       return null;
     }
@@ -64,9 +95,9 @@ export function createChordHandler({
 
     if (pending) {
       reset();
-      if (NAVIGATION_SHORTCUTS[key]) {
+      const targetView = NAVIGATION_SHORTCUTS[key];
+      if (targetView) {
         event.preventDefault?.();
-        const targetView = NAVIGATION_SHORTCUTS[key];
         onNavigate?.(targetView);
         return { action: 'navigate', target: targetView };
       }

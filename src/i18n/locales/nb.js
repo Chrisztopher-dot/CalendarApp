@@ -432,6 +432,8 @@ export const nb = {
     badge: 'På enheten • 0 nettverkskall',
     subtitle: 'Deterministisk analyse beregnet lokalt fra IndexedDB.',
     empty: 'Logg noen flere humørsjekker, fokusøkter eller vaner for å finne mønstre.',
+    printPdf: 'Skriv ut / Lagre som PDF',
+    printHeading: 'Loom — Personlig oversikt',
   },
   ritual: {
     morningBtn: 'Morgenbrief',
@@ -560,6 +562,13 @@ export const nb = {
     scheduledToast: 'Planla fokusblokk {date}',
     fromGoalDesc: 'Fokusblokk opprettet fra mål.',
   },
+  focusAudio: {
+    label: 'Bakgrunnslyd',
+    off: 'Av',
+    rain: 'Mykt regn',
+    brown: 'Brun støy',
+    volume: 'Volum',
+  },
   command: {
     groupActions: 'Hurtighandlinger',
     groupRituals: 'Ritualer',
@@ -567,6 +576,7 @@ export const nb = {
     groupEvents: 'Hendelser',
     groupGoals: 'Mål',
     groupNotes: 'Notater',
+    groupMoods: 'Humørnotater',
     logMood: 'Logg humør',
     startFocus: 'Start Fokustimer (Pomodoro 25m)',
     placeholder: 'Søk eller kjør en handling...',

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { visualizer } from 'rollup-plugin-visualizer';
 import { handleIcsProxyRequest } from './server/icsProxy.mjs';
 
 function icsProxyPlugin() {
@@ -28,30 +29,55 @@ function prodCspMetaPlugin() {
   };
 }
 
-export default defineConfig({
-  plugins: [tailwindcss(), react(), icsProxyPlugin(), prodCspMetaPlugin()],
-  build: {
-    // Keep self-hosted font files external so strict CSP `font-src 'self'` never blocks inlined data: URIs
-    assetsInlineLimit: 0,
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            {
-              name: 'vendor-react',
-              test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/,
-            },
-            {
-              name: 'vendor-dates',
-              test: /[\\/]node_modules[\\/]date-fns[\\/]/,
-            },
-          ],
+export default defineConfig(({ mode }) => {
+  const isAnalyze = mode === 'analyze';
+  const plugins = [
+    tailwindcss(),
+    react(),
+    icsProxyPlugin(),
+    prodCspMetaPlugin(),
+    ...(isAnalyze
+      ? [
+          visualizer({
+            filename: 'dist/stats.html',
+            title: 'Loom Bundle Analysis',
+            template: 'treemap',
+            gzipSize: true,
+            brotliSize: true,
+            open: false,
+          }),
+        ]
+      : []),
+  ];
+
+  return {
+    plugins,
+    worker: {
+      format: 'es',
+    },
+    build: {
+      // Keep self-hosted font files external so strict CSP `font-src 'self'` never blocks inlined data: URIs
+      assetsInlineLimit: 0,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/,
+              },
+              {
+                name: 'vendor-dates',
+                test: /[\\/]node_modules[\\/]date-fns[\\/]/,
+              },
+            ],
+          },
         },
       },
     },
-  },
-  server: {
-    port: 3000,
-    host: '127.0.0.1',
-  },
+    server: {
+      port: 3000,
+      host: '127.0.0.1',
+    },
+  };
 });

@@ -1,8 +1,8 @@
 import { addDays, format, subDays } from 'date-fns';
 import { expandEventsForRange } from '../utils/recurrence.js';
 import { ACTIVITY_TAGS } from '../data/moodConstants.js';
-import { isPomodoroEvent } from './analyticsEngine.js';
-import { calculateDailyEnergyBudget, resolveEnergyCapacity } from './energyBudget.js';
+import { isPomodoroEvent } from './analyticsEngine.ts';
+import { calculateDailyEnergyBudget, resolveEnergyCapacity } from './energyBudget.ts';
 
 /**
  * Compute Morning Brief & Evening Shutdown summary snapshots.

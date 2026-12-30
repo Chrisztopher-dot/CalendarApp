@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
-import { isSealedCapsule } from '../../utils/formatters.js';
+import { searchLocalWorkspace } from '../../services/localSearch.ts';
 
 export default function CommandPalette({
   isOpen,
@@ -168,47 +168,33 @@ export default function CommandPalette({
 
     const searchData = [];
     if (q) {
-      (userData?.events || []).forEach((ev) => {
-        if ((ev.title || '').toLowerCase().includes(q) || (ev.description || '').toLowerCase().includes(q)) {
-          searchData.push({
-            id: `ev-${ev.id}`,
-            group: t('command.groupEvents'),
-            label: ev.title,
-            meta: ev.date,
-            icon: Calendar,
-            run: () => setActiveTab('calendar'),
-          });
-        }
-      });
-      (userData?.goals || []).forEach((g) => {
-        if ((g.title || '').toLowerCase().includes(q)) {
-          searchData.push({
-            id: `goal-${g.id}`,
-            group: t('command.groupGoals'),
-            label: g.title,
-            meta: `${g.progress ?? 0}%`,
-            icon: Target,
-            run: () => setActiveTab('goals'),
-          });
-        }
-      });
-      (userData?.notes || []).forEach((n) => {
-        if (isSealedCapsule(n) || n.archived) return;
-        if ((n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)) {
-          searchData.push({
-            id: `note-${n.id}`,
-            group: t('command.groupNotes'),
-            label: n.title,
-            meta: n.date,
-            icon: BookOpen,
-            run: () => setActiveTab('journal'),
-          });
-        }
-      });
+      const groupByKind = {
+        note: t('command.groupNotes'),
+        mood: t('command.groupMoods'),
+        event: t('command.groupEvents'),
+        goal: t('command.groupGoals'),
+      };
+      const iconByKind = {
+        note: BookOpen,
+        mood: Smile,
+        event: Calendar,
+        goal: Target,
+      };
+      for (const hit of searchLocalWorkspace(userData, q, 10)) {
+        searchData.push({
+          id: hit.id,
+          group: groupByKind[hit.kind] || t('command.groupNotes'),
+          label: hit.title,
+          snippet: hit.snippet,
+          meta: hit.meta,
+          icon: iconByKind[hit.kind] || BookOpen,
+          run: () => setActiveTab(hit.targetTab),
+        });
+      }
     }
 
     const filterFn = (item) => !q || item.label.toLowerCase().includes(q) || (item.group || '').toLowerCase().includes(q);
-    list.push(...actions.filter(filterFn), ...nav.filter(filterFn), ...searchData.slice(0, 8));
+    list.push(...actions.filter(filterFn), ...nav.filter(filterFn), ...searchData);
     return list;
   }, [query, userData, t, isLight, toggleTheme, setActiveTab, onOpenMoodCheckIn, onOpenQuickEvent, onOpenQuickGoal, onOpenQuickNote, onOpenFocusTimer, onOpenRitual, onOpenWeeklyReview, onOpenAssistant, onOpenQuickCapture]);
 
@@ -244,6 +230,7 @@ export default function CommandPalette({
     <div
       role="dialog"
       aria-modal="true"
+      aria-label={t('command.placeholder')}
       className="fixed inset-0 z-[95] flex items-start justify-center pt-[12vh] px-4 bg-slate-950/75 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -295,9 +282,14 @@ export default function CommandPalette({
                       : 'text-slate-300 hover:bg-slate-800/50'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0 text-left">
                     <Icon className="w-4 h-4 flex-shrink-0 opacity-75" strokeWidth={1.6} />
-                    <span className="truncate font-medium">{item.label}</span>
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{item.label}</div>
+                      {item.snippet && (
+                        <div className="truncate text-[10px] text-slate-400 mt-0.5">{item.snippet}</div>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                     {item.meta ? (

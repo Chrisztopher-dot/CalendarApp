@@ -158,7 +158,7 @@ export default function LoginModal({ onLoginSuccess }) {
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-labelledby="login-modal-title" className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm">
       <div className="min-h-full flex items-center justify-center p-4 py-8">
         <div className="loom-glass w-full max-w-md rounded-xl p-6 sm:p-8 relative animate-fade-in">
         {/* Language switch top-right in modal */}
@@ -179,7 +179,7 @@ export default function LoginModal({ onLoginSuccess }) {
 
         {/* Modal Header Titles */}
         <div className="text-center mb-6">
-          <h2 className="text-xl font-semibold text-white tracking-tight">
+          <h2 id="login-modal-title" className="text-xl font-semibold text-white tracking-tight">
             {isForgot ? t('auth.resetPasswordTitle') : t('app.title')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">

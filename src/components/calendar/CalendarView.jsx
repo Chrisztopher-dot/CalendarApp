@@ -32,7 +32,7 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { useWorkspace } from '../../contexts/WorkspaceContext.jsx';
 import { updateItem } from '../../services/storage.js';
-import { calculateDailyEnergyBudget, calculateWeeklyEnergyBudget, resolveEnergyCapacity } from '../../services/energyBudget.js';
+import { calculateDailyEnergyBudget, calculateWeeklyEnergyBudget, resolveEnergyCapacity } from '../../services/energyBudget.ts';
 import { capitalizeFirst, getSectionLabel } from '../../utils/formatters.js';
 import { expandEventsForRange } from '../../utils/recurrence.js';
 

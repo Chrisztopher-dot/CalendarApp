@@ -13,14 +13,16 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
   <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-loom--v2-3f3f46?style=flat-square&logo=pwa&logoColor=white" />
   <img alt="Local-First" src="https://img.shields.io/badge/Storage-IndexedDB-466a5b?style=flat-square" />
   <img alt="8 Languages" src="https://img.shields.io/badge/i18n-SV_%7C_EN_%7C_DE_%7C_ES_%7C_FR_%7C_NO_%7C_DA_%7C_FI-8c6e38?style=flat-square" />
-  <img alt="Tests Passing" src="https://img.shields.io/badge/Tests-37%2F37_passing-466a5b?style=flat-square" />
+  <img alt="Tests Passing" src="https://img.shields.io/badge/Tests-39%2F39_passing-466a5b?style=flat-square" />
   <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker_%2F_EC2-27272a?style=flat-square&logo=docker&logoColor=white" />
 </p>
 
 <p>
+  <a href="#live-demo--walkthrough">Demo</a> •
   <a href="#highlights">Highlights</a> •
   <a href="#5-module-workspace">Workspace</a> •
   <a href="#architecture">Architecture</a> •
+  <a href="docs/adr/README.md">ADRs</a> •
   <a href="#security">Security</a> •
   <a href="#keyboard-shortcuts">Shortcuts</a> •
   <a href="#quick-start-reviewers--developers">Quick Start</a> •
@@ -32,6 +34,21 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
 
 ---
 
+## Live Demo & Walkthrough
+
+> **Walkthrough preview coming soon** — Loom runs 100% client-side in **Demo Mode** (`demo@organizer.app`) with pre-seeded data, so no account or API key is required.
+>
+> <!-- Replace this placeholder with: ![Loom 20s Walkthrough](docs/assets/loom-walkthrough.gif) -->
+>
+> **Recording guide (20s reviewer GIF/MP4):**
+> 1. **0–6s — Quick Capture (`Cmd/Ctrl + J`):** Type `Lunch with Alex tomorrow 12:30-13:30 #Health` and show the instant local parser chips (zero LLM cost) creating the calendar event.
+> 2. **6–13s — Calendar Drag-and-Drop:** Drag the event to a lighter day to show the **Energy Budget** meter recalculating in real time, then flash the `Cmd/Ctrl + Z` Undo toast.
+> 3. **13–20s — Loom Assistant HITL Card (`G` then `A`):** Ask for a schedule suggestion, toggle a context scope to show the live `~tok` estimate, and highlight the **Confirm / Dismiss** Human-in-the-Loop Action Card.
+>
+> Export at `1280×720` (20–30 fps, ~3–5 MB GIF or MP4 via CleanShot X / OBS + `ffmpeg -i demo.mov -vf "fps=12,scale=1080:-1:flags=lanczos" docs/assets/loom-walkthrough.gif`) and link it above.
+
+---
+
 ## Highlights
 
 | Area | What Makes Loom Stand Out |
@@ -39,12 +56,12 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
 | **Scandinavian Craft Design System** | Neutral charcoal dark (`#0E0E10`) & warm paper light (`#F7F6F3`) modes with one restrained sage accent (`#466A5B` / `#7BA895`), self-hosted **`Inter`** + **`JetBrains Mono`** (`tabular-nums`, CSP-safe `font-src 'self'`), hairline `1px` borders, flat solid panels, glassmorphism strictly on overlays, native **View Transitions API**, and an ultra-subtle **Solar Ambient Wash**. |
 | **5-Module Personal OS** | Focused Linear / Things 3–inspired desktop left sidebar and 5-tab mobile bottom bar: **Today** (`Idag`), **Calendar** (`Kalender`), **Journal** (`Reflektion`), **Insights** (`Mönster`), and **Goals** (`Riktning`) — with legacy hash redirects (`#dashboard`, `#notes`, `#media`, `#stats`, `#mood`, `#sections`) preserved. |
 | **Focused 3-Tier Today View** | Calm execution view featuring a top status bar (dynamic greeting, solar sunset/sunrise, compact **Energy Budget**, contextual *Morning Brief* / *Evening Shutdown*), a 2-column action area (vertical timeline with live **Now** line, Pomodoro buttons, habits with Undo & active time-slot Mood Check-in), and a compact bottom row (top active weekly goal + *On This Day* memory). |
-| **Global Quick Capture & Zen Mode** | Instant **`Cmd/Ctrl + J`** modal (or floating **`+`** button) with a deterministic zero-cost local parser (`src/services/quickCaptureParser.js`) detecting `today`/`idag`, `tomorrow`/`imorgon`, weekdays, times (`18:00`, `14:00-15:30`), `#LifeArea` tags, and quick moods (`humör 5/5`). Running a Pomodoro timer unlocks **Zen / Focus Lock Mode** with full-screen dimming and inline note logging. |
+| **Global Quick Capture & Zen Mode** | Instant **`Cmd/Ctrl + J`** modal (or floating **`+`** button) with a deterministic zero-cost local parser (`src/services/quickCaptureParser.ts`) detecting `today`/`idag`, `tomorrow`/`imorgon`, weekdays, times (`18:00`, `14:00-15:30`), `#LifeArea` tags, and quick moods (`humör 5/5`). Running a Pomodoro timer unlocks **Zen / Focus Lock Mode** with full-screen dimming and inline note logging. |
 | **Context-Synced Loom Assistant** | Strict Provider/Adapter pattern (`src/services/aiAssistant.js` + typed `src/services/contextBuilder.ts`) running **100% free Local Demo Mode** by default. Supports optional **BYOK** (**Gemini** or **OpenAI-compatible / free local Ollama & LM Studio**), **5 granular opt-in context toggles** with live token estimate (`~tok`), **Human-in-the-Loop Action Cards** (*Confirm / Dismiss* for `create_event`, `create_journal_note`, `log_mood`, `start_pomodoro`, `reschedule_event`), and **`Cmd/Ctrl + Z`** undo. |
 | **Energy-Based Scheduling** | Aggregates event `energy` tags (`draining` / `neutral` / `energizing`) weighted by duration into daily and weekly capacity meters across Today, Calendar, and Assistant — flagging overloaded days and suggesting lighter days to reschedule to. |
-| **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.js`) surfacing real patterns from IndexedDB: activity tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
+| **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.ts`) surfacing real patterns from IndexedDB: activity tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
 | **Rituals & Weekly Review** | Distraction-free **Morning Brief** & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown directly into Journal. |
-| **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **732 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
+| **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **740 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
 | **Offline PWA & Encrypted Backups** | Service worker (`loom-v2`, Web Push-ready), monochrome + sage woven Loom PNG/SVG icons, **IndexedDB** (`loom_db` with seamless migration from legacy `lifeatlas_db`), gzip `.json.gz`, and **AES-GCM-256** encrypted backups (`schemaVersion: 2`). |
 
 ---
@@ -65,42 +82,47 @@ Settings/Account, Backup/Restore, Theme Toggle, 8-language `LanguageSwitcher`, N
 
 ## Architecture
 
+For the reasoning behind major architectural trade-offs, see the [Architecture Decision Records (ADRs)](docs/adr/README.md).
+
 ```mermaid
-flowchart LR
-  subgraph Client["Browser / PWA (React 19 + Vite 8 + Tailwind 4)"]
-    Nav["5-Module Personal OS\n(Today • Calendar • Journal • Insights • Goals)"]
-    UX["Quick Capture (⌘J) • Chords (G+key)\nZen Focus Mode • Undo Toast (⌘Z)"]
-    Engines["On-Device Engines\n(Energy Budget • Analytics • Rituals)"]
-    AI["Loom Assistant\n(contextBuilder.ts • Schema Guard • HITL)"]
-    Auth["Web Crypto API\n(PBKDF2-SHA256 + AES-GCM-256)"]
-    Store["IndexedDB (loom_db)\n+ localStorage Mirror & BroadcastChannel"]
-    SW["Service Worker\n(loom-v2)"]
+flowchart TB
+  subgraph UI["UI Layer (React 19 + Tailwind CSS 4)"]
+    Modules["5 Core Modules\n(Today • Calendar • Journal • Insights • Goals)"]
+    Overlays["Quick Capture (⌘J) • Command Palette (⌘K)\nZen Focus Mode • Rituals & Weekly Review"]
+    AssistantUI["Loom Assistant Drawer (G A)\n(5 Opt-in Toggles • HITL Action Cards)"]
   end
 
-  subgraph Proxy["SSRF-Hardened Sidecar (server/icsProxy.mjs)"]
-    ICS["/api/ics-proxy\n(IPv4/IPv6 + DNS + Content-Type + Rate Limit + 5MB Cap)"]
+  subgraph Services["Services & Web Worker Layer"]
+    Core["Core Services\n(quickCaptureParser • energyBudget • analyticsEngine\nritualUtils • shortcuts)"]
+    AI["Assistant Pipeline\n(aiAssistant + contextBuilder.ts\nSchema Guard & validateProposedActions)"]
+    Crypto["Backup & Calendar\n(cryptoBackup • icsUtils • syncAdapter)"]
+    Worker["Web Worker (computeWorker)\n(Correlations • PBKDF2 / AES-GCM-256 • Heavy .ics >100 events)"]
   end
 
-  subgraph Optional["Optional External Providers"]
-    BYOK["BYOK AI Endpoint\n(Gemini / OpenAI / Free Local Ollama)"]
-    Feeds["External .ics Feeds"]
+  subgraph Storage["Storage Layer (Browser-Local)"]
+    IDB["IndexedDB: loom_db\n(Per-email user data + legacy lifeatlas_db migration)"]
+    AICfg["Isolated Record: loom_ai_config\n(BYOK key — excluded from exports & localStorage)"]
+    Cache["localStorage Mirror & BroadcastChannel\n(Cross-tab live sync)"]
   end
 
-  subgraph Deploy["Production (Docker / EC2)"]
-    Nginx["nginx:1.31-alpine\n(Non-root :8080 • Gzip • Rate Limit • CSP)"]
+  subgraph External["External Boundaries (Strictly Opt-In / Hardened)"]
+    BYOK["BYOK AI Endpoint\n(Gemini / OpenAI / Local Ollama & LM Studio)"]
+    Proxy["SSRF-Hardened /api/ics-proxy Sidecar\n(server/icsProxy.mjs • DNS/IP/Redirect/5MB/Rate-Limit)"]
+    SW["Offline Service Worker\n(loom-v2 • App Shell Cache)"]
   end
 
-  Nav --> UX
-  Nav --> Engines
-  Nav --> AI
-  Nav --> Auth
-  Nav --> Store
-  Nav --> SW
-  AI -. "Only if user configures BYOK" .-> BYOK
-  Nav -- "External Calendars" --> ICS
-  ICS --> Feeds
-  Nginx --> Client
-  Nginx --> ICS
+  Modules --> Core
+  Overlays --> Core
+  AssistantUI --> AI
+  Core --> Worker
+  Crypto --> Worker
+  AI --> IDB
+  AI --> AICfg
+  Core --> IDB
+  Modules --> Cache
+  SW -. "Offline Shell & Assets" .-> UI
+  AI -. "Only when user enables BYOK" .-> BYOK
+  Crypto -- "External .ics Subscriptions" --> Proxy
 ```
 
 ---
@@ -178,9 +200,10 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 | :--- | :--- |
 | `npm run dev` | Start Vite dev server with `/api/ics-proxy` middleware |
 | `npm run build` | Build production bundle into `dist/` (injects strict CSP meta tag) |
-| `npm run lint` | Run static security + 8-language i18n parity linter (732 keys) + ESLint 10 |
+| `npm run build:analyze` | Build bundle and generate interactive treemap at `dist/stats.html` |
+| `npm run lint` | Run static security + 8-language i18n parity linter (740 keys) + ESLint 10 |
 | `npm run typecheck` | Run **strict** TypeScript checking (`tsc --noEmit`, `strict: true`) across types, utils & core services |
-| `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**19** tests) |
+| `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**21** tests) |
 | `npm run test:vitest` | Run Vitest tests (`tests/loom.vitest.mjs`) |
 | `npm run test:e2e` | Run Playwright Chromium smoke test (`tests/e2e/smoke.spec.mjs`) against `vite preview` |
 
@@ -235,10 +258,13 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 │   ├── services/
 │   │   ├── contextBuilder.ts        # Typed, strictly opt-in AI context builder
 │   │   ├── aiAssistant.js           # Provider/Adapter AI engine + strict action validator
-│   │   ├── quickCaptureParser.js    # Deterministic local date/time/#area/mood parser
-│   │   ├── shortcuts.js             # Testable G+<key> chord shortcut handler
-│   │   ├── analyticsEngine.js       # Deterministic On-Device Correlation Engine
-│   │   ├── energyBudget.js          # Daily & weekly Energy Budget calculator
+│   │   ├── quickCaptureParser.ts    # Deterministic local date/time/#area/mood parser
+│   │   ├── shortcuts.ts             # Testable G+<key> chord shortcut handler
+│   │   ├── ambientAudio.ts          # Zero-asset Web Audio API generator (soft rain / brown noise)
+│   │   ├── localSearch.ts           # Deterministic local full-text search across notes/moods/events/goals
+│   │   ├── computeWorkerClient.ts   # Promise-based Web Worker client w/ graceful fallback
+│   │   ├── analyticsEngine.ts       # Deterministic On-Device Correlation Engine
+│   │   ├── energyBudget.ts          # Daily & weekly Energy Budget calculator
 │   │   ├── ritualUtils.js           # Morning Brief, Evening Shutdown & Weekly Review helpers
 │   │   ├── idbStorage.js            # loom_db IndexedDB + legacy lifeatlas_db migration
 │   │   ├── storage.js               # Immutable CRUD, BroadcastChannel & backup schema validation
@@ -249,9 +275,12 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 │   │   ├── mediaUtils.js            # Client-side WebP/JPEG compression
 │   │   └── reminderUtils.js         # Smart daily reminders & Web Notifications
 │   ├── theme/ThemeContext.jsx       # Dark/Light theme + Nordic solar phase & ambient tint
-│   ├── i18n/                        # 8 languages (sv/en eager, 6 lazy-loaded on demand — 732 keys each)
+│   ├── workers/
+│   │   └── computeWorker.ts         # Dedicated Web Worker (analytics, PBKDF2/AES-GCM, heavy .ics)
+│   ├── i18n/                        # 8 languages (sv/en eager, 6 lazy-loaded on demand — 740 keys each)
 │   └── types/loom.d.ts              # Shared TypeScript definitions
-└── deployment/                      # Non-root Dockerfile, Compose, Nginx, security headers, Caddy & EC2
+├── deployment/                      # Non-root Dockerfile, Compose, Nginx, security headers, Caddy & EC2
+└── docs/adr/                        # Architecture Decision Records (0001–0004)
 ```
 
 ---

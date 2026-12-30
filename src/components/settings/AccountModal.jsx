@@ -4,7 +4,7 @@ import { changeUserPassword, deleteUserAccount, logoutUser } from '../../service
 import { saveUserData } from '../../services/storage.js';
 import { getStorageEstimate } from '../../services/idbStorage.js';
 import { resolveReminderHours } from '../../services/reminderUtils.js';
-import { resolveEnergyCapacity } from '../../services/energyBudget.js';
+import { resolveEnergyCapacity } from '../../services/energyBudget.ts';
 import { NORDIC_CITIES } from '../../data/swedishCalendarExtras.js';
 import { loadAiConfig, saveAiConfig, clearAiConfig, DEFAULT_AI_CONFIG } from '../../services/aiAssistant.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';

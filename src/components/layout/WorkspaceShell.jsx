@@ -82,12 +82,12 @@ export default function WorkspaceShell({
               type="button"
               onClick={onOpenQuickCapture}
               title={`${t('ia.quickCaptureTitle')} (Cmd/Ctrl + J)`}
-              aria-label={t('ia.quickCaptureTitle')}
               className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/12 border border-sky-400/25 hover:bg-sky-500/20 text-xs font-medium text-sky-300 transition"
             >
               <Plus className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.85} />
               <span className="hidden xl:inline">{t('ia.quickCaptureShort')}</span>
-              <kbd className="font-mono text-[10px] text-sky-400/70">⌘J</kbd>
+              <span className="sr-only xl:hidden">{t('ia.quickCaptureTitle')}</span>
+              <kbd aria-hidden="true" className="font-mono text-[10px] text-sky-300">⌘J</kbd>
             </button>
 
             <button

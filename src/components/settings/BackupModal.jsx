@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { X, Download, Upload, Shield, Database, HardDrive, Check, AlertTriangle, Calendar } from 'lucide-react';
 import { exportUserData, importUserData, getStorageKey, getUserData, saveUserData, getDefaultUserData } from '../../services/storage';
-import { exportEventsToICS, parseICS } from '../../services/icsUtils.js';
+import { exportEventsToICS } from '../../services/icsUtils.js';
 import {
-  encryptBackupObject,
-  decryptBackupObject,
   compressJsonToGzipBlob,
   decompressGzipBlobToJson,
   isGzipCompressionSupported,
   MIN_BACKUP_PASSPHRASE_LENGTH
 } from '../../services/cryptoBackup.js';
+import {
+  encryptBackupAsync,
+  decryptBackupAsync,
+  parseICSAsync,
+} from '../../services/computeWorkerClient.ts';
 import { getStorageEstimate } from '../../services/idbStorage.js';
 
 const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -60,7 +63,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     }
     try {
       const payload = trimmedPass
-        ? await encryptBackupObject(userData || {}, trimmedPass)
+        ? await encryptBackupAsync(userData || {}, trimmedPass)
         : (userData || {});
 
       const shouldGzip = compressBackup && isGzipCompressionSupported();
@@ -109,9 +112,9 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
     }
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
-        const imported = parseICS(String(event.target.result || ''));
+        const imported = await parseICSAsync(String(event.target.result || ''));
         if (imported.length === 0) {
           setError(t('backupExtra.icsEmpty'));
           return;
@@ -163,7 +166,7 @@ export default function BackupModal({ isOpen, onClose, userEmail, userData }) {
           e.target.value = '';
           return;
         }
-        parsed = await decryptBackupObject(parsed, pass);
+        parsed = await decryptBackupAsync(parsed, pass);
       }
       const hasExistingData =
         (userData?.events?.length || 0) > 0 ||

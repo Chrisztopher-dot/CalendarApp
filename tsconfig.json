@@ -23,12 +23,16 @@
     "src/services/syncAdapter.js",
     "src/services/reminderUtils.js",
     "src/services/icsUtils.js",
-    "src/services/energyBudget.js",
-    "src/services/analyticsEngine.js",
+    "src/services/energyBudget.ts",
+    "src/services/analyticsEngine.ts",
     "src/services/ritualUtils.js",
     "src/services/contextBuilder.ts",
     "src/services/aiAssistant.js",
-    "src/services/shortcuts.js",
-    "src/services/quickCaptureParser.js"
+    "src/services/shortcuts.ts",
+    "src/services/quickCaptureParser.ts",
+    "src/services/computeWorkerClient.ts",
+    "src/services/ambientAudio.ts",
+    "src/services/localSearch.ts",
+    "src/workers/**/*.ts"
   ]
 }

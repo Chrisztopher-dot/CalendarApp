@@ -432,6 +432,8 @@ export const es = {
     badge: 'En el dispositivo • 0 red',
     subtitle: 'Análisis determinista calculado localmente desde IndexedDB.',
     empty: 'Registra más ánimos, pomodoros o hábitos para revelar patrones.',
+    printPdf: 'Imprimir / Guardar como PDF',
+    printHeading: 'Loom — Resumen personal',
   },
   ritual: {
     morningBtn: 'Resumen matinal',
@@ -560,6 +562,13 @@ export const es = {
     scheduledToast: 'Bloque de enfoque programado el {date}',
     fromGoalDesc: 'Bloque de enfoque creado desde un objetivo.',
   },
+  focusAudio: {
+    label: 'Audio ambiental',
+    off: 'Apagado',
+    rain: 'Lluvia suave',
+    brown: 'Ruido marrón',
+    volume: 'Volumen',
+  },
   command: {
     groupActions: 'Acciones rápidas',
     groupRituals: 'Rituales',
@@ -567,6 +576,7 @@ export const es = {
     groupEvents: 'Eventos',
     groupGoals: 'Objetivos',
     groupNotes: 'Notas',
+    groupMoods: 'Notas de ánimo',
     logMood: 'Registrar ánimo',
     startFocus: 'Iniciar temporizador (Pomodoro 25m)',
     placeholder: 'Buscar o ejecutar un comando...',

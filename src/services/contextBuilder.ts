@@ -4,8 +4,8 @@ import {
   calculateDailyEnergyBudget,
   calculateWeeklyEnergyBudget,
   resolveEnergyCapacity,
-} from './energyBudget.js';
-import { generateOnDeviceInsights } from './analyticsEngine.js';
+} from './energyBudget.ts';
+import { generateOnDeviceInsights } from './analyticsEngine.ts';
 
 export type ContextScopeKey =
   | 'calendar'

@@ -18,8 +18,8 @@
   --color-slate-100: #f1f5f9;
   --color-slate-200: #e2e8f0;
   --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
+  --color-slate-400: #9fb0c7;
+  --color-slate-500: #8799b2;
   --color-slate-600: #475569;
   --color-slate-700: #334155;
   --color-slate-800: #222c42;
@@ -152,7 +152,7 @@
   --la-border-subtle: rgba(148, 163, 184, 0.10);
   --la-text: #f1f5f9;
   --la-text-secondary: rgba(241, 245, 249, 0.72);
-  --la-text-muted: rgba(241, 245, 249, 0.50);
+  --la-text-muted: rgba(241, 245, 249, 0.66);
   --la-accent: #38bdf8;
   --la-accent-strong: #0284c7;
   --la-glass-panel: rgba(22, 29, 46, 0.88);
@@ -197,7 +197,7 @@ html.light {
   --la-border-subtle: rgba(15, 23, 42, 0.06);
   --la-text: #0f172a;
   --la-text-secondary: rgba(15, 23, 42, 0.72);
-  --la-text-muted: rgba(15, 23, 42, 0.50);
+  --la-text-muted: rgba(15, 23, 42, 0.68);
   --la-accent: #0284c7;
   --la-accent-strong: #0369a1;
   --la-glass-panel: rgba(255, 255, 255, 0.90);
@@ -585,7 +585,7 @@ html.light .text-slate-400 {
 
 html.light .text-slate-500,
 html.light .text-slate-600 {
-  color: #64748b;
+  color: #4b5563;
 }
 
 html.light .hover\:text-white:hover,
@@ -777,19 +777,33 @@ html.light .loom-glass {
    Clean Print / PDF Export Styles
    ============================================================================ */
 @media print {
+  @page {
+    margin: 14mm;
+  }
+
+  aside,
   header,
   footer,
   button,
   nav,
+  [role="dialog"],
+  .loom-no-print,
   .mobile-bottom-nav,
   .loom-solar-ambient {
     display: none !important;
   }
 
+  html,
   body,
-  main {
+  main,
+  #root,
+  .h-screen,
+  .overflow-hidden,
+  .overflow-y-auto {
     background: #ffffff !important;
     color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
     padding: 0 !important;
     margin: 0 !important;
     max-width: none !important;
@@ -797,12 +811,23 @@ html.light .loom-glass {
 
   .shadow-xl,
   .shadow-2xl,
-  .shadow-lg {
+  .shadow-lg,
+  .shadow-sm {
     box-shadow: none !important;
+  }
+
+  .bento-tile,
+  .glass-panel,
+  .glass-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
   }
 
   .bg-slate-900,
   .bg-slate-950,
+  .bg-slate-950\/50,
   .bg-slate-950\/60,
   .bg-slate-900\/40 {
     background: #ffffff !important;
@@ -813,7 +838,24 @@ html.light .loom-glass {
   .text-white,
   .text-slate-100,
   .text-slate-200,
-  .text-slate-300 {
+  .text-slate-300,
+  .text-slate-400,
+  .text-slate-500 {
     color: #0f172a !important;
+  }
+
+  .text-sky-300,
+  .text-sky-400 {
+    color: #0369a1 !important;
+  }
+
+  .text-emerald-300,
+  .text-emerald-400 {
+    color: #047857 !important;
+  }
+
+  .text-rose-300,
+  .text-rose-400 {
+    color: #be123c !important;
   }
 }

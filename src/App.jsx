@@ -15,7 +15,7 @@ import {
 } from './services/storage';
 import { getDayCalendarInfo } from './data/calendarHolidays.js';
 import { sendBrowserNotificationIfDue } from './services/reminderUtils.js';
-import { createChordHandler } from './services/shortcuts.js';
+import { createChordHandler } from './services/shortcuts.ts';
 import { format } from 'date-fns';
 import { Plus } from 'lucide-react';
 import { useLanguage } from './i18n/LanguageContext.jsx';

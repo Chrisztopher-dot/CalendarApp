@@ -432,6 +432,8 @@ export const de = {
     badge: 'On-Device • 0 Netzwerkanfragen',
     subtitle: 'Deterministische Analyse lokal direkt aus deinen IndexedDB-Daten.',
     empty: 'Erfasse noch ein paar Stimmungs-Check-ins, Fokussessions oder Gewohnheiten für Muster.',
+    printPdf: 'Drucken / Als PDF speichern',
+    printHeading: 'Loom — Persönlicher Rückblick',
   },
   ritual: {
     morningBtn: 'Morgenbriefing',
@@ -560,6 +562,13 @@ export const de = {
     scheduledToast: 'Fokusblock am {date} eingeplant',
     fromGoalDesc: 'Fokusblock aus Ziel erstellt.',
   },
+  focusAudio: {
+    label: 'Hintergrundklang',
+    off: 'Aus',
+    rain: 'Sanfter Regen',
+    brown: 'Braunes Rauschen',
+    volume: 'Lautstärke',
+  },
   command: {
     groupActions: 'Schnellaktionen',
     groupRituals: 'Rituale',
@@ -567,6 +576,7 @@ export const de = {
     groupEvents: 'Termine',
     groupGoals: 'Ziele',
     groupNotes: 'Notizen',
+    groupMoods: 'Stimmungsnotizen',
     logMood: 'Stimmung eintragen',
     startFocus: 'Fokus-Timer starten (Pomodoro 25m)',
     placeholder: 'Suchen oder Befehl ausführen...',

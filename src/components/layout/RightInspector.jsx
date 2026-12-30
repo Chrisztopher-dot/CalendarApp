@@ -24,7 +24,7 @@ import { useWorkspace } from '../../contexts/WorkspaceContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { createItem, updateItem, deleteItem, upsertMoodEntry } from '../../services/storage.js';
-import { parseQuickCapture } from '../../services/quickCaptureParser.js';
+import { parseQuickCapture } from '../../services/quickCaptureParser.ts';
 import { getDefaultMoodSlot, getSectionLabel, isSealedCapsule } from '../../utils/formatters.js';
 
 const LoomAssistantPanel = lazy(() => import('../assistant/LoomAssistantPanel.jsx'));

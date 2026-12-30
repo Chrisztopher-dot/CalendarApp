@@ -1,15 +1,25 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Cpu, ShieldCheck } from 'lucide-react';
-import { generateOnDeviceInsights } from '../../services/analyticsEngine.js';
+import { computeInsightsAsync } from '../../services/computeWorkerClient.ts';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 export default function OnDeviceInsightsCard({ moods = [], events = [], habits = [], settings = {} }) {
   const { t, lang } = useLanguage();
+  const [insights, setInsights] = useState([]);
 
-  const insights = useMemo(
-    () => generateOnDeviceInsights({ moods, events, habits, settings }, t),
-    [moods, events, habits, settings, t]
-  );
+  useEffect(() => {
+    let cancelled = false;
+    computeInsightsAsync({ moods, events, habits, settings }, t)
+      .then((results) => {
+        if (!cancelled) setInsights(Array.isArray(results) ? results : []);
+      })
+      .catch(() => {
+        if (!cancelled) setInsights([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [moods, events, habits, settings, t]);
 
   return (
     <div className="bento-tile rounded-xl p-6 space-y-4">

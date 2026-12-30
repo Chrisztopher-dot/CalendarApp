@@ -432,6 +432,8 @@ export const fi = {
     badge: 'Laitteessa • 0 verkkokutsua',
     subtitle: 'Deterministinen analyysi suoraan IndexedDB-tiedoista.',
     empty: 'Kirjaa vielä muutama mieliala, keskittymisjakso tai tapa nähdäksesi malleja.',
+    printPdf: 'Tulosta / Tallenna PDF:nä',
+    printHeading: 'Loom — Henkilökohtainen katsaus',
   },
   ritual: {
     morningBtn: 'Aamukatsaus',
@@ -560,6 +562,13 @@ export const fi = {
     scheduledToast: 'Fokusblokki ajastettu päivälle {date}',
     fromGoalDesc: 'Fokusblokki luotu tavoitteesta.',
   },
+  focusAudio: {
+    label: 'Taustaääni',
+    off: 'Pois',
+    rain: 'Lempeä sade',
+    brown: 'Ruskea kohina',
+    volume: 'Äänenvoimakkuus',
+  },
   command: {
     groupActions: 'Pikatoiminnot',
     groupRituals: 'Rituaalit',
@@ -567,6 +576,7 @@ export const fi = {
     groupEvents: 'Tapahtumat',
     groupGoals: 'Tavoitteet',
     groupNotes: 'Muistiinpanot',
+    groupMoods: 'Mielialamuistiinpanot',
     logMood: 'Kirjaa mieliala',
     startFocus: 'Käynnistä ajastin (Pomodoro 25m)',
     placeholder: 'Hae tai suorita komento...',

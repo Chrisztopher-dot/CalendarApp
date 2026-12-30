@@ -236,7 +236,7 @@ export default function LeftRail({
               {!railCollapsed && <span className="truncate">{t('workspace.assistantTab')}</span>}
             </span>
             {!railCollapsed && (
-              <kbd className="font-mono text-[10px] text-sky-400/70 group-hover:text-sky-300 flex-shrink-0">
+              <kbd aria-hidden="true" className="font-mono text-[10px] text-sky-300 group-hover:text-sky-200 flex-shrink-0">
                 G A
               </kbd>
             )}

@@ -432,6 +432,8 @@ export const fr = {
     badge: 'Local • 0 requête réseau',
     subtitle: 'Analyse déterministe calculée localement depuis IndexedDB.',
     empty: 'Enregistrez davantage d’humeurs, pomodoros ou habitudes pour révéler des tendances.',
+    printPdf: 'Imprimer / Enregistrer en PDF',
+    printHeading: 'Loom — Bilan personnel',
   },
   ritual: {
     morningBtn: 'Brief matinal',
@@ -560,6 +562,13 @@ export const fr = {
     scheduledToast: 'Créneau focus planifié le {date}',
     fromGoalDesc: 'Créneau focus créé depuis un objectif.',
   },
+  focusAudio: {
+    label: 'Son ambiant',
+    off: 'Désactivé',
+    rain: 'Pluie douce',
+    brown: 'Bruit brun',
+    volume: 'Volume',
+  },
   command: {
     groupActions: 'Actions rapides',
     groupRituals: 'Rituels',
@@ -567,6 +576,7 @@ export const fr = {
     groupEvents: 'Événements',
     groupGoals: 'Objectifs',
     groupNotes: 'Notes',
+    groupMoods: 'Notes d’humeur',
     logMood: 'Noter l’humeur',
     startFocus: 'Démarrer le minuteur (Pomodoro 25m)',
     placeholder: 'Rechercher ou lancer une action...',
