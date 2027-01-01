@@ -36,16 +36,15 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
 
 ## Live Demo & Walkthrough
 
-> **Walkthrough preview coming soon** — Loom runs 100% client-side in **Demo Mode** (`demo@organizer.app`) with pre-seeded data, so no account or API key is required.
->
-> <!-- Replace this placeholder with: ![Loom 20s Walkthrough](docs/assets/loom-walkthrough.gif) -->
->
-> **Recording guide (20s reviewer GIF/MP4):**
-> 1. **0–6s — Quick Capture (`Cmd/Ctrl + J`):** Type `Lunch with Alex tomorrow 12:30-13:30 #Health` and show the instant local parser chips (zero LLM cost) creating the calendar event.
-> 2. **6–13s — Calendar Drag-and-Drop:** Drag the event to a lighter day to show the **Energy Budget** meter recalculating in real time, then flash the `Cmd/Ctrl + Z` Undo toast.
-> 3. **13–20s — Loom Assistant HITL Card (`G` then `A`):** Ask for a schedule suggestion, toggle a context scope to show the live `~tok` estimate, and highlight the **Confirm / Dismiss** Human-in-the-Loop Action Card.
->
-> Export at `1280×720` (20–30 fps, ~3–5 MB GIF or MP4 via CleanShot X / OBS + `ffmpeg -i demo.mov -vf "fps=12,scale=1080:-1:flags=lanczos" docs/assets/loom-walkthrough.gif`) and link it above.
+Loom runs 100% client-side in **Demo Mode** (`demo@organizer.app`) with pre-seeded data — no account or API key required. Regenerate these screenshots and record a local WebM walkthrough anytime with `npm run test:e2e:demo`.
+
+| 1. Quick Capture (`Cmd/Ctrl + J`) | 2. Calendar Energy & Undo (`G` `C`) | 3. Loom Assistant HITL (`G` `A`) |
+| :---: | :---: | :---: |
+| ![Quick Capture local parser chips](docs/assets/demo-1-quick-capture.png) | ![Calendar drag-and-drop, Energy Budget and Undo toast](docs/assets/demo-2-calendar-energy.png) | ![Loom Assistant live token estimate and HITL Action Card](docs/assets/demo-3-assistant-hitl.png) |
+
+1. **Quick Capture (`Cmd/Ctrl + J`):** Type `Lunch med Alex imorgon 12:30-13:30 #Health` — the zero-cost local parser detects date, time range, and `#LifeArea` tag immediately.
+2. **Calendar Drag-and-Drop (`G` then `C`):** Drag the event across days to update the **Energy Budget** meter in real time, then press `Cmd/Ctrl + Z` to undo.
+3. **Loom Assistant HITL (`G` then `A`):** Toggle any opt-in context scope to update the live `~tok` estimate and confirm or dismiss actions via **Confirm / Dismiss** Action Cards.
 
 ---
 
@@ -63,6 +62,7 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
 | **Rituals & Weekly Review** | Distraction-free **Morning Brief** & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown directly into Journal. |
 | **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **742 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
 | **Offline PWA & Encrypted Backups** | Service worker (`loom-v2`, Web Push-ready), monochrome + sage woven Loom PNG/SVG icons, **IndexedDB** (`loom_db` with seamless migration from legacy `lifeatlas_db`), gzip `.json.gz`, and **AES-GCM-256** encrypted backups (`schemaVersion: 2`). |
+| **Accessibility & Reduced Motion** | Reusable modal focus traps (`useFocusTrap.js`), localized `aria-label` controls, polite `aria-live` status updates for Pomodoro & Undo toasts, full `@media (prefers-reduced-motion: reduce)` handling (including View Transitions and ambient wash), and automated `@axe-core/playwright` audits in E2E. |
 
 ---
 
@@ -205,7 +205,7 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 | `npm run typecheck` | Run **strict** TypeScript checking (`tsc --noEmit`, `strict: true`) across types, utils & core services |
 | `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**27** tests) |
 | `npm run test:vitest` | Run Vitest tests (`tests/loom.vitest.mjs`) |
-| `npm run test:e2e` | Run Playwright Chromium smoke test (`tests/e2e/smoke.spec.mjs`) against `vite preview` |
+| `npm run test:e2e` | Run 3 Playwright Chromium E2E specs (Journal preview, `@axe-core/playwright` A11y audit, full Demo Mode flow) against `vite preview` |
 | `npm run test:e2e:demo` | Record the critical Demo Mode Playwright flow (video + screenshots in `docs/assets/`) |
 
 ---
@@ -214,16 +214,19 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 
 ```text
 .
-├── .dockerignore                    # Excludes .git, .env*, keys, node_modules & tests
+├── .agents/
+│   ├── rules/loom-guidelines.md     # Project rules: local-first, CSP, HITL, design & verification
+│   └── workflows/verify-and-pr.md   # Reusable PR/quality verification checklist
+├── .dockerignore                    # Excludes .git, .agents, .env*, keys, MCP secrets & tests
 ├── .github/
 │   ├── dependabot.yml               # Weekly grouped updates (npm, docker, github-actions)
 │   └── workflows/ci.yml             # CI: lint, strict typecheck, tests, build, E2E, Docker + Trivy + Gitleaks
-├── .gitignore                       # Ignores env variants, *.pem/*.key/*.p12 & reports
+├── .gitignore                       # Ignores env variants, agent caches, MCP tokens, *.pem/*.key/*.p12 & reports
 ├── .node-version                    # Node.js 26 version pin
 ├── Dockerfile                       # Multi-stage node:26-alpine → non-root nginx:1.31-alpine (:8080)
 ├── docker-compose.yml               # Hardened Loom SPA (:8080) + SSRF-guarded ics-proxy sidecar
 ├── nginx.conf                       # Hardened Nginx config (CSP, gzip, /health, /api/ics-proxy, SPA fallback)
-├── playwright.config.js             # Playwright E2E config (vite preview on :4173)
+├── playwright.config.js             # Playwright E2E config (vite preview on :4173, LOOM_RECORD_DEMO=1 video)
 ├── vitest.config.js                 # Vitest configuration
 ├── public/
 │   ├── favicon.svg                  # Monochrome + sage woven Loom emblem
@@ -235,14 +238,14 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 ├── tests/
 │   ├── lifeatlas.test.mjs           # 18 tests: SSRF, ICS, storage, crypto & gzip
 │   ├── loom.vitest.mjs              # 27 tests: Energy, Analytics, Rituals, AI, Quick Capture, Chords, Security & Edge Cases
-│   └── e2e/smoke.spec.mjs           # Playwright smoke test spec
+│   └── e2e/smoke.spec.mjs           # 3 Playwright specs: Journal preview, axe-core A11y audit & full Demo Mode flow
 ├── src/
 │   ├── components/
 │   │   ├── assistant/               # LoomAssistantPanel (5 toggles, HITL Action Cards)
 │   │   ├── auth/                    # Login, registration & password reset
 │   │   ├── calendar/                # Month, Week, Day views & Energy Budget bar
-│   │   ├── common/                  # LoomLogo, LanguageSwitcher, CommandPalette, QuickCaptureModal, FocusTimer (Zen), Markdown
-│   │   ├── dashboard/               # SolarAmbientLayer, EnergyBudgetBar, OnThisDayCard
+│   │   ├── common/                  # LoomLogo, LanguageSwitcher, CommandPalette, QuickCaptureModal, FocusTimer (Zen), useFocusTrap, Markdown
+│   │   ├── dashboard/               # EnergyBudgetBar, OnThisDayCard
 │   │   ├── goals/                   # GoalsHubView, GoalsView & GoalModal
 │   │   ├── habits/                  # Daily habits & streak tracking (with Undo)
 │   │   ├── insights/                # InsightsHubView (Analytics + Mood History)
@@ -279,9 +282,11 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 │   ├── workers/
 │   │   └── computeWorker.ts         # Dedicated Web Worker (analytics, PBKDF2/AES-GCM, heavy .ics)
 │   ├── i18n/                        # 8 languages (sv/en eager, 6 lazy-loaded on demand — 742 keys each)
-│   └── types/loom.d.ts              # Shared TypeScript definitions
+│   └── types/loom.d.ts              # Shared strict TypeScript definitions (events, rituals, AI actions, backups)
 ├── deployment/                      # Non-root Dockerfile, Compose, Nginx, security headers, Caddy & EC2
-└── docs/adr/                        # Architecture Decision Records (0001–0004)
+└── docs/
+    ├── adr/                         # Architecture Decision Records (0001–0004)
+    └── assets/                      # Demo Mode screenshots generated by npm run test:e2e:demo
 ```
 
 ---
