@@ -134,12 +134,18 @@ export default function App() {
     }
   }, []);
 
+  const moodsRef = useRef(userData?.moods);
+  moodsRef.current = userData?.moods;
+
   const openQuickMoodNow = useCallback(() => {
     const targetDate = format(new Date(), 'yyyy-MM-dd');
     setQuickMoodDate(targetDate);
-    setQuickMoodSlot(getDefaultMoodSlot(userData?.moods || [], targetDate));
+    setQuickMoodSlot(getDefaultMoodSlot(moodsRef.current || [], targetDate));
     setIsQuickMoodOpen(true);
-  }, [userData?.moods]);
+  }, []);
+
+  const blockedRef = useRef(hasAnyGlobalModalOpen);
+  blockedRef.current = hasAnyGlobalModalOpen;
 
   const startPomodoro = useCallback((ctx) => {
     setFocusContext({ title: ctx?.title || '', section: ctx?.section || 'Work' });
@@ -174,12 +180,15 @@ export default function App() {
         setIsQuickCaptureOpen((prev) => !prev);
         return;
       }
-      const blocked = hasAnyGlobalModalOpen || Boolean(document.querySelector('[role="dialog"]'));
+      const hasVisibleDialog = Array.from(document.querySelectorAll('[role="dialog"]')).some(
+        (el) => el instanceof HTMLElement && el.getClientRects().length > 0
+      );
+      const blocked = blockedRef.current || hasVisibleDialog;
       chordRef.current?.handleKeyDown(e, blocked);
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [currentUser?.email, hasAnyGlobalModalOpen]);
+  }, [currentUser?.email]);
 
   // Load / Reload user data
   const loadData = useCallback(() => {

@@ -5,6 +5,7 @@ import { createItem, deleteItem, upsertMoodEntry } from '../../services/storage.
 import { getDefaultMoodSlot, getSectionLabel } from '../../utils/formatters.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from './FeedbackContext.jsx';
+import { useFocusTrap } from './useFocusTrap.js';
 
 export default function QuickCaptureModal({ isOpen, onClose, userData, userEmail }) {
   const { t } = useLanguage();
@@ -12,6 +13,8 @@ export default function QuickCaptureModal({ isOpen, onClose, userData, userEmail
   const [text, setText] = useState('');
   const [overrideKind, setOverrideKind] = useState(null); // null | 'event' | 'note' | 'mood'
   const inputRef = useRef(null);
+  const dialogRef = useRef(null);
+  useFocusTrap(isOpen, dialogRef);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -99,6 +102,7 @@ export default function QuickCaptureModal({ isOpen, onClose, userData, userEmail
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={t('ia.quickCaptureTitle')}

@@ -32,6 +32,7 @@ import { getSectionLabel } from '../../utils/formatters.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import MarkdownContent from '../common/MarkdownContent.jsx';
+import { useFocusTrap } from '../common/useFocusTrap.js';
 
 const SCOPE_CONFIG = [
   { key: 'includeCalendar', labelKey: 'assistant.ctxCalendarFull' },
@@ -63,6 +64,8 @@ export default function LoomAssistantPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const endRef = useRef(null);
+  const dialogRef = useRef(null);
+  useFocusTrap(isOpen && !embedded, dialogRef, { autoFocus: true });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -79,7 +82,11 @@ export default function LoomAssistantPanel({
   }, [isOpen, embedded, onClose]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    endRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   }, [messages, loading]);
 
   const previewContext = useMemo(
@@ -536,7 +543,9 @@ export default function LoomAssistantPanel({
           )}
 
           {loading && (
-            <div className="text-xs text-slate-400 animate-pulse">{t('assistant.thinking')}</div>
+            <div role="status" aria-live="polite" className="text-xs text-slate-400 animate-pulse">
+              {t('assistant.thinking')}
+            </div>
           )}
 
           {error && (
@@ -578,8 +587,10 @@ export default function LoomAssistantPanel({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
+      aria-label={t('assistant.title')}
       className="fixed inset-0 z-[85] overflow-hidden bg-slate-950/65 backdrop-blur-sm flex justify-end"
       onClick={onClose}
     >

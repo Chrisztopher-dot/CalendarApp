@@ -19,6 +19,7 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
 import { translateOrFallback } from '../../utils/formatters.js';
+import { useFocusTrap } from '../common/useFocusTrap.js';
 
 export default function RitualModeModal({ isOpen, onClose, initialMode = 'morning', userData, userEmail }) {
   const { t, bcp47 } = useLanguage();
@@ -30,6 +31,8 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
   const [journalText, setJournalText] = useState('');
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef(null);
+  const dialogRef = useRef(null);
+  useFocusTrap(isOpen, dialogRef, { autoFocus: true });
 
   const SpeechRecognitionAPI =
     typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
@@ -204,8 +207,10 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
+      aria-label={mode === 'morning' ? t('ritual.morningTitle') : t('ritual.eveningTitle')}
       className="fixed inset-0 z-[90] overflow-y-auto bg-slate-950/80 backdrop-blur-xl"
       onClick={onClose}
     >
@@ -417,7 +422,8 @@ export default function RitualModeModal({ isOpen, onClose, initialMode = 'mornin
                     <button
                       type="button"
                       onClick={handleVoiceNote}
-                      aria-label="Voice dictation"
+                      aria-label={t('moodExtra.dictate')}
+                      aria-pressed={isListening}
                       className={`p-2.5 rounded-xl border transition ${
                         isListening
                           ? 'bg-rose-600 border-rose-500 text-white animate-pulse'

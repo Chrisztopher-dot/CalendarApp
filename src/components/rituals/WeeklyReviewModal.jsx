@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { X, Sparkles, ArrowLeft, ArrowRight, FileText, Timer, Flame, Target, Smile } from 'lucide-react';
 import { buildWeeklyReviewSummary } from '../../services/ritualUtils.ts';
 import { createItem } from '../../services/storage.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
+import { useFocusTrap } from '../common/useFocusTrap.js';
 
 export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail }) {
   const { t, lang } = useLanguage();
@@ -13,6 +14,8 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
   const [winText, setWinText] = useState('');
   const [lessonText, setLessonText] = useState('');
   const [nextFocusText, setNextFocusText] = useState('');
+  const dialogRef = useRef(null);
+  useFocusTrap(isOpen, dialogRef, { autoFocus: true });
 
   const summary = useMemo(
     () => buildWeeklyReviewSummary(userData || {}, new Date(), lang, t),
@@ -55,8 +58,10 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
+      aria-label={t('weeklyReview.title')}
       className="fixed inset-0 z-[90] overflow-y-auto bg-slate-950/80 backdrop-blur-xl"
       onClick={onClose}
     >
@@ -92,6 +97,7 @@ export default function WeeklyReviewModal({ isOpen, onClose, userData, userEmail
               <button
                 key={label}
                 type="button"
+                aria-current={idx === step ? 'step' : undefined}
                 onClick={() => setStep(idx)}
                 className={`px-2 py-2 rounded-xl text-[11px] font-semibold border transition text-center ${
                   idx === step

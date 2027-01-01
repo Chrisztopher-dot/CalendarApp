@@ -30,6 +30,13 @@ export default function WorkspaceShell({
 
   return (
     <div className="h-screen overflow-hidden flex flex-col lg:flex-row bg-slate-950 text-slate-100 relative">
+      {/* Polite live region announces Pomodoro start/pause transitions without ticking every second */}
+      <div className="sr-only" role="status" aria-live="polite">
+        {activeFocus
+          ? `${activeFocus.running ? t('workspace.focusRunning') : t('focusTimer.pause')}: ${activeFocus.title || t('focusTimer.title')}`
+          : ''}
+      </div>
+
       {/* 2px Top Hairline Pomodoro Progress Bar */}
       {activeFocus && (
         <button

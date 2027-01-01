@@ -169,13 +169,15 @@ test('critical Demo Mode flow: Quick Capture, Calendar DnD + Undo, and Loom Assi
   await page.keyboard.press('g');
   await page.keyboard.press('a');
 
-  const tokenBadge = page.getByText(/^~\d+\s*tok$/).first();
+  // Scope assertions to the visible desktop Inspector aside (mobile sheet is hidden via lg:hidden)
+  const inspectorAside = page.locator('aside[aria-label]').last();
+  const tokenBadge = inspectorAside.getByText(/^~\d+\s*tok$/);
   await expect(tokenBadge).toBeVisible();
   const initialTokensText = await tokenBadge.innerText();
   const initialTokens = Number(initialTokensText.replace(/[^\d]/g, ''));
 
   // Toggle an unchecked scope checkbox (Mood / Goals / Journal) to increase context tokens
-  const scopeCheckboxes = page.locator('input[type="checkbox"]');
+  const scopeCheckboxes = inspectorAside.locator('input[type="checkbox"]');
   const checkboxCount = await scopeCheckboxes.count();
   let toggledAny = false;
   for (let i = 0; i < checkboxCount; i += 1) {
@@ -194,11 +196,11 @@ test('critical Demo Mode flow: Quick Capture, Calendar DnD + Undo, and Loom Assi
   }).toPass({ timeout: 5000 });
 
   // Send a prompt via the assistant composer and verify HITL Confirm / Dismiss buttons render
-  const assistantInput = page.locator('aside input[type="text"], [role="dialog"] input[type="text"]').last();
+  const assistantInput = inspectorAside.locator('input[type="text"]');
   await assistantInput.fill('Plan my day');
   await assistantInput.press('Enter');
 
-  await expect(page.getByRole('button', { name: /Bekräfta|Confirm \/ Apply/i }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /Avfärda|Dismiss/i }).first()).toBeVisible();
+  await expect(inspectorAside.getByRole('button', { name: /Bekräfta|Confirm \/ Apply/i }).first()).toBeVisible();
+  await expect(inspectorAside.getByRole('button', { name: /Avfärda|Dismiss/i }).first()).toBeVisible();
   await captureDemoShot(page, 'demo-3-assistant-hitl.png');
 });

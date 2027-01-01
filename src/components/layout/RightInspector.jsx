@@ -712,6 +712,7 @@ export default function RightInspector({
       <div
         role="dialog"
         aria-modal="true"
+        aria-label={t('workspace.inspectorTab')}
         className="lg:hidden fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-sm flex items-end"
         onClick={() => setInspectorOpen(false)}
       >

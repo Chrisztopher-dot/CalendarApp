@@ -436,6 +436,13 @@ html.light .mobile-bottom-nav {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  .loom-solar-ambient {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* ============================================================================

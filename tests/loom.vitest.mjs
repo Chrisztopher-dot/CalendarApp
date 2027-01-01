@@ -585,3 +585,126 @@ describe('Compute Worker client fallback & Local full-text search', () => {
     expect(healthHits.some((h) => h.id === 'goal-g1')).toBe(true);
   });
 });
+
+describe('Edge cases: Energy Budget, Quick Capture & Local Search', () => {
+  it('energyBudget handles midnight crossings, invalid times, and clamping bounds', () => {
+    expect(getEventDurationHours({ startTime: '23:30', endTime: '00:30' })).toBe(1);
+    expect(getEventDurationHours({ startTime: '23:00', endTime: '23:59' })).toBe(0.98);
+    expect(getEventDurationHours({ startTime: '10:00', endTime: '10:05' })).toBe(0.25);
+    expect(getEventDurationHours({ startTime: '06:00', endTime: '22:00' })).toBe(12);
+    expect(getEventDurationHours({ startTime: '25:00', endTime: '26:00' })).toBe(1);
+    expect(getEventDurationHours(null)).toBe(1);
+
+    expect(resolveEnergyCapacity({ energyCapacity: NaN })).toBe(4);
+    expect(resolveEnergyCapacity({ energyCapacity: 0 })).toBe(1);
+    expect(resolveEnergyCapacity({ energyCapacity: 99 })).toBe(12);
+
+    const zeroCap = calculateDailyEnergyBudget(
+      [{ startTime: '09:00', endTime: '11:00', energy: 'draining' }],
+      0,
+      '2028-02-29'
+    );
+    expect(zeroCap.capacity).toBe(4);
+    expect(zeroCap.isOverloaded).toBe(false);
+
+    const negCap = calculateDailyEnergyBudget(
+      [{ startTime: '09:00', endTime: '11:00', energy: 'draining' }],
+      -2,
+      '2028-02-29'
+    );
+    expect(negCap.capacity).toBe(1);
+    expect(negCap.isOverloaded).toBe(true);
+  });
+
+  it('energyBudget aggregates leap-year weeks spanning 2028-02-29 cleanly', () => {
+    const leapDate = new Date('2028-02-29T12:00:00');
+    const events = [
+      { id: 'leap-1', title: 'Leap Sprint', date: '2028-02-29', startTime: '09:00', endTime: '12:00', energy: 'draining' },
+      { id: 'leap-2', title: 'Winter Walk', date: '2028-03-01', startTime: '12:00', endTime: '13:00', energy: 'energizing' },
+    ];
+    const weekly = calculateWeeklyEnergyBudget(events, leapDate, 4);
+    expect(weekly.days.some((d) => d.date === '2028-02-29')).toBe(true);
+    expect(weekly.days.some((d) => d.date === '2028-03-01')).toBe(true);
+    expect(weekly.drainingHours).toBe(3);
+    expect(weekly.energizingHours).toBe(1);
+    expect(weekly.isOverloaded).toBe(false);
+  });
+
+  it('quickCaptureParser validates leap-year dates and clamps late-night times at 23:59', () => {
+    const base = new Date(2028, 1, 28, 18, 0, 0);
+    const validLeap = parseQuickCapture('Tandläkare 2028-02-29 14:00 #hälsa', base);
+    expect(validLeap.kind).toBe('event');
+    expect(validLeap.date).toBe('2028-02-29');
+    expect(validLeap.section).toBe('Health');
+
+    const invalidLeap = parseQuickCapture('Möte 2027-02-29 utan tid', base);
+    expect(invalidLeap.detectedDate).toBe(false);
+    expect(invalidLeap.kind).toBe('note');
+    expect(invalidLeap.date).toBe('2028-02-28');
+
+    const midnightClamp = parseQuickCapture('Sen deploy 23:45', base);
+    expect(midnightClamp.kind).toBe('event');
+    expect(midnightClamp.startTime).toBe('23:45');
+    expect(midnightClamp.endTime).toBe('23:59');
+
+    const invertedRange = parseQuickCapture('Skift 23:30-00:30', base);
+    expect(invertedRange.detectedTime).toBe(false);
+  });
+
+  it('quickCaptureParser preserves unknown #tags, Swedish/German characters, and empty input', () => {
+    const base = new Date(2027, 0, 1, 10, 0, 0); // Friday
+    const empty = parseQuickCapture('   ', base);
+    expect(empty.kind).toBe('note');
+    expect(empty.title).toBe('');
+    expect(empty.date).toBe('2027-01-01');
+
+    const unknownTag = parseQuickCapture('Köp mjölk #okändtagg #123test', base);
+    expect(unknownTag.detectedTag).toBeNull();
+    expect(unknownTag.section).toBe('Work');
+    expect(unknownTag.title).toContain('#okändtagg');
+    expect(unknownTag.title).toContain('#123test');
+
+    const specialChars = parseQuickCapture('Überprüfung Straße måndag 09:00 #träning', base);
+    expect(specialChars.kind).toBe('event');
+    expect(specialChars.section).toBe('Health');
+    expect(specialChars.date).toBe('2027-01-04');
+    expect(specialChars.title).toContain('Überprüfung');
+    expect(specialChars.title).toContain('Straße');
+  });
+
+  it('searchLocalWorkspace handles empty queries, bare hashes, and unknown #tags safely', () => {
+    const data = {
+      notes: [{ id: 'n1', title: 'Översikt', content: 'Planering för året', date: '2027-01-01', section: 'Work' }],
+      moods: [],
+      events: [],
+      goals: [],
+    };
+    expect(searchLocalWorkspace(data, '')).toEqual([]);
+    expect(searchLocalWorkspace(data, '   ')).toEqual([]);
+    expect(searchLocalWorkspace(data, '#')).toEqual([]);
+    expect(searchLocalWorkspace(null, 'översikt')).toEqual([]);
+    expect(searchLocalWorkspace(data, '#finnsinte')).toEqual([]);
+  });
+
+  it('searchLocalWorkspace matches Swedish/German special chars and leap-year dates', () => {
+    const data = {
+      notes: [
+        { id: 'n-de', title: 'München Straße', content: 'Große Pläne für Frühling', date: '2028-02-29', section: 'Hobbies' },
+      ],
+      events: [
+        { id: 'e-sv', title: 'Årsmöte på Södermalm', description: 'Förbered frågor', date: '2028-02-29', section: 'Work' },
+      ],
+      moods: [],
+      goals: [],
+    };
+
+    const deHits = searchLocalWorkspace(data, 'münchen straße');
+    expect(deHits.map((h) => h.id)).toEqual(['note-n-de']);
+
+    const svHits = searchLocalWorkspace(data, 'årsmöte södermalm');
+    expect(svHits.map((h) => h.id)).toEqual(['ev-e-sv']);
+
+    const leapHits = searchLocalWorkspace(data, '2028-02-29');
+    expect(leapHits.length).toBe(2);
+  });
+});

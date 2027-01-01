@@ -178,6 +178,7 @@ export function FeedbackProvider({ children }) {
             return (
               <div
                 key={item.id}
+                role={isError ? 'alert' : 'status'}
                 className={`loom-glass pointer-events-auto flex items-center space-x-2.5 px-4 py-3 rounded-lg border text-xs font-medium ${
                   isError
                     ? 'bg-rose-950/90 border-rose-700/70 text-rose-200'
@@ -211,7 +212,7 @@ export function FeedbackProvider({ children }) {
                 <button
                   type="button"
                   onClick={() => dismissToast(item.id)}
-                  aria-label="Dismiss notification"
+                  aria-label={t('backup.close')}
                   className="p-0.5 opacity-70 hover:opacity-100 transition"
                 >
                   <X className="w-3.5 h-3.5" />

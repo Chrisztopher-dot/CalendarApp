@@ -18,6 +18,7 @@ import {
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
 import { searchLocalWorkspace } from '../../services/localSearch.ts';
+import { useFocusTrap } from './useFocusTrap.js';
 
 export default function CommandPalette({
   isOpen,
@@ -39,6 +40,8 @@ export default function CommandPalette({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
+  const dialogRef = useRef(null);
+  useFocusTrap(isOpen, dialogRef);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -228,6 +231,7 @@ export default function CommandPalette({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={t('command.placeholder')}
@@ -251,7 +255,7 @@ export default function CommandPalette({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close command palette"
+            aria-label={t('backup.close')}
             className="p-1 text-slate-500 hover:text-white rounded-md"
           >
             <X className="w-4 h-4" strokeWidth={1.6} />

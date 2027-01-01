@@ -227,7 +227,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close timer"
+              aria-label={t('backup.close')}
               className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800/80"
             >
               <X className="w-4 h-4" />
@@ -258,6 +258,12 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
           </button>
         </div>
 
+        <div className="sr-only" role="status" aria-live="polite">
+          {running
+            ? `${mode === 'focus' ? t('focusTimer.focus25') : t('focusTimer.break5')} · ${t('workspace.focusRunning')}`
+            : t('focusTimer.pause')}
+        </div>
+
         <div className={`font-semibold font-mono tabular-nums text-white tracking-tight ${zenMode ? 'text-7xl sm:text-8xl py-4' : 'text-5xl'}`}>
           {mins}:{secs}
         </div>
@@ -274,6 +280,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
           <button
             type="button"
             onClick={() => switchMode(mode)}
+            aria-label={t('focusTimer.reset')}
             className="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
             title={t('focusTimer.reset')}
           >

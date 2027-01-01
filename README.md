@@ -13,7 +13,7 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
   <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-loom--v2-3f3f46?style=flat-square&logo=pwa&logoColor=white" />
   <img alt="Local-First" src="https://img.shields.io/badge/Storage-IndexedDB-466a5b?style=flat-square" />
   <img alt="8 Languages" src="https://img.shields.io/badge/i18n-SV_%7C_EN_%7C_DE_%7C_ES_%7C_FR_%7C_NO_%7C_DA_%7C_FI-8c6e38?style=flat-square" />
-  <img alt="Tests Passing" src="https://img.shields.io/badge/Tests-39%2F39_passing-466a5b?style=flat-square" />
+  <img alt="Tests Passing" src="https://img.shields.io/badge/Tests-45%2F45_passing-466a5b?style=flat-square" />
   <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker_%2F_EC2-27272a?style=flat-square&logo=docker&logoColor=white" />
 </p>
 
@@ -61,7 +61,7 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
 | **Energy-Based Scheduling** | Aggregates event `energy` tags (`draining` / `neutral` / `energizing`) weighted by duration into daily and weekly capacity meters across Today, Calendar, and Assistant — flagging overloaded days and suggesting lighter days to reschedule to. |
 | **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.ts`) surfacing real patterns from IndexedDB: activity tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
 | **Rituals & Weekly Review** | Distraction-free **Morning Brief** & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown directly into Journal. |
-| **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **740 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
+| **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **742 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
 | **Offline PWA & Encrypted Backups** | Service worker (`loom-v2`, Web Push-ready), monochrome + sage woven Loom PNG/SVG icons, **IndexedDB** (`loom_db` with seamless migration from legacy `lifeatlas_db`), gzip `.json.gz`, and **AES-GCM-256** encrypted backups (`schemaVersion: 2`). |
 
 ---
@@ -201,11 +201,12 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 | `npm run dev` | Start Vite dev server with `/api/ics-proxy` middleware |
 | `npm run build` | Build production bundle into `dist/` (injects strict CSP meta tag) |
 | `npm run build:analyze` | Build bundle and generate interactive treemap at `dist/stats.html` |
-| `npm run lint` | Run static security + 8-language i18n parity linter (740 keys) + ESLint 10 |
+| `npm run lint` | Run static security + 8-language i18n parity linter (742 keys) + ESLint 10 |
 | `npm run typecheck` | Run **strict** TypeScript checking (`tsc --noEmit`, `strict: true`) across types, utils & core services |
-| `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**21** tests) |
+| `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**27** tests) |
 | `npm run test:vitest` | Run Vitest tests (`tests/loom.vitest.mjs`) |
 | `npm run test:e2e` | Run Playwright Chromium smoke test (`tests/e2e/smoke.spec.mjs`) against `vite preview` |
+| `npm run test:e2e:demo` | Record the critical Demo Mode Playwright flow (video + screenshots in `docs/assets/`) |
 
 ---
 
@@ -233,7 +234,7 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 │   └── icsProxy.mjs                 # SSRF/DNS/Content-Type/rate-limit hardened proxy
 ├── tests/
 │   ├── lifeatlas.test.mjs           # 18 tests: SSRF, ICS, storage, crypto & gzip
-│   ├── loom.vitest.mjs              # 19 tests: Energy, Analytics, Rituals, AI, Quick Capture, Chords & Security
+│   ├── loom.vitest.mjs              # 27 tests: Energy, Analytics, Rituals, AI, Quick Capture, Chords, Security & Edge Cases
 │   └── e2e/smoke.spec.mjs           # Playwright smoke test spec
 ├── src/
 │   ├── components/
@@ -277,7 +278,7 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 │   ├── theme/ThemeContext.jsx       # Dark/Light theme + Nordic solar phase & ambient tint
 │   ├── workers/
 │   │   └── computeWorker.ts         # Dedicated Web Worker (analytics, PBKDF2/AES-GCM, heavy .ics)
-│   ├── i18n/                        # 8 languages (sv/en eager, 6 lazy-loaded on demand — 740 keys each)
+│   ├── i18n/                        # 8 languages (sv/en eager, 6 lazy-loaded on demand — 742 keys each)
 │   └── types/loom.d.ts              # Shared TypeScript definitions
 ├── deployment/                      # Non-root Dockerfile, Compose, Nginx, security headers, Caddy & EC2
 └── docs/adr/                        # Architecture Decision Records (0001–0004)
