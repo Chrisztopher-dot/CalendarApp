@@ -13,7 +13,7 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
   <img alt="PWA Ready" src="https://img.shields.io/badge/PWA-loom--v2-3f3f46?style=flat-square&logo=pwa&logoColor=white" />
   <img alt="Local-First" src="https://img.shields.io/badge/Storage-IndexedDB-466a5b?style=flat-square" />
   <img alt="8 Languages" src="https://img.shields.io/badge/i18n-SV_%7C_EN_%7C_DE_%7C_ES_%7C_FR_%7C_NO_%7C_DA_%7C_FI-8c6e38?style=flat-square" />
-  <img alt="Tests Passing" src="https://img.shields.io/badge/Tests-45%2F45_passing-466a5b?style=flat-square" />
+  <img alt="Tests Passing" src="https://img.shields.io/badge/Tests-48%2F48_passing-466a5b?style=flat-square" />
   <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker_%2F_EC2-27272a?style=flat-square&logo=docker&logoColor=white" />
 </p>
 
@@ -61,7 +61,7 @@ Loom runs 100% client-side in **Demo Mode** (`demo@organizer.app`) with pre-seed
 | **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.ts`) surfacing real patterns from IndexedDB: activity tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
 | **Rituals & Weekly Review** | Distraction-free **Morning Brief** & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown directly into Journal. |
 | **8 Languages & Nordic Calendar** | Complete **8-language** localization (`SV`, `EN`, `DE`, `ES`, `FR`, `NO`, `DA`, `FI`) with **742 symmetric keys** per language verified by CI. `sv` and `en` bundle eagerly while the 6 extra locales **lazy-load on demand** to keep the initial JS fast. Includes native `date-fns` & BCP-47 speech recognition locales, Month/Week/Day views, drag-and-drop rescheduling, recurring events, Swedish holidays/name days (`sv`), US holidays (`en`), and neutral weekends elsewhere. |
-| **Offline PWA & Encrypted Backups** | Service worker (`loom-v2`, Web Push-ready), monochrome + sage woven Loom PNG/SVG icons, **IndexedDB** (`loom_db` with seamless migration from legacy `lifeatlas_db`), gzip `.json.gz`, and **AES-GCM-256** encrypted backups (`schemaVersion: 2`). |
+| **Offline PWA & Encrypted Backups** | Service worker (`loom-v2`, offline app-shell caching with opt-in update activation and optional Web Push handler hooks; without a VAPID backend, reminders run strictly as local/foreground notifications), monochrome + sage woven Loom PNG/SVG icons, **IndexedDB** (`loom_db` with seamless migration from legacy `lifeatlas_db`), gzip `.json.gz`, and **AES-GCM-256** encrypted backups (`schemaVersion: 2`). |
 | **Accessibility & Reduced Motion** | Reusable modal focus traps (`useFocusTrap.js`), localized `aria-label` controls, polite `aria-live` status updates for Pomodoro & Undo toasts, full `@media (prefers-reduced-motion: reduce)` handling (including View Transitions and ambient wash), and automated `@axe-core/playwright` audits in E2E. |
 
 ---
@@ -132,7 +132,7 @@ flowchart TB
 | Layer | Protection |
 | :--- | :--- |
 | **Local-First Storage** | User data lives strictly on-device in **IndexedDB** (`loom_db`, partitioned per email) with seamless read/migration from legacy `lifeatlas_db` and `lifeatlas_*` keys. Zero mandatory backend or tracking. |
-| **BYOK AI Privacy** | Optional Gemini / OpenAI-compatible (or free local Ollama / LM Studio) API keys are stored solely inside a dedicated IndexedDB record (`loom_ai_config`) — never in `localStorage`, never included in backups/exports, never sent to `/api/ics-proxy`, never logged, and resettable via a 1-click **Clear Key** button in Settings. Default **Local Demo Mode** makes zero network requests. |
+| **BYOK AI Privacy** | Optional Gemini / OpenAI-compatible (or free local Ollama / LM Studio) API keys are stored solely inside a dedicated IndexedDB record (`loom_ai_config`) — never in `localStorage`, never included in backups/exports, never sent to `/api/ics-proxy`, never logged, and resettable via a 1-click **Clear Key** button in Settings. Default **Local Demo Mode** makes zero network requests. Production CSP `connect-src` explicitly allows only `'self'`, Gemini, and OpenAI HTTPS origins (to avoid localhost port-probing from public hosts); self-hosters using local Ollama (`:11434`) or LM Studio (`:1234`) can append those loopback origins explicitly in `vite.config.js` / `deployment/security-headers.conf`. |
 | **Prompt Injection & HITL** | LLM outputs and imported data are treated as untrusted. `validateProposedActions()` enforces strict runtime schema validation (ISO dates, `HH:MM` ranges, enums, integer mood scores `1–5`, known `eventId` checks for `reschedule_event`, prototype-pollution guard), and every mutating Action Card requires explicit **Confirm / Apply** (with `Cmd/Ctrl + Z` Undo). |
 | **Context Scoping** | `src/services/contextBuilder.ts` strictly omits unchecked domains, caps payload sizes (with live `~tok` estimate), and never includes media blobs, data URLs, auth metadata, or sealed future-self time capsules. |
 | **XSS & CSP Hardening** | Markdown renders strictly as React elements (zero `dangerouslySetInnerHTML`), blocks `![alt](url)` image embedding, and validates links via `sanitizeMarkdownUrl()` (`http`/`https` only, no credentials, `rel="noopener noreferrer nofollow"`). Production builds inject a strict `<meta http-equiv="Content-Security-Policy">` tag via `vite.config.js`, paired with HTTP CSP, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(self), geolocation=()`, `X-Content-Type-Options: nosniff`, `COOP`, and `CORP` in `nginx.conf` (and `deployment/security-headers.conf`). |
@@ -203,7 +203,7 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 | `npm run build:analyze` | Build bundle and generate interactive treemap at `dist/stats.html` |
 | `npm run lint` | Run static security + 8-language i18n parity linter (742 keys) + ESLint 10 |
 | `npm run typecheck` | Run **strict** TypeScript checking (`tsc --noEmit`, `strict: true`) across types, utils & core services |
-| `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**27** tests) |
+| `npm test` | Run `node --test` suite (**18** tests) **and** Vitest suite (**30** tests) |
 | `npm run test:vitest` | Run Vitest tests (`tests/loom.vitest.mjs`) |
 | `npm run test:e2e` | Run 3 Playwright Chromium E2E specs (Journal preview, `@axe-core/playwright` A11y audit, full Demo Mode flow) against `vite preview` |
 | `npm run test:e2e:demo` | Record the critical Demo Mode Playwright flow (video + screenshots in `docs/assets/`) |
@@ -232,12 +232,12 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 │   ├── favicon.svg                  # Monochrome + sage woven Loom emblem
 │   ├── icons/                       # Anti-aliased PNG icons (180, 192, 512, maskable)
 │   ├── manifest.webmanifest         # PWA manifest (Loom, #0e0e10)
-│   └── sw.js                        # Offline service worker (loom-v2, Web Push hooks)
+│   └── sw.js                        # Offline service worker (loom-v2, /api/ bypass, opt-in updates & VAPID push hook)
 ├── server/
 │   └── icsProxy.mjs                 # SSRF/DNS/Content-Type/rate-limit hardened proxy
 ├── tests/
 │   ├── lifeatlas.test.mjs           # 18 tests: SSRF, ICS, storage, crypto & gzip
-│   ├── loom.vitest.mjs              # 27 tests: Energy, Analytics, Rituals, AI, Quick Capture, Chords, Security & Edge Cases
+│   ├── loom.vitest.mjs              # 30 tests: Energy, Analytics, Rituals, AI, Quick Capture, Chords, Security, Edge Cases & Audit
 │   └── e2e/smoke.spec.mjs           # 3 Playwright specs: Journal preview, axe-core A11y audit & full Demo Mode flow
 ├── src/
 │   ├── components/

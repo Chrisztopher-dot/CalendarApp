@@ -342,7 +342,7 @@ export default function LoomAssistantPanel({
         className={
           embedded
             ? 'flex flex-col h-full min-h-0'
-            : 'loom-glass w-full max-w-md h-full border-l border-slate-800 flex flex-col animate-fade-in'
+            : 'loom-glass w-full max-w-md h-full border-l border-slate-800 flex flex-col animate-fade-in pb-[env(safe-area-inset-bottom)]'
         }
       >
         {/* Header */}

@@ -718,7 +718,7 @@ export default function RightInspector({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full h-[80vh] max-h-[640px] rounded-t-xl border-t border-slate-800 overflow-hidden flex flex-col animate-fade-in"
+          className="w-full h-[80dvh] max-h-[640px] rounded-t-xl border-t border-slate-800 overflow-hidden flex flex-col animate-fade-in pb-[env(safe-area-inset-bottom)]"
         >
           {paneContent}
         </div>

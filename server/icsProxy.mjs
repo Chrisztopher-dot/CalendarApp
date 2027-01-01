@@ -286,8 +286,16 @@ export async function handleIcsProxyRequest(req, res) {
       return;
     }
 
+    const realIpHeader = String(req.headers?.['x-real-ip'] || '').trim();
+    const xffParts = String(req.headers?.['x-forwarded-for'] || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    // Prefer X-Real-IP (set by trusted Nginx/Caddy); fall back to rightmost XFF entry
+    // appended by the reverse proxy rather than leftmost client-supplied header.
     const clientIp =
-      String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim() ||
+      realIpHeader ||
+      (xffParts.length > 0 ? xffParts[xffParts.length - 1] : '') ||
       req.socket?.remoteAddress ||
       'local';
     if (!checkProxyRateLimit(clientIp)) {

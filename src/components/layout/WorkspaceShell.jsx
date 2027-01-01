@@ -29,7 +29,7 @@ export default function WorkspaceShell({
   const focusSecs = activeFocus ? String(activeFocus.secondsLeft % 60).padStart(2, '0') : '';
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col lg:flex-row bg-slate-950 text-slate-100 relative">
+    <div className="h-dvh overflow-hidden flex flex-col lg:flex-row bg-slate-950 text-slate-100 relative">
       {/* Polite live region announces Pomodoro start/pause transitions without ticking every second */}
       <div className="sr-only" role="status" aria-live="polite">
         {activeFocus

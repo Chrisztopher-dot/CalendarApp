@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { STORAGE_QUOTA_EVENT } from '../../services/idbStorage.js';
 
 const FeedbackContext = createContext(null);
 
@@ -53,6 +54,14 @@ export function FeedbackProvider({ children }) {
     timerRefs.current.push(timer);
     return id;
   }, [dismissToast]);
+
+  useEffect(() => {
+    const handleQuotaExceeded = () => {
+      toast(t('media.quotaError'), 'error', 8000);
+    };
+    window.addEventListener(STORAGE_QUOTA_EVENT, handleQuotaExceeded);
+    return () => window.removeEventListener(STORAGE_QUOTA_EVENT, handleQuotaExceeded);
+  }, [toast, t]);
 
   useEffect(() => {
     return () => {
@@ -169,7 +178,7 @@ export function FeedbackProvider({ children }) {
       {/* Toast Stack */}
       {toasts.length > 0 && (
         <div
-          className="fixed bottom-4 right-4 z-[110] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4 right-4 z-[110] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
           aria-live="polite"
         >
           {toasts.map((item) => {

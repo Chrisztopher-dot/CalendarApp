@@ -13,6 +13,24 @@ const STORE_NAME = 'user_data';
 /** @type {Promise<IDBDatabase | null> | null} */
 let dbPromise = null;
 
+export const STORAGE_QUOTA_EVENT = 'loomStorageQuotaExceeded';
+
+export function isQuotaExceededError(err) {
+  if (!err || typeof err !== 'object') return false;
+  return (
+    err.name === 'QuotaExceededError' ||
+    err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    err.code === 22 ||
+    err.code === 1014
+  );
+}
+
+function notifyQuotaExceeded() {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(STORAGE_QUOTA_EVENT));
+  }
+}
+
 export function isIndexedDBAvailable() {
   return typeof indexedDB !== 'undefined' && indexedDB !== null;
 }
@@ -139,14 +157,28 @@ export async function idbSet(key, value) {
   if (!db) return false;
 
   return new Promise((resolve) => {
+    let settled = false;
+    /** @param {boolean} ok @param {unknown} [err] */
+    const finish = (ok, err = null) => {
+      if (settled) return;
+      settled = true;
+      if (!ok && isQuotaExceededError(err)) {
+        notifyQuotaExceeded();
+      }
+      resolve(ok);
+    };
+
     try {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       const req = store.put(value, key);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
-    } catch {
-      resolve(false);
+      // Wait for transaction completion so iOS Safari quota aborts are caught reliably
+      tx.oncomplete = () => finish(true);
+      req.onerror = () => finish(false, req.error);
+      tx.onerror = () => finish(false, tx.error);
+      tx.onabort = () => finish(false, tx.error || req.error);
+    } catch (err) {
+      finish(false, err);
     }
   });
 }

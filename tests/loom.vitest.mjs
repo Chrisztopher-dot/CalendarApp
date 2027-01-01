@@ -54,6 +54,9 @@ import {
   decryptBackupAsync,
 } from '../src/services/computeWorkerClient.ts';
 import { searchLocalWorkspace } from '../src/services/localSearch.ts';
+import { getLocalTodayStr } from '../src/utils/formatters.js';
+import { isQuotaExceededError } from '../src/services/idbStorage.js';
+import { importUserData } from '../src/services/storage.js';
 
 describe('Energy Budget calculator', () => {
   it('computes event duration and clamps capacity cleanly', () => {
@@ -706,5 +709,61 @@ describe('Edge cases: Energy Budget, Quick Capture & Local Search', () => {
 
     const leapHits = searchLocalWorkspace(data, '2028-02-29');
     expect(leapHits.length).toBe(2);
+  });
+});
+
+describe('Technical audit regressions: DST/midnight, Quota & Legacy Backup v1', () => {
+  it('keeps local date intact between 00:00 and 01:59 and across DST transitions', () => {
+    // 00:30 local time (would shift to previous day under UTC in UTC+1/+2)
+    const afterMidnightWinter = new Date(2027, 0, 15, 0, 30, 0);
+    expect(getLocalTodayStr(afterMidnightWinter)).toBe('2027-01-15');
+    expect(parseQuickCapture('Sen idé', afterMidnightWinter).date).toBe('2027-01-15');
+    expect(buildRitualSnapshot({}, afterMidnightWinter).todayStr).toBe('2027-01-15');
+
+    // Spring-forward and fall-back local midnight+01:30 dates (EU/Sweden DST dates 2027)
+    const springDst = new Date(2027, 2, 28, 1, 30, 0);
+    expect(getLocalTodayStr(springDst)).toBe('2027-03-28');
+    expect(buildRitualSnapshot({}, springDst).tomorrowStr).toBe('2027-03-29');
+
+    const fallDst = new Date(2027, 9, 31, 1, 30, 0);
+    expect(getLocalTodayStr(fallDst)).toBe('2027-10-31');
+    expect(buildRitualSnapshot({}, fallDst).tomorrowStr).toBe('2027-11-01');
+  });
+
+  it('identifies QuotaExceededError variants cleanly', () => {
+    expect(isQuotaExceededError({ name: 'QuotaExceededError' })).toBe(true);
+    expect(isQuotaExceededError({ name: 'NS_ERROR_DOM_QUOTA_REACHED' })).toBe(true);
+    expect(isQuotaExceededError({ code: 22 })).toBe(true);
+    expect(isQuotaExceededError({ code: 1014 })).toBe(true);
+    expect(isQuotaExceededError({ name: 'AbortError' })).toBe(false);
+    expect(isQuotaExceededError(null)).toBe(false);
+  });
+
+  it('imports legacy schemaVersion 1 / lifeatlas backup cleanly into loom schemaVersion 2 shape', () => {
+    const legacyV1 = {
+      schemaVersion: 1,
+      user: { email: 'old@lifeatlas.app', name: 'Legacy User' },
+      events: [{ id: 'ev-1', title: 'Fika', date: '2026-05-01', section: 'Socialize' }],
+      moods: [
+        { id: 'm-1', date: '2026-05-01', slot: 'morning', score: 3 },
+        { id: 'm-2', date: '2026-05-01', slot: 'morning', score: 5 },
+      ],
+      media: [
+        { id: 'img-ok', dataUrl: 'data:image/png;base64,iVBORw0KGgo=' },
+        { id: 'img-svg', dataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' },
+      ],
+      calendarFeeds: [
+        { id: 'f-ok', url: 'https://example.com/cal.ics' },
+        { id: 'f-bad', url: 'javascript:alert(1)' },
+      ],
+    };
+
+    const imported = importUserData('migrated@loom.local', legacyV1);
+    expect(imported.user.email).toBe('migrated@loom.local');
+    expect(imported.events[0].section).toBe('Activities');
+    expect(imported.moods.length).toBe(1);
+    expect(imported.moods[0].score).toBe(5);
+    expect(imported.media.map((m) => m.id)).toEqual(['img-ok']);
+    expect(imported.calendarFeeds.map((f) => f.id)).toEqual(['f-ok']);
   });
 });

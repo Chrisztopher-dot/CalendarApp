@@ -310,7 +310,9 @@ export function saveUserData(email, data) {
 
   // Persist asynchronously to IndexedDB (primary large-capacity store)
   if (isIndexedDBAvailable()) {
-    idbSet(key, stamped);
+    Promise.resolve(idbSet(key, stamped)).catch(() => {
+      // Errors and QuotaExceededError are handled and surfaced inside idbSet
+    });
   }
 
   dispatchDataChanged(email, true);

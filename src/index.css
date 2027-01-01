@@ -805,6 +805,7 @@ html.light .loom-glass {
   main,
   #root,
   .h-screen,
+  .h-dvh,
   .overflow-hidden,
   .overflow-y-auto {
     background: #ffffff !important;
