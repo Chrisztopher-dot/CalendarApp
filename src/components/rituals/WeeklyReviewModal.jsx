@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Sparkles, ArrowLeft, ArrowRight, FileText, Timer, Flame, Target, Smile } from 'lucide-react';
-import { buildWeeklyReviewSummary } from '../../services/ritualUtils.js';
+import { buildWeeklyReviewSummary } from '../../services/ritualUtils.ts';
 import { createItem } from '../../services/storage.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';

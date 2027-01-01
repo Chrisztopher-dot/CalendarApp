@@ -12,6 +12,16 @@ test-results
 *.pem
 *.key
 *.p12
+*.pfx
+*.local
+*.token
+*.secret
+mcp_config*.json
+.mcp*.json
+.agents
+.agent
+.gemini
+playwright/.auth
 *.log
 .DS_Store
 .vscode

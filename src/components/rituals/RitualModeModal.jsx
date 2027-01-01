@@ -12,7 +12,7 @@ import {
   Sparkles,
   BookOpen,
 } from 'lucide-react';
-import { buildRitualSnapshot } from '../../services/ritualUtils.js';
+import { buildRitualSnapshot } from '../../services/ritualUtils.ts';
 import { createItem, updateItem, upsertMoodEntry, saveUserData } from '../../services/storage.js';
 import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';

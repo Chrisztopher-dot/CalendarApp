@@ -21,7 +21,7 @@ import {
   estimateContextTokens,
   createAssistantAdapter,
   validateProposedActions,
-} from '../../services/aiAssistant.js';
+} from '../../services/aiAssistant.ts';
 import {
   createItem,
   updateItem,

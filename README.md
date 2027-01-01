@@ -57,7 +57,7 @@ A calm, privacy-first personal workspace built with **React 19**, **Vite 8**, **
 | **5-Module Personal OS** | Focused Linear / Things 3–inspired desktop left sidebar and 5-tab mobile bottom bar: **Today** (`Idag`), **Calendar** (`Kalender`), **Journal** (`Reflektion`), **Insights** (`Mönster`), and **Goals** (`Riktning`) — with legacy hash redirects (`#dashboard`, `#notes`, `#media`, `#stats`, `#mood`, `#sections`) preserved. |
 | **Focused 3-Tier Today View** | Calm execution view featuring a top status bar (dynamic greeting, solar sunset/sunrise, compact **Energy Budget**, contextual *Morning Brief* / *Evening Shutdown*), a 2-column action area (vertical timeline with live **Now** line, Pomodoro buttons, habits with Undo & active time-slot Mood Check-in), and a compact bottom row (top active weekly goal + *On This Day* memory). |
 | **Global Quick Capture & Zen Mode** | Instant **`Cmd/Ctrl + J`** modal (or floating **`+`** button) with a deterministic zero-cost local parser (`src/services/quickCaptureParser.ts`) detecting `today`/`idag`, `tomorrow`/`imorgon`, weekdays, times (`18:00`, `14:00-15:30`), `#LifeArea` tags, and quick moods (`humör 5/5`). Running a Pomodoro timer unlocks **Zen / Focus Lock Mode** with full-screen dimming and inline note logging. |
-| **Context-Synced Loom Assistant** | Strict Provider/Adapter pattern (`src/services/aiAssistant.js` + typed `src/services/contextBuilder.ts`) running **100% free Local Demo Mode** by default. Supports optional **BYOK** (**Gemini** or **OpenAI-compatible / free local Ollama & LM Studio**), **5 granular opt-in context toggles** with live token estimate (`~tok`), **Human-in-the-Loop Action Cards** (*Confirm / Dismiss* for `create_event`, `create_journal_note`, `log_mood`, `start_pomodoro`, `reschedule_event`), and **`Cmd/Ctrl + Z`** undo. |
+| **Context-Synced Loom Assistant** | Strict Provider/Adapter pattern (`src/services/aiAssistant.ts` + typed `src/services/contextBuilder.ts`) running **100% free Local Demo Mode** by default. Supports optional **BYOK** (**Gemini** or **OpenAI-compatible / free local Ollama & LM Studio**), **5 granular opt-in context toggles** with live token estimate (`~tok`), **Human-in-the-Loop Action Cards** (*Confirm / Dismiss* for `create_event`, `create_journal_note`, `log_mood`, `start_pomodoro`, `reschedule_event`), and **`Cmd/Ctrl + Z`** undo. |
 | **Energy-Based Scheduling** | Aggregates event `energy` tags (`draining` / `neutral` / `energizing`) weighted by duration into daily and weekly capacity meters across Today, Calendar, and Assistant — flagging overloaded days and suggesting lighter days to reschedule to. |
 | **On-Device Correlation Engine** | Zero-network deterministic analytics (`src/services/analyticsEngine.ts`) surfacing real patterns from IndexedDB: activity tag → evening mood lift, best 2.5h **Pomodoro completion window**, energy overload impact, and habit consistency boost. |
 | **Rituals & Weekly Review** | Distraction-free **Morning Brief** & **Evening Shutdown** (remaining habits, voice/text note, 1-click rollover to tomorrow), plus a 3-step **Weekly Review Wizard** exporting formatted Markdown directly into Journal. |
@@ -257,7 +257,7 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 │   │   └── today/                   # Focused 3-tier TodayView (timeline + Now line)
 │   ├── services/
 │   │   ├── contextBuilder.ts        # Typed, strictly opt-in AI context builder
-│   │   ├── aiAssistant.js           # Provider/Adapter AI engine + strict action validator
+│   │   ├── aiAssistant.ts           # Provider/Adapter AI engine + strict action validator
 │   │   ├── quickCaptureParser.ts    # Deterministic local date/time/#area/mood parser
 │   │   ├── shortcuts.ts             # Testable G+<key> chord shortcut handler
 │   │   ├── ambientAudio.ts          # Zero-asset Web Audio API generator (soft rain / brown noise)
@@ -265,7 +265,7 @@ Multi-stage `node:26-alpine` → non-root `nginx:1.31-alpine` (`:8080`, `read_on
 │   │   ├── computeWorkerClient.ts   # Promise-based Web Worker client w/ graceful fallback
 │   │   ├── analyticsEngine.ts       # Deterministic On-Device Correlation Engine
 │   │   ├── energyBudget.ts          # Daily & weekly Energy Budget calculator
-│   │   ├── ritualUtils.js           # Morning Brief, Evening Shutdown & Weekly Review helpers
+│   │   ├── ritualUtils.ts           # Morning Brief, Evening Shutdown & Weekly Review helpers
 │   │   ├── idbStorage.js            # loom_db IndexedDB + legacy lifeatlas_db migration
 │   │   ├── storage.js               # Immutable CRUD, BroadcastChannel & backup schema validation
 │   │   ├── auth.js                  # Salted PBKDF2-SHA256 local auth

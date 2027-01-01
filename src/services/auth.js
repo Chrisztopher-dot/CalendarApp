@@ -19,7 +19,7 @@
 
 import { ensureUserData, resetToDemo, deleteUserData } from './storage.js';
 import { idbDelete } from './idbStorage.js';
-import { AI_CONFIG_IDB_KEY } from './aiAssistant.js';
+import { AI_CONFIG_IDB_KEY } from './aiAssistant.ts';
 
 const SESSION_KEY = 'organizer_active_user';
 const USERS_REGISTRY_KEY = 'organizer_users_registry';

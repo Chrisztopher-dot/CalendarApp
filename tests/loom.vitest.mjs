@@ -16,7 +16,7 @@ import {
 import {
   buildRitualSnapshot,
   buildWeeklyReviewSummary,
-} from '../src/services/ritualUtils.js';
+} from '../src/services/ritualUtils.ts';
 import {
   DEFAULT_CONTEXT_SCOPES,
   buildAssistantContext,
@@ -29,7 +29,7 @@ import {
   parseAssistantResponse,
   createLocalMockAdapter,
   createAssistantAdapter,
-} from '../src/services/aiAssistant.js';
+} from '../src/services/aiAssistant.ts';
 import { parseQuickCapture } from '../src/services/quickCaptureParser.ts';
 import { createChordHandler, NAVIGATION_SHORTCUTS } from '../src/services/shortcuts.ts';
 import { sanitizeMarkdownUrl } from '../src/components/common/MarkdownContent.jsx';

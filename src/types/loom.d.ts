@@ -27,6 +27,7 @@ export interface CalendarEvent {
   recurrence?: RecurrenceRule;
   recurrenceEnd?: string;
   excludedDates?: string[];
+  isRecurringInstance?: boolean;
   external?: boolean;
   sourceFeedId?: string;
   createdAt?: string;
@@ -180,13 +181,151 @@ export interface OnDeviceInsight {
 
 export interface AIConfig {
   provider: AIProviderId;
-  apiKey?: string;
-  endpoint?: string;
-  model?: string;
+  apiKey: string;
+  endpoint: string;
+  model: string;
+}
+
+export type TranslatorFn = (
+  key: string,
+  params?: Record<string, string | number | null | undefined> | null
+) => string;
+
+export type AssistantActionType =
+  | 'create_event'
+  | 'create_journal_note'
+  | 'log_mood'
+  | 'start_pomodoro'
+  | 'reschedule_event'
+  | 'open_ritual'
+  | 'open_weekly_review';
+
+export interface CreateEventActionPayload {
+  title: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  section: LifeSectionId;
+  energy: EnergyTag;
+  description?: string;
+}
+
+export interface CreateJournalNoteActionPayload {
+  title: string;
+  date: string;
+  section: LifeSectionId;
+  content: string;
+}
+
+export interface LogMoodActionPayload {
+  date: string;
+  slot: MoodSlot;
+  score: 1 | 2 | 3 | 4 | 5;
+  activities: string[];
+  note?: string;
+}
+
+export interface StartPomodoroActionPayload {
+  title: string;
+  section: LifeSectionId;
+  durationMinutes: number;
+}
+
+export interface RescheduleEventActionPayload {
+  eventId: string;
+  eventTitle?: string;
+  fromDate?: string;
+  toDate: string;
+  reason?: string;
+}
+
+export interface OpenRitualActionPayload {
+  mode: 'morning' | 'evening';
+}
+
+export interface OpenWeeklyReviewActionPayload {}
+
+export type ProposedAssistantAction =
+  | { id: string; type: 'create_event'; label: string; payload: CreateEventActionPayload }
+  | { id: string; type: 'create_journal_note'; label: string; payload: CreateJournalNoteActionPayload }
+  | { id: string; type: 'log_mood'; label: string; payload: LogMoodActionPayload }
+  | { id: string; type: 'start_pomodoro'; label: string; payload: StartPomodoroActionPayload }
+  | { id: string; type: 'reschedule_event'; label: string; payload: RescheduleEventActionPayload }
+  | { id: string; type: 'open_ritual'; label: string; payload: OpenRitualActionPayload }
+  | { id: string; type: 'open_weekly_review'; label: string; payload: OpenWeeklyReviewActionPayload };
+
+export interface ValidateProposedActionsOptions {
+  todayStr?: string | null;
+  knownEventIds?: Set<string> | null;
 }
 
 export interface AssistantAction {
-  type: 'create_event' | 'start_pomodoro' | 'save_journal' | 'open_ritual' | 'open_weekly_review';
+  type: AssistantActionType | 'save_journal';
   label: string;
   payload?: Record<string, unknown>;
+}
+
+export interface AssistantResponse {
+  text: string;
+  proposedActions: ProposedAssistantAction[];
+  mode?: AIProviderId;
+}
+
+export interface AssistantAdapter {
+  id: AIProviderId;
+  isMock: boolean;
+  respond: (
+    prompt: string,
+    context: unknown,
+    lang?: string,
+    t?: TranslatorFn | null
+  ) => Promise<AssistantResponse>;
+}
+
+export interface RitualSnapshot {
+  todayStr: string;
+  tomorrowStr: string;
+  todayEvents: CalendarEvent[];
+  topEvents: CalendarEvent[];
+  energyBudget: EnergyBudgetSummary & { date: string; neutralHours: number };
+  habits: Habit[];
+  pendingHabits: Habit[];
+  completedHabits: Habit[];
+  rolloverCandidates: CalendarEvent[];
+  todayMoods: MoodEntry[];
+  focusIntention: string;
+}
+
+export interface WeeklyReviewTag {
+  id: string;
+  emoji: string;
+  label: string;
+  count: number;
+}
+
+export interface WeeklyReviewMarkdownInput {
+  winText?: string;
+  lessonText?: string;
+  nextFocusText?: string;
+}
+
+export interface WeeklyReviewSummary {
+  startStr: string;
+  endStr: string;
+  moodCount: number;
+  avgMood: number | null;
+  prevAvgMood: number | null;
+  moodDelta: number | null;
+  topTags: WeeklyReviewTag[];
+  pomodoroCount: number;
+  drainingEvents: number;
+  energizingEvents: number;
+  totalHabitCheckoffs: number;
+  maxPossibleHabitCheckoffs: number;
+  habitRatePct: number;
+  activeGoalsCount: number;
+  completedGoalsCount: number;
+  totalGoalsCount: number;
+  avgGoalProgress: number;
+  formatMarkdown: (input?: WeeklyReviewMarkdownInput) => string;
 }

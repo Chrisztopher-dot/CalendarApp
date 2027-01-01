@@ -82,6 +82,7 @@ export default function MonthView({
           return (
             <div
               key={dateStr}
+              data-date={dateStr}
               onClick={() => onSelectDay(dateStr)}
               onDragOver={(e) => {
                 if (onMoveEvent) e.preventDefault();

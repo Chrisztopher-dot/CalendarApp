@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/lifeatlas.test.mjs && vitest run",
     "test:vitest": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:demo": "LOOM_RECORD_DEMO=1 playwright test tests/e2e/smoke.spec.mjs -g \"critical Demo Mode\""
   },
   "browserslist": [
     "> 0.5%",

@@ -39,3 +39,15 @@ lerna-debug.log*
 .idea/
 .vscode/
 *.local
+
+# Agent / plugin caches & local MCP secrets
+.agents/cache/
+.agents/tmp/
+.agents/*.local
+.agents/mcp_config.local.json
+.gemini/
+mcp_config.local.json
+.mcp.local.json
+playwright/.auth/
+*.token
+*.secret

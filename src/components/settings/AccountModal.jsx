@@ -6,7 +6,7 @@ import { getStorageEstimate } from '../../services/idbStorage.js';
 import { resolveReminderHours } from '../../services/reminderUtils.js';
 import { resolveEnergyCapacity } from '../../services/energyBudget.ts';
 import { NORDIC_CITIES } from '../../data/swedishCalendarExtras.js';
-import { loadAiConfig, saveAiConfig, clearAiConfig, DEFAULT_AI_CONFIG } from '../../services/aiAssistant.js';
+import { loadAiConfig, saveAiConfig, clearAiConfig, DEFAULT_AI_CONFIG } from '../../services/aiAssistant.ts';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { useTheme } from '../../theme/ThemeContext.jsx';
 import { useFeedback } from '../common/FeedbackContext.jsx';
