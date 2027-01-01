@@ -15,7 +15,7 @@ const SECTION_COLORS = {
   Production: 'text-pink-400 bg-pink-950/40 border-pink-800/40',
 };
 
-export default function GoalsView({ goals = [], userEmail }) {
+export default function GoalsView({ goals = [], userEmail, onStartPomodoro = null }) {
   const { t } = useLanguage();
   const { toast } = useFeedback();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
@@ -241,7 +241,11 @@ export default function GoalsView({ goals = [], userEmail }) {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setFocusGoal(goal);
+                            if (onStartPomodoro) {
+                              onStartPomodoro({ title: goal.title, section: goal.section || 'Work' });
+                            } else {
+                              setFocusGoal(goal);
+                            }
                           }}
                           title={t('focusTimer.startBtnTitle')}
                           className="p-1 rounded-md text-amber-400 bg-amber-950/40 border border-amber-800/40 hover:bg-amber-900/50 transition"
@@ -277,14 +281,16 @@ export default function GoalsView({ goals = [], userEmail }) {
         userEmail={userEmail}
       />
 
-      {/* Pomodoro Focus Timer */}
-      <FocusTimerModal
-        isOpen={Boolean(focusGoal)}
-        onClose={() => setFocusGoal(null)}
-        goalTitle={focusGoal?.title || ''}
-        section={focusGoal?.section || 'Work'}
-        userEmail={userEmail}
-      />
+      {/* Fallback local Pomodoro Focus Timer when rendered standalone */}
+      {!onStartPomodoro && (
+        <FocusTimerModal
+          isOpen={Boolean(focusGoal)}
+          onClose={() => setFocusGoal(null)}
+          goalTitle={focusGoal?.title || ''}
+          section={focusGoal?.section || 'Work'}
+          userEmail={userEmail}
+        />
+      )}
     </>
   );
 }

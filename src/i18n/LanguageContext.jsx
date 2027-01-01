@@ -17,7 +17,7 @@ export function LanguageProvider({ children }) {
     } catch {
       // ignore storage errors
     }
-    return 'sv';
+    return 'en';
   });
 
   // `sv` and `en` are bundled eagerly; extra locales load on demand when selected

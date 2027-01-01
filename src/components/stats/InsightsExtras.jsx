@@ -13,6 +13,7 @@ import {
 import { ACTIVITY_TAGS } from '../../data/moodConstants.js';
 import { getDaylightInfo } from '../../data/swedishCalendarExtras.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useTheme } from '../../theme/ThemeContext.jsx';
 import { capitalizeFirst, isSealedCapsule, translateOrFallback } from '../../utils/formatters.js';
 
 function moodCellColor(avg) {
@@ -32,6 +33,7 @@ export default function InsightsExtras({
   onSelectDay,
 }) {
   const { t, dateLocale } = useLanguage();
+  const { solarCity } = useTheme();
   const now = useMemo(() => new Date(), []);
   const currentYear = now.getFullYear();
   const currentMonthKey = format(now, 'yyyy-MM');
@@ -180,7 +182,7 @@ export default function InsightsExtras({
     };
   }, [moods, notes, media, goals, currentMonthKey, dailyMoodMap, t, dateLocale, now]);
 
-  const daylightToday = getDaylightInfo(now, 'stockholm');
+  const daylightToday = getDaylightInfo(now, solarCity);
   const firstDayOffset = (getDay(yearDays[0]) + 6) % 7;
 
   return (

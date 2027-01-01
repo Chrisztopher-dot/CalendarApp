@@ -1,7 +1,7 @@
 import { getSwedishDayInfo } from './swedishCalendar.js';
 import { getUSDayInfo } from './usHolidays.js';
 
-export function getDayCalendarInfo(date, lang = 'sv') {
+export function getDayCalendarInfo(date, lang = 'en') {
   if (lang === 'en') {
     const info = getUSDayInfo(date);
     return {

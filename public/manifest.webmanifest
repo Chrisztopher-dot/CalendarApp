@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0e0e10",
-  "theme_color": "#0e0e10",
+  "background_color": "#0F1420",
+  "theme_color": "#0F1420",
   "categories": ["productivity", "lifestyle", "health"],
   "icons": [
     {

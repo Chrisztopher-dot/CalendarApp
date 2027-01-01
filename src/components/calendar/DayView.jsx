@@ -4,6 +4,7 @@ import { getDayCalendarInfo } from '../../data/calendarHolidays.js';
 import { getDaylightInfo, getSwedishExtraMarkers } from '../../data/swedishCalendarExtras.js';
 import { Clock, Plus, Smile, BookOpen, Target, CheckCircle2, Sun, Sunset, Moon, Flag } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
+import { useTheme } from '../../theme/ThemeContext.jsx';
 import { capitalizeFirst, getSectionLabel, isSealedCapsule, stripMarkdown, translateOrFallback } from '../../utils/formatters.js';
 
 const SECTION_STYLES = {
@@ -25,9 +26,10 @@ export default function DayView({
   onOpenMoodCheckIn
 }) {
   const { t, lang, dateLocale, languageInfo } = useLanguage();
+  const { solarCity } = useTheme();
   const dateStr = format(currentDate, 'yyyy-MM-dd');
   const dayInfo = getDayCalendarInfo(currentDate, lang);
-  const daylight = getDaylightInfo(currentDate, 'stockholm');
+  const daylight = getDaylightInfo(currentDate, solarCity);
   const rawExtras = getSwedishExtraMarkers(currentDate);
   const extras = lang === 'sv' ? rawExtras : { isoWeek: rawExtras.isoWeek, flagDay: null, culturalDay: null };
 

@@ -96,6 +96,7 @@ export default function App() {
   const [isQuickCaptureOpen, setIsQuickCaptureOpen] = useState(false);
   const [isQuickEventOpen, setIsQuickEventOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
+  const [editingOccurrenceDate, setEditingOccurrenceDate] = useState(null);
   const [isQuickGoalOpen, setIsQuickGoalOpen] = useState(false);
   const [isQuickNoteOpen, setIsQuickNoteOpen] = useState(false);
   const [isQuickFocusOpen, setIsQuickFocusOpen] = useState(false);
@@ -308,6 +309,7 @@ export default function App() {
         type="button"
         onClick={() => {
           setEditingEvent(null);
+          setEditingOccurrenceDate(null);
           setIsQuickEventOpen(true);
         }}
         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white text-xs font-semibold transition whitespace-nowrap shadow-sm shadow-sky-500/20"
@@ -345,7 +347,11 @@ export default function App() {
             onStartPomodoro={startPomodoro}
             onOpenMoodCheckIn={handleOpenMoodCheckIn}
             onOpenEditEvent={(ev) => {
-              setEditingEvent(ev?.originalEvent || ev);
+              const master = ev?.originalEvent || ev;
+              setEditingEvent(master);
+              setEditingOccurrenceDate(
+                master?.recurrence && master.recurrence !== 'none' ? ev?.date || master?.date || null : null
+              );
               setIsQuickEventOpen(true);
             }}
             onOpenRitual={(mode) => setRitualModalState({ open: true, mode })}
@@ -365,6 +371,7 @@ export default function App() {
                 onStartPomodoro={startPomodoro}
                 onOpenQuickEvent={() => {
                   setEditingEvent(null);
+                  setEditingOccurrenceDate(null);
                   setIsQuickEventOpen(true);
                 }}
                 setActiveTab={setActiveTab}
@@ -423,6 +430,7 @@ export default function App() {
                   notes={userData?.notes || []}
                   media={userData?.media || []}
                   userEmail={currentUser.email}
+                  onStartPomodoro={startPomodoro}
                   initialSubTab={goalsSubTab}
                 />
               </div>
@@ -483,6 +491,7 @@ export default function App() {
             onOpenMoodCheckIn={() => handleOpenMoodCheckIn(format(new Date(), 'yyyy-MM-dd'))}
             onOpenQuickEvent={() => {
               setEditingEvent(null);
+              setEditingOccurrenceDate(null);
               setIsQuickEventOpen(true);
             }}
             onOpenQuickGoal={() => setIsQuickGoalOpen(true)}
@@ -531,9 +540,11 @@ export default function App() {
             onClose={() => {
               setIsQuickEventOpen(false);
               setEditingEvent(null);
+              setEditingOccurrenceDate(null);
             }}
-            selectedDate={editingEvent?.date || format(new Date(), 'yyyy-MM-dd')}
+            selectedDate={editingOccurrenceDate || editingEvent?.date || format(new Date(), 'yyyy-MM-dd')}
             existingEvent={editingEvent}
+            occurrenceDate={editingOccurrenceDate}
             userEmail={currentUser.email}
           />
         )}

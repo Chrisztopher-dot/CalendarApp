@@ -98,16 +98,26 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
         totalSeconds,
         running: true,
       });
-    } else if (!isOpen) {
+    } else if (secondsLeft < totalSeconds && secondsLeft > 0) {
+      setActiveFocus({
+        title: goalTitle,
+        section,
+        mode,
+        secondsLeft,
+        totalSeconds,
+        running: false,
+      });
+    } else {
       setActiveFocus(null);
     }
-  }, [running, isOpen, secondsLeft, mode, goalTitle, section, setActiveFocus]);
+  }, [running, secondsLeft, mode, goalTitle, section, setActiveFocus]);
 
   useEffect(() => () => setActiveFocus(null), [setActiveFocus]);
 
-  // Sync timer to global top hairline progress bar & keep ticking even if modal is minimized
+  // Reset timer only when closed AND idle at start/completed (not mid-session)
   useEffect(() => {
-    if (!isOpen && !running) {
+    const totalSeconds = mode === 'focus' ? WORK_SECONDS : BREAK_SECONDS;
+    if (!isOpen && !running && (secondsLeft === totalSeconds || secondsLeft === 0)) {
       setZenMode(false);
       setQuickNote('');
       stopAmbientAudio();
@@ -115,7 +125,7 @@ export default function FocusTimerModal({ isOpen, onClose, goalTitle = '', secti
       setMode('focus');
       setSecondsLeft(WORK_SECONDS);
     }
-  }, [isOpen, running, stopAmbientAudio]);
+  }, [isOpen, running, mode, secondsLeft, stopAmbientAudio]);
 
   useEffect(() => {
     if (!isOpen) return;

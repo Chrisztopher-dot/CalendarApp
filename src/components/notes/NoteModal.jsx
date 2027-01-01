@@ -154,10 +154,11 @@ export default function NoteModal({ isOpen, onClose, existingNote, defaultSectio
 
   const handleArchive = () => {
     if (!existingNote?.id) return;
-    updateItem(userEmail, 'notes', existingNote.id, { archived: true });
-    toast(t('ia.noteArchived'), 'info', 6000, {
+    const nextArchived = !existingNote.archived;
+    updateItem(userEmail, 'notes', existingNote.id, { archived: nextArchived });
+    toast(nextArchived ? t('ia.noteArchived') : t('ia.noteUnarchived'), 'info', 6000, {
       label: t('common.undo'),
-      onClick: () => updateItem(userEmail, 'notes', existingNote.id, { archived: false }),
+      onClick: () => updateItem(userEmail, 'notes', existingNote.id, { archived: !nextArchived }),
     });
     onClose();
   };
@@ -356,7 +357,7 @@ export default function NoteModal({ isOpen, onClose, existingNote, defaultSectio
                     className="text-xs font-medium text-amber-300 hover:underline flex items-center space-x-1"
                   >
                     <Archive className="w-3.5 h-3.5" />
-                    <span>{t('ia.archiveBtn')}</span>
+                    <span>{existingNote.archived ? t('ia.unarchiveBtn') : t('ia.archiveBtn')}</span>
                   </button>
                   <button
                     type="button"

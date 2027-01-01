@@ -8,8 +8,8 @@ import { da } from 'date-fns/locale/da';
 import { fi } from 'date-fns/locale/fi';
 
 export const SUPPORTED_LANGUAGES = [
-  { code: 'sv', label: 'Svenska', shortLabel: 'SV', flag: '🇸🇪', bcp47: 'sv-SE', aiName: 'Swedish', dateLocale: sv, weekPrefix: 'v.', weekWord: 'Vecka' },
   { code: 'en', label: 'English', shortLabel: 'EN', flag: '🇺🇸', bcp47: 'en-US', aiName: 'English', dateLocale: enUS, weekPrefix: 'W', weekWord: 'Week' },
+  { code: 'sv', label: 'Svenska', shortLabel: 'SV', flag: '🇸🇪', bcp47: 'sv-SE', aiName: 'Swedish', dateLocale: sv, weekPrefix: 'v.', weekWord: 'Vecka' },
   { code: 'de', label: 'Deutsch', shortLabel: 'DE', flag: '🇩🇪', bcp47: 'de-DE', aiName: 'German', dateLocale: de, weekPrefix: 'KW', weekWord: 'Woche' },
   { code: 'es', label: 'Español', shortLabel: 'ES', flag: '🇪🇸', bcp47: 'es-ES', aiName: 'Spanish', dateLocale: es, weekPrefix: 'S', weekWord: 'Semana' },
   { code: 'fr', label: 'Français', shortLabel: 'FR', flag: '🇫🇷', bcp47: 'fr-FR', aiName: 'French', dateLocale: fr, weekPrefix: 'S', weekWord: 'Semaine' },

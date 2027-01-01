@@ -49,7 +49,11 @@ export default function CalendarView({
   const { t, dateLocale } = useLanguage();
   const { toast } = useFeedback();
   const { openEventInspector } = useWorkspace();
-  const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day'
+  const [viewMode, setViewMode] = useState(() =>
+    ['month', 'week', 'day'].includes(settings?.defaultCalendarView)
+      ? settings.defaultCalendarView
+      : 'month'
+  ); // 'month' | 'week' | 'day'
   const [currentDate, setCurrentDate] = useState(new Date());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSection, setSelectedSection] = useState('all');

@@ -262,6 +262,7 @@ export async function fetchWithSafeRedirects(initialUrl, fetchImpl = fetch, skip
 
     if (upstream.status >= 300 && upstream.status < 400) {
       const location = upstream.headers.get('location');
+      await upstream.body?.cancel?.().catch(() => {});
       if (!location || hop === MAX_REDIRECTS) {
         throw Object.assign(new Error('Too many or invalid redirects'), { statusCode: 502 });
       }

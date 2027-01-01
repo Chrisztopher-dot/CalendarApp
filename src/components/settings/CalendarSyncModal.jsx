@@ -92,8 +92,7 @@ export default function CalendarSyncModal({ isOpen, onClose, userEmail, feeds = 
       }
 
       if (data && newEvents.length > 0) {
-        data.events = [...existingEvents, ...newEvents];
-        saveUserData(userEmail, data);
+        saveUserData(userEmail, { ...data, events: [...existingEvents, ...newEvents] });
       }
 
       updateItem(userEmail, 'calendarFeeds', feed.id, {

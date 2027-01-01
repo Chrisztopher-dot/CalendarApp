@@ -10,6 +10,7 @@ export default function GoalsHubView({
   notes = [],
   media = [],
   userEmail,
+  onStartPomodoro = null,
   initialSubTab = 'goals',
 }) {
   const { t } = useLanguage();
@@ -48,7 +49,13 @@ export default function GoalsHubView({
         })}
       </div>
 
-      {subTab === 'goals' && <GoalsView goals={goals} userEmail={userEmail} />}
+      {subTab === 'goals' && (
+        <GoalsView
+          goals={goals}
+          userEmail={userEmail}
+          onStartPomodoro={onStartPomodoro}
+        />
+      )}
       {subTab === 'areas' && (
         <LifeSectionsView
           events={events}

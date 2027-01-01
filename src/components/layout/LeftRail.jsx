@@ -268,12 +268,13 @@ export default function LeftRail({
               railCollapsed ? 'flex-col gap-1' : 'justify-between px-0.5'
             }`}
           >
-            {!railCollapsed && <LanguageSwitcher align="left" />}
+            {!railCollapsed && <LanguageSwitcher align="left" direction="up" />}
             <div className={`flex items-center ${railCollapsed ? 'flex-col gap-0.5' : 'gap-0.5'}`}>
               <NotificationBell
                 userData={userData}
                 onOpenMoodCheckIn={onOpenMoodCheckIn}
                 setActiveTab={setActiveTab}
+                placement={railCollapsed ? 'side' : 'up'}
               />
               <button
                 type="button"
@@ -346,6 +347,12 @@ export default function LeftRail({
           </button>
 
           <div className="flex items-center gap-1">
+            <NotificationBell
+              userData={userData}
+              onOpenMoodCheckIn={onOpenMoodCheckIn}
+              setActiveTab={setActiveTab}
+              placement="down"
+            />
             {onOpenQuickCapture && (
               <button
                 type="button"

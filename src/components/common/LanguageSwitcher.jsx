@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-export default function LanguageSwitcher({ compact = false, align = 'right' }) {
+export default function LanguageSwitcher({ compact = false, align = 'right', direction = 'down' }) {
   const { lang, setLang, languageInfo, supportedLanguages } = useLanguage();
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
@@ -47,7 +47,9 @@ export default function LanguageSwitcher({ compact = false, align = 'right' }) {
         <div
           role="listbox"
           aria-label="Select language"
-          className={`loom-glass absolute ${align === 'left' ? 'left-0' : 'right-0'} mt-1.5 w-44 rounded-lg p-1 z-50 animate-fade-in`}
+          className={`loom-glass absolute ${align === 'left' ? 'left-0' : 'right-0'} ${
+            direction === 'up' ? 'bottom-full mb-1.5' : 'mt-1.5'
+          } w-44 rounded-lg p-1 z-50 animate-fade-in`}
         >
           {supportedLanguages.map((item) => {
             const active = item.code === lang;

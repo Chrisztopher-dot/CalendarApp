@@ -26,6 +26,7 @@ import { MOOD_LEVELS } from '../../data/moodConstants.js';
 import { createItem, updateItem, deleteItem, upsertMoodEntry } from '../../services/storage.js';
 import { parseQuickCapture } from '../../services/quickCaptureParser.ts';
 import { getDefaultMoodSlot, getSectionLabel, isSealedCapsule } from '../../utils/formatters.js';
+import { expandEventsForRange } from '../../utils/recurrence.js';
 
 const LoomAssistantPanel = lazy(() => import('../assistant/LoomAssistantPanel.jsx'));
 
@@ -112,6 +113,17 @@ export default function RightInspector({
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
   };
+
+  useEffect(() => {
+    if (!inspectorOpen) return;
+    const handleEscape = (e) => {
+      if (e.key === 'Escape' && window.innerWidth < 1024) {
+        setInspectorOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [inspectorOpen, setInspectorOpen]);
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const activeSlot = getActiveSlot(new Date().getHours());
@@ -203,8 +215,18 @@ export default function RightInspector({
 
   const inspectedEvent = useMemo(() => {
     if (inspectorTarget?.kind !== 'event') return null;
-    const rawId = String(inspectorTarget.event?.originalEvent?.id || inspectorTarget.event?.id || '').split('__')[0];
-    return events.find((e) => e.id === rawId) || inspectorTarget.event;
+    const targetEv = inspectorTarget.event;
+    const rawId = String(targetEv?.originalEvent?.id || targetEv?.id || '').split('__')[0];
+    const master = events.find((e) => e.id === rawId);
+    if (!master) return targetEv;
+    const isRecurring = Boolean(targetEv?.isRecurringInstance || (master.recurrence && master.recurrence !== 'none'));
+    return {
+      ...master,
+      date: targetEv?.date || master.date,
+      isRecurringInstance: Boolean(targetEv?.isRecurringInstance),
+      isRecurring,
+      originalEvent: master,
+    };
   }, [inspectorTarget, events]);
 
   const linkedGoal = useMemo(() => {
@@ -218,7 +240,7 @@ export default function RightInspector({
     return {
       dateStr: ds,
       moods: moods.filter((m) => m.date === ds),
-      events: events.filter((e) => e.date === ds).sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || ''))),
+      events: expandEventsForRange(events, ds, ds).sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || ''))),
       notes: notes.filter((n) => n.date === ds && !isSealedCapsule(n) && !n.archived),
       media: media.filter((p) => p.date === ds),
     };
@@ -382,16 +404,18 @@ export default function RightInspector({
                   <Timer className="w-3.5 h-3.5" strokeWidth={1.6} />
                   <span>{t('workspace.startFocus25')}</span>
                 </button>
-                <div className="grid grid-cols-3 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleMoveTomorrow(inspectedEvent)}
-                    title={t('workspace.moveTomorrow')}
-                    className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border border-slate-800 hover:bg-slate-800/50 text-[11px] text-slate-300 transition"
-                  >
-                    <CalendarArrowUp className="w-3 h-3" strokeWidth={1.5} />
-                    <span className="truncate">+1d</span>
-                  </button>
+                <div className={`grid gap-1.5 ${inspectedEvent.isRecurring ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                  {!inspectedEvent.isRecurring && (
+                    <button
+                      type="button"
+                      onClick={() => handleMoveTomorrow(inspectedEvent)}
+                      title={t('workspace.moveTomorrow')}
+                      className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border border-slate-800 hover:bg-slate-800/50 text-[11px] text-slate-300 transition"
+                    >
+                      <CalendarArrowUp className="w-3 h-3" strokeWidth={1.5} />
+                      <span className="truncate">+1d</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onOpenEditEvent?.(inspectedEvent)}

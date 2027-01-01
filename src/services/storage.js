@@ -287,27 +287,30 @@ export function saveUserData(email, data) {
     },
   };
 
+  const hadPreviousCache = memoryCache.has(key);
+  const previousCache = memoryCache.get(key);
   memoryCache.set(key, stamped);
-
-  // Persist asynchronously to IndexedDB (primary large-capacity store)
-  const idbAvailable = isIndexedDBAvailable();
-  if (idbAvailable) {
-    idbSet(key, stamped);
-  }
 
   // Mirror to localStorage for fast synchronous boot
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(key, JSON.stringify(stamped));
     } catch (err) {
-      if (idbAvailable && (err?.name === 'QuotaExceededError' || err?.code === 22)) {
+      if (isIndexedDBAvailable() && (err?.name === 'QuotaExceededError' || err?.code === 22)) {
         // IndexedDB holds the full dataset, so don't fail the user's save
         console.warn(`localStorage quota exceeded for ${key}; stored safely in IndexedDB.`);
       } else {
+        if (hadPreviousCache) memoryCache.set(key, previousCache);
+        else memoryCache.delete(key);
         console.error(`Error writing to localStorage for ${key}:`, err);
         throw err;
       }
     }
+  }
+
+  // Persist asynchronously to IndexedDB (primary large-capacity store)
+  if (isIndexedDBAvailable()) {
+    idbSet(key, stamped);
   }
 
   dispatchDataChanged(email, true);
@@ -507,7 +510,7 @@ export function importUserData(email, incomingData) {
     media: safeMedia,
     habits: Array.isArray(clean.habits) ? clean.habits.filter((h) => h && typeof h === 'object') : [],
     calendarFeeds: safeFeeds,
-    settings: clean.settings && typeof clean.settings === 'object'
+    settings: clean.settings && typeof clean.settings === 'object' && !Array.isArray(clean.settings)
       ? clean.settings
       : {
           theme: 'dark',

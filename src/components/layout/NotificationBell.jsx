@@ -17,7 +17,8 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 export default function NotificationBell({ 
   userData, 
   onOpenMoodCheckIn, 
-  setActiveTab 
+  setActiveTab,
+  placement = 'down'
 }) {
   const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
@@ -115,7 +116,15 @@ export default function NotificationBell({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="loom-glass absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-xl z-50 overflow-hidden animate-fade-in">
+        <div
+          className={`loom-glass absolute w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-xl z-50 overflow-hidden animate-fade-in ${
+            placement === 'up'
+              ? 'left-0 bottom-full mb-2'
+              : placement === 'side'
+              ? 'left-full bottom-0 ml-2'
+              : 'right-0 mt-2'
+          }`}
+        >
           {/* Header */}
           <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
             <div className="flex items-center space-x-2">
